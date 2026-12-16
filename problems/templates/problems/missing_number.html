@@ -1,0 +1,340 @@
+<!-- difficulty: Easy | tags: array,math | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Missing Number{% endblock %}
+{% block content %}
+
+<style>
+  .status-panel {
+    background: #e0f2fe;
+    border-left: 4px solid #0284c7;
+    padding: 12px 16px;
+    border-radius: 0 4px 4px 0;
+    font-family: monospace;
+    font-size: 14px;
+    margin: 20px 0;
+    min-height: 48px;
+    color: #0c4a6e;
+    transition: all 0.3s ease;
+  }
+  .status-panel.success {
+    background: #dcfce7;
+    border-left-color: #16a34a;
+    color: #166534;
+  }
+
+  .viz-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 36px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    position: relative;
+    min-height: 240px;
+  }
+
+  .metrics-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .metric-card {
+    background: white;
+    border: 2px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 18px;
+    min-width: 120px;
+    text-align: center;
+    font-family: monospace;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .metric-card.active {
+    border-color: #0ea5e9;
+    background: #e0f2fe;
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 6px 14px rgba(14, 165, 233, 0.2);
+  }
+
+  .metric-card.result {
+    border-color: #16a34a;
+    background: #dcfce7;
+    transform: translateY(-4px) scale(1.08);
+    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25);
+  }
+
+  .metric-label {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 4px;
+  }
+
+  .metric-value {
+    font-size: 20px;
+    font-weight: bold;
+    color: #1e293b;
+  }
+
+  .array-track {
+    position: relative;
+    width: 225px;
+    height: 70px;
+    margin-top: 16px;
+  }
+
+  .array-cell {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 55px;
+    height: 55px;
+    border: 2px solid #64748b;
+    border-radius: 8px;
+    background: white;
+    font-family: monospace;
+    font-size: 20px;
+    font-weight: bold;
+    color: #334155;
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .array-cell.scanning {
+    border-color: #0ea5e9;
+    background: #e0f2fe;
+    color: #0369a1;
+    transform: translateY(-8px) scale(1.08);
+    box-shadow: 0 0 12px rgba(14, 165, 233, 0.4);
+  }
+
+  .array-cell.visited {
+    border-color: #94a3b8;
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .index-label {
+    position: absolute;
+    bottom: -6px;
+    width: 55px;
+    text-align: center;
+    font-family: monospace;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+
+  .ptr-num {
+    position: absolute;
+    top: -34px;
+    width: 55px;
+    text-align: center;
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: bold;
+    color: #0284c7;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 10;
+  }
+</style>
+
+<h1>Missing Number</h1>
+<p>Given an array <code>nums</code> containing <code>n</code> distinct numbers in the range <code>[0, n]</code>, return the only number in the range that is missing from the array using Gauss's sum formula.</p>
+
+<h2>Solution</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="py">Python</button>
+  <button class="tab-btn" data-tab="cpp">C++</button>
+  <button class="tab-btn" data-tab="java">Java</button>
+</div>
+
+<div class="tab-panel" id="tab-py">
+<pre><code>class Solution:
+    def missingNumber(self, nums: list[int]) -> int:
+        n = len(nums)
+        total = n * (n + 1) // 2
+        arrsum = 0
+        for num in nums:
+            arrsum += num
+        return total - arrsum
+</code></pre>
+</div>
+
+<div class="tab-panel" id="tab-cpp" style="display:none">
+<pre><code>class Solution {
+public:
+    int missingNumber(vector&lt;int&gt;&amp; nums) {
+        int n = nums.size();
+        int total = n * (n + 1) / 2;
+        int arrsum = 0;
+        for (int num : nums) {
+            arrsum += num;
+        }
+        return total - arrsum;
+    }
+};
+</code></pre>
+</div>
+
+<div class="tab-panel" id="tab-java" style="display:none">
+<pre><code>class Solution {
+    public int missingNumber(int[] nums) {
+        int n = nums.length;
+        int total = n * (n + 1) / 2;
+        int arrsum = 0;
+        for (int num : nums) {
+            arrsum += num;
+        }
+        return total - arrsum;
+    }
+}
+</code></pre>
+</div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+</script>
+
+<h2>Visualization</h2>
+<p class="sub"><code>nums = [3, 0, 1]</code> (range <code>[0, 3]</code>)</p>
+<div id="status" class="status-panel">Click Play to watch the O(N) time, O(1) space Gauss sum solution.</div>
+
+<div id="viz" class="viz-container">
+  <div class="metrics-row">
+    <div id="card-total" class="metric-card">
+      <div class="metric-label">total = n*(n+1)//2</div>
+      <div id="val-total" class="metric-value">-</div>
+    </div>
+    <div id="card-arrsum" class="metric-card">
+      <div class="metric-label">arrsum</div>
+      <div id="val-arrsum" class="metric-value">0</div>
+    </div>
+    <div id="card-missing" class="metric-card">
+      <div class="metric-label">total - arrsum</div>
+      <div id="val-missing" class="metric-value">?</div>
+    </div>
+  </div>
+
+  <div id="array-track" class="array-track">
+    <!-- Built dynamically by JS -->
+  </div>
+</div>
+
+<button id="play" class="btn">▶ Play Animation</button>
+
+<script>
+(function () {
+  const nums = [3, 0, 1];
+  const stepWidth = 85;
+  const track = document.getElementById("array-track");
+  const status = document.getElementById("status");
+  const btn = document.getElementById("play");
+
+  const cardTotal = document.getElementById("card-total");
+  const cardArrsum = document.getElementById("card-arrsum");
+  const cardMissing = document.getElementById("card-missing");
+  const valTotal = document.getElementById("val-total");
+  const valArrsum = document.getElementById("val-arrsum");
+  const valMissing = document.getElementById("val-missing");
+
+  const delay = ms => new Promise(res => setTimeout(res, ms));
+
+  let cellEls = [];
+  let ptrNum;
+
+  function initUI() {
+    track.innerHTML = "";
+    cellEls = [];
+
+    cardTotal.className = "metric-card";
+    cardArrsum.className = "metric-card";
+    cardMissing.className = "metric-card";
+    valTotal.textContent = "-";
+    valArrsum.textContent = "0";
+    valMissing.textContent = "?";
+
+    nums.forEach((v, i) => {
+      const cell = document.createElement("div");
+      cell.className = "array-cell";
+      cell.textContent = v;
+      cell.style.left = `${i * stepWidth}px`;
+      track.appendChild(cell);
+      cellEls.push(cell);
+
+      const idx = document.createElement("div");
+      idx.className = "index-label";
+      idx.textContent = `i=${i}`;
+      idx.style.left = `${i * stepWidth}px`;
+      track.appendChild(idx);
+    });
+
+    ptrNum = document.createElement("div");
+    ptrNum.className = "ptr-num";
+    ptrNum.innerHTML = "num<br>↓";
+    ptrNum.style.opacity = "0";
+    track.appendChild(ptrNum);
+  }
+
+  initUI();
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    status.className = "status-panel";
+    initUI();
+    await delay(400);
+
+    // Step 1: Calculate expected total
+    const n = nums.length;
+    const total = (n * (n + 1)) / 2;
+    cardTotal.classList.add("active");
+    valTotal.textContent = total;
+    status.innerHTML = `<strong>Step 1:</strong> <code>n = ${n}</code>. Expected sum of <code>[0..${n}]</code> is <code>total = ${n} * (${n} + 1) // 2 = ${total}</code>.`;
+    await delay(1800);
+    cardTotal.classList.remove("active");
+
+    // Step 2: Sum elements in nums
+    let arrsum = 0;
+    for (let i = 0; i < nums.length; i++) {
+      ptrNum.style.opacity = "1";
+      ptrNum.style.left = `${i * stepWidth}px`;
+      cellEls[i].classList.add("scanning");
+      cardArrsum.classList.add("active");
+
+      const prevSum = arrsum;
+      arrsum += nums[i];
+      valArrsum.textContent = arrsum;
+      status.innerHTML = `<strong>Step 2:</strong> Add <code>num = ${nums[i]}</code> to <code>arrsum</code>: <code>${prevSum} + ${nums[i]} = ${arrsum}</code>.`;
+      await delay(1300);
+
+      cellEls[i].classList.remove("scanning");
+      cellEls[i].classList.add("visited");
+      cardArrsum.classList.remove("active");
+      await delay(300);
+    }
+
+    // Step 3: Subtract to find missing number
+    const missing = total - arrsum;
+    valMissing.textContent = missing;
+    cardMissing.classList.add("result");
+    status.className = "status-panel success";
+    status.innerHTML = `<strong>Complete!</strong> <code>total - arrsum = ${total} - ${arrsum} = ${missing}</code>. Return <strong>${missing}</strong>.`;
+
+    btn.disabled = false;
+    btn.textContent = "↻ Replay";
+  });
+})();
+</script>
+{% endblock %}
