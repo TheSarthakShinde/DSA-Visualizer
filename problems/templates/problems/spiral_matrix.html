@@ -1,0 +1,537 @@
+<!-- difficulty: Medium | tags: array,matrix,simulation | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Spiral Matrix{% endblock %}
+{% block content %}
+
+<style>
+  .status-panel {
+    background: #e0f2fe;
+    border-left: 4px solid #0284c7;
+    padding: 12px 16px;
+    border-radius: 0 4px 4px 0;
+    font-family: monospace;
+    font-size: 14px;
+    margin: 20px 0;
+    min-height: 48px;
+    color: #0c4a6e;
+    transition: all 0.3s ease;
+  }
+  .status-panel.success {
+    background: #dcfce7;
+    border-left-color: #16a34a;
+    color: #166534;
+  }
+
+  .viz-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 28px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    position: relative;
+    overflow-x: auto;
+  }
+
+  .bounds-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .bound-card {
+    background: white;
+    border: 2px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 14px;
+    min-width: 82px;
+    text-align: center;
+    font-family: monospace;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .bound-card.updated {
+    border-color: #0284c7;
+    background: #e0f2fe;
+    transform: translateY(-4px) scale(1.06);
+    box-shadow: 0 6px 14px rgba(2, 132, 199, 0.2);
+  }
+
+  .bound-label {
+    font-size: 11px;
+    color: #64748b;
+    margin-bottom: 2px;
+  }
+
+  .bound-value {
+    font-size: 18px;
+    font-weight: bold;
+    color: #1e293b;
+  }
+
+  .matrix-stage {
+    position: relative;
+    width: 270px;
+    height: 206px;
+    padding: 12px;
+    box-sizing: border-box;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+  }
+
+  .boundary-box {
+    position: absolute;
+    border: 2px dashed #0284c7;
+    background: rgba(224, 242, 254, 0.28);
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 1;
+    transition: all 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .matrix-cell {
+    position: absolute;
+    width: 54px;
+    height: 54px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid #64748b;
+    border-radius: 8px;
+    background: white;
+    font-family: monospace;
+    font-size: 18px;
+    font-weight: bold;
+    color: #334155;
+    z-index: 2;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .matrix-cell.current {
+    border-color: #0284c7;
+    background: #0284c7;
+    color: white;
+    transform: scale(1.12);
+    box-shadow: 0 0 14px rgba(2, 132, 199, 0.45);
+    z-index: 5;
+  }
+
+  .matrix-cell.visited {
+    border-color: #16a34a;
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .result-section {
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .result-title {
+    font-family: monospace;
+    font-size: 13px;
+    font-weight: bold;
+    color: #475569;
+  }
+
+  .result-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 8px 12px;
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .result-chip {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: #dcfce7;
+    border: 1px solid #16a34a;
+    color: #166534;
+    font-family: monospace;
+    font-size: 14px;
+    font-weight: bold;
+    animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(0.5) translateY(6px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .complexity-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 24px;
+    font-size: 14px;
+    color: #334155;
+  }
+  .complexity-box ul {
+    margin: 8px 0 0 0;
+    padding-left: 20px;
+  }
+  .complexity-box li {
+    margin-bottom: 6px;
+  }
+</style>
+
+<h1>Spiral Matrix</h1>
+<p>Given an <code>m x n</code> <code>matrix</code>, return all elements of the matrix in spiral order by shrinking four boundary pointers: <code>top</code>, <code>bottom</code>, <code>left</code>, and <code>right</code>.</p>
+
+<h2>Solution</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="py">Python</button>
+  <button class="tab-btn" data-tab="cpp">C++</button>
+  <button class="tab-btn" data-tab="java">Java</button>
+</div>
+
+<div class="tab-panel" id="tab-py">
+<pre><code>class Solution:
+    def spiralOrder(self, matrix: list[list[int]]) -> list[int]:
+        result = []
+        top, bottom = 0, len(matrix) - 1
+        left, right = 0, len(matrix[0]) - 1
+
+        while top &lt;= bottom and left &lt;= right:
+            # 1. Traverse left to right along top row
+            for col in range(left, right + 1):
+                result.append(matrix[top][col])
+            top += 1
+
+            # 2. Traverse top to bottom along right column
+            for row in range(top, bottom + 1):
+                result.append(matrix[row][right])
+            right -= 1
+
+            # 3. Traverse right to left along bottom row
+            if top &lt;= bottom:
+                for col in range(right, left - 1, -1):
+                    result.append(matrix[bottom][col])
+                bottom -= 1
+
+            # 4. Traverse bottom to top along left column
+            if left &lt;= right:
+                for row in range(bottom, top - 1, -1):
+                    result.append(matrix[row][left])
+                left += 1
+
+        return result
+</code></pre>
+</div>
+
+<div class="tab-panel" id="tab-cpp" style="display:none">
+<pre><code>class Solution {
+public:
+    vector&lt;int&gt; spiralOrder(vector&lt;vector&lt;int&gt;&gt;&amp; matrix) {
+        vector&lt;int&gt; result;
+        int top = 0, bottom = matrix.size() - 1;
+        int left = 0, right = matrix[0].size() - 1;
+
+        while (top &lt;= bottom &amp;&amp; left &lt;= right) {
+            for (int col = left; col &lt;= right; col++) {
+                result.push_back(matrix[top][col]);
+            }
+            top++;
+
+            for (int row = top; row &lt;= bottom; row++) {
+                result.push_back(matrix[row][right]);
+            }
+            right--;
+
+            if (top &lt;= bottom) {
+                for (int col = right; col &gt;= left; col--) {
+                    result.push_back(matrix[bottom][col]);
+                }
+                bottom--;
+            }
+
+            if (left &lt;= right) {
+                for (int row = bottom; row &gt;= top; row--) {
+                    result.push_back(matrix[row][left]);
+                }
+                left++;
+            }
+        }
+        return result;
+    }
+};
+</code></pre>
+</div>
+
+<div class="tab-panel" id="tab-java" style="display:none">
+<pre><code>class Solution {
+    public List&lt;Integer&gt; spiralOrder(int[][] matrix) {
+        List&lt;Integer&gt; result = new ArrayList&lt;&gt;();
+        int top = 0, bottom = matrix.length - 1;
+        int left = 0, right = matrix[0].length - 1;
+
+        while (top &lt;= bottom &amp;&amp; left &lt;= right) {
+            for (int col = left; col &lt;= right; col++) {
+                result.add(matrix[top][col]);
+            }
+            top++;
+
+            for (int row = top; row &lt;= bottom; row++) {
+                result.add(matrix[row][right]);
+            }
+            right--;
+
+            if (top &lt;= bottom) {
+                for (int col = right; col &gt;= left; col--) {
+                    result.add(matrix[bottom][col]);
+                }
+                bottom--;
+            }
+
+            if (left &lt;= right) {
+                for (int row = bottom; row &gt;= top; row--) {
+                    result.add(matrix[row][left]);
+                }
+                left++;
+            }
+        }
+        return result;
+    }
+}
+</code></pre>
+</div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+</script>
+
+<h2>Visualization</h2>
+<p class="sub"><code>matrix = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]</code></p>
+<div id="status" class="status-panel">Click Play to watch the boundary simulation peel the matrix layer by layer.</div>
+
+<div id="viz" class="viz-container">
+  <div class="bounds-row">
+    <div id="card-top" class="bound-card">
+      <div class="bound-label">top</div>
+      <div id="val-top" class="bound-value">0</div>
+    </div>
+    <div id="card-bottom" class="bound-card">
+      <div class="bound-label">bottom</div>
+      <div id="val-bottom" class="bound-value">2</div>
+    </div>
+    <div id="card-left" class="bound-card">
+      <div class="bound-label">left</div>
+      <div id="val-left" class="bound-value">0</div>
+    </div>
+    <div id="card-right" class="bound-card">
+      <div class="bound-label">right</div>
+      <div id="val-right" class="bound-value">3</div>
+    </div>
+  </div>
+
+  <div id="matrix-stage" class="matrix-stage">
+    <!-- Built dynamically by JS -->
+  </div>
+
+  <div class="result-section">
+    <div class="result-title">result[]</div>
+    <div id="result-strip" class="result-strip"></div>
+  </div>
+</div>
+
+<button id="play" class="btn">▶ Play Animation</button>
+
+<div class="complexity-box">
+  <strong>Complexity Analysis</strong>
+  <ul>
+    <li><strong>Time Complexity:</strong> <code>O(m * n)</code> — each of the <code>m * n</code> cells in the matrix is visited exactly once.</li>
+    <li><strong>Space Complexity:</strong> <code>O(1)</code> auxiliary space — excluding the output list <code>result</code>, only four boundary pointers are used.</li>
+  </ul>
+</div>
+
+<script>
+(function () {
+  const matrix = [
+    [1, 2, 3, 4],
+    [5, 6, 7, 8],
+    [9, 10, 11, 12]
+  ];
+  const rows = matrix.length;
+  const cols = matrix[0].length;
+  const cellSize = 54;
+  const step = 64;
+  const pad = 12;
+
+  const stage = document.getElementById("matrix-stage");
+  const resultStrip = document.getElementById("result-strip");
+  const status = document.getElementById("status");
+  const btn = document.getElementById("play");
+
+  const cards = {
+    top: document.getElementById("card-top"),
+    bottom: document.getElementById("card-bottom"),
+    left: document.getElementById("card-left"),
+    right: document.getElementById("card-right")
+  };
+  const vals = {
+    top: document.getElementById("val-top"),
+    bottom: document.getElementById("val-bottom"),
+    left: document.getElementById("val-left"),
+    right: document.getElementById("val-right")
+  };
+
+  const delay = ms => new Promise(res => setTimeout(res, ms));
+  let cellEls = [];
+  let boundaryBox;
+
+  function updateBoundaryBox(top, bottom, left, right) {
+    if (top > bottom || left > right) {
+      boundaryBox.style.opacity = "0";
+      return;
+    }
+    boundaryBox.style.opacity = "1";
+    boundaryBox.style.left = `${pad + left * step - 5}px`;
+    boundaryBox.style.top = `${pad + top * step - 5}px`;
+    boundaryBox.style.width = `${(right - left) * step + cellSize + 10}px`;
+    boundaryBox.style.height = `${(bottom - top) * step + cellSize + 10}px`;
+  }
+
+  function initUI() {
+    stage.innerHTML = "";
+    resultStrip.innerHTML = "";
+    cellEls = Array.from({ length: rows }, () => Array(cols).fill(null));
+
+    vals.top.textContent = 0;
+    vals.bottom.textContent = rows - 1;
+    vals.left.textContent = 0;
+    vals.right.textContent = cols - 1;
+    Object.values(cards).forEach(c => c.classList.remove("updated"));
+
+    boundaryBox = document.createElement("div");
+    boundaryBox.className = "boundary-box";
+    stage.appendChild(boundaryBox);
+    updateBoundaryBox(0, rows - 1, 0, cols - 1);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = document.createElement("div");
+        cell.className = "matrix-cell";
+        cell.textContent = matrix[r][c];
+        cell.style.left = `${pad + c * step}px`;
+        cell.style.top = `${pad + r * step}px`;
+        stage.appendChild(cell);
+        cellEls[r][c] = cell;
+      }
+    }
+  }
+
+  async function visitCell(r, c, result) {
+    const cell = cellEls[r][c];
+    cell.classList.add("current");
+    result.push(matrix[r][c]);
+
+    const chip = document.createElement("span");
+    chip.className = "result-chip";
+    chip.textContent = matrix[r][c];
+    resultStrip.appendChild(chip);
+
+    await delay(420);
+    cell.classList.remove("current");
+    cell.classList.add("visited");
+  }
+
+  async function bumpBound(key, newVal) {
+    vals[key].textContent = newVal;
+    cards[key].classList.add("updated");
+    await delay(550);
+    cards[key].classList.remove("updated");
+  }
+
+  initUI();
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    status.className = "status-panel";
+    initUI();
+    await delay(400);
+
+    const result = [];
+    let top = 0, bottom = rows - 1;
+    let left = 0, right = cols - 1;
+
+    while (top <= bottom && left <= right) {
+      // 1. Left to Right
+      status.innerHTML = `<strong>→ Right:</strong> Traverse <code>top = ${top}</code> from <code>col ${left}</code> to <code>${right}</code>.`;
+      for (let col = left; col <= right; col++) {
+        await visitCell(top, col, result);
+      }
+      top++;
+      updateBoundaryBox(top, bottom, left, right);
+      await bumpBound("top", top);
+
+      // 2. Top to Bottom
+      if (top <= bottom) {
+        status.innerHTML = `<strong>↓ Down:</strong> Traverse <code>right = ${right}</code> from <code>row ${top}</code> to <code>${bottom}</code>.`;
+        for (let row = top; row <= bottom; row++) {
+          await visitCell(row, right, result);
+        }
+        right--;
+        updateBoundaryBox(top, bottom, left, right);
+        await bumpBound("right", right);
+      }
+
+      // 3. Right to Left
+      if (top <= bottom && left <= right) {
+        status.innerHTML = `<strong>← Left:</strong> Traverse <code>bottom = ${bottom}</code> from <code>col ${right}</code> down to <code>${left}</code>.`;
+        for (let col = right; col >= left; col--) {
+          await visitCell(bottom, col, result);
+        }
+        bottom--;
+        updateBoundaryBox(top, bottom, left, right);
+        await bumpBound("bottom", bottom);
+      }
+
+      // 4. Bottom to Top
+      if (top <= bottom && left <= right) {
+        status.innerHTML = `<strong>↑ Up:</strong> Traverse <code>left = ${left}</code> from <code>row ${bottom}</code> up to <code>${top}</code>.`;
+        for (let row = bottom; row >= top; row--) {
+          await visitCell(row, left, result);
+        }
+        left++;
+        updateBoundaryBox(top, bottom, left, right);
+        await bumpBound("left", left);
+      }
+    }
+
+    status.className = "status-panel success";
+    status.innerHTML = `<strong>Complete!</strong> Boundaries crossed (<code>top &gt; bottom</code>). Spiral order: <code>[${result.join(", ")}]</code>.`;
+
+    btn.disabled = false;
+    btn.textContent = "↻ Replay";
+  });
+})();
+</script>
+{% endblock %}
