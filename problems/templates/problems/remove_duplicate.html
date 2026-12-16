@@ -1,0 +1,359 @@
+<!-- difficulty: Easy | tags: array,two-pointers | category: Two Pointers -->
+{% extends "problems/base.html" %}
+{% block title %}Remove Duplicates from Sorted Array{% endblock %}
+{% block content %}
+
+<style>
+  .status-panel {
+    background: #e0f2fe;
+    border-left: 4px solid #0284c7;
+    padding: 12px 16px;
+    border-radius: 0 4px 4px 0;
+    font-family: monospace;
+    font-size: 14px;
+    margin: 20px 0;
+    min-height: 48px;
+    color: #0c4a6e;
+    transition: all 0.3s ease;
+  }
+  .status-panel.success {
+    background: #dcfce7;
+    border-left-color: #16a34a;
+    color: #166534;
+  }
+  .status-panel.duplicate {
+    background: #fef3c7;
+    border-left-color: #d97706;
+    color: #92400e;
+  }
+
+  .viz-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 70px 20px 65px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+    position: relative;
+    min-height: 210px;
+    overflow-x: auto;
+  }
+
+  .array-track {
+    display: flex;
+    align-items: center;
+    position: relative;
+    gap: 12px;
+  }
+
+  .array-cell {
+    width: 52px;
+    height: 52px;
+    border: 2px solid #64748b;
+    border-radius: 8px;
+    background: white;
+    font-family: monospace;
+    font-size: 18px;
+    font-weight: bold;
+    color: #334155;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    transition: all 0.4s ease;
+    flex-shrink: 0;
+  }
+
+  .cell-index {
+    position: absolute;
+    bottom: -24px;
+    font-size: 12px;
+    color: #94a3b8;
+    font-weight: normal;
+  }
+
+  /* Cell State Highlights */
+  .array-cell.unique {
+    border-color: #16a34a;
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .array-cell.scanning {
+    border-color: #0284c7;
+    background: #e0f2fe;
+    color: #0369a1;
+    transform: scale(1.08);
+  }
+
+  .array-cell.duplicate {
+    border-color: #f59e0b;
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .array-cell.writing {
+    border-color: #db2777;
+    background: #fce7f3;
+    color: #831843;
+    box-shadow: 0 0 12px rgba(219, 39, 119, 0.35);
+    transform: scale(1.12);
+  }
+
+  .array-cell.ignored {
+    opacity: 0.35;
+    border-style: dashed;
+  }
+
+  /* Animated Two Pointers */
+  .ptr {
+    position: absolute;
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: bold;
+    white-space: nowrap;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    pointer-events: none;
+    z-index: 10;
+    transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+  }
+
+  .ptr-badge {
+    padding: 3px 7px;
+    border-radius: 4px;
+    color: #ffffff;
+  }
+
+  .ptr-write {
+    top: -42px;
+    color: #db2777;
+  }
+  .ptr-write .ptr-badge {
+    background: #db2777;
+  }
+
+  .ptr-read {
+    bottom: -52px;
+    color: #0284c7;
+  }
+  .ptr-read .ptr-badge {
+    background: #0284c7;
+  }
+</style>
+
+<h1>Remove Duplicates from Sorted Array</h1>
+<p>Given an integer array <code>nums</code> sorted in non-decreasing order, remove the duplicates <strong>in-place</strong> such that each unique element appears only once. The relative order of the elements should be kept the same. Return the number of unique elements <code>k</code>.</p>
+
+<h2>Solution</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="py">Python</button>
+  <button class="tab-btn" data-tab="cpp">C++</button>
+  <button class="tab-btn" data-tab="java">Java</button>
+</div>
+
+<div class="tab-panel" id="tab-py">
+<pre><code>def removeDuplicates(nums: List[int]) -> int:
+    l = 1
+    for r in range(1, len(nums)):
+        if nums[r] != nums[r - 1]:
+            nums[l] = nums[r]
+            l += 1
+    return l
+</code></pre>
+</div>
+
+<div class="tab-panel" id="tab-cpp" style="display:none">
+<pre><code>int removeDuplicates(vector&lt;int&gt;&amp; nums) {
+    int l = 1;
+    for (int r = 1; r &lt; nums.size(); r++) {
+        if (nums[r] != nums[r - 1]) {
+            nums[l] = nums[r];
+            l++;
+        }
+    }
+    return l;
+}
+</code></pre>
+</div>
+
+<div class="tab-panel" id="tab-java" style="display:none">
+<pre><code>public int removeDuplicates(int[] nums) {
+    int l = 1;
+    for (int r = 1; r &lt; nums.length; r++) {
+        if (nums[r] != nums[r - 1]) {
+            nums[l] = nums[r];
+            l++;
+        }
+    }
+    return l;
+}
+</code></pre>
+</div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+</script>
+
+<h2>Visualization</h2>
+<p class="sub"><code>nums = [0, 0, 1, 1, 1, 2, 2, 3]</code></p>
+<div id="status" class="status-panel">Click Play to watch the Two-Pointer in-place deduplication algorithm.</div>
+
+<div id="viz" class="viz-container">
+  <div id="array-track" class="array-track">
+    <!-- Cells built by JS -->
+    <div id="ptr-write" class="ptr ptr-write" style="opacity:0;">
+      <span class="ptr-badge">L (write)</span>
+      <span>▼</span>
+    </div>
+    <div id="ptr-read" class="ptr ptr-read" style="opacity:0;">
+      <span>▲</span>
+      <span class="ptr-badge">R (read)</span>
+    </div>
+  </div>
+</div>
+
+<button id="play" class="btn">▶ Play Animation</button>
+
+<script>
+(function () {
+  const initialNums = [0, 0, 1, 1, 1, 2, 2, 3];
+  const track = document.getElementById("array-track");
+  const ptrWrite = document.getElementById("ptr-write");
+  const ptrRead = document.getElementById("ptr-read");
+  const status = document.getElementById("status");
+  const btn = document.getElementById("play");
+
+  const delay = ms => new Promise(res => setTimeout(res, ms));
+  let cellEls = [];
+  let valEls = [];
+
+  function initUI() {
+    // Remove only existing cells while preserving the two pointer elements
+    track.querySelectorAll(".array-cell").forEach(el => el.remove());
+    cellEls = [];
+    valEls = [];
+
+    initialNums.forEach((v, i) => {
+      const cell = document.createElement("div");
+      cell.className = "array-cell";
+
+      const valSpan = document.createElement("span");
+      valSpan.className = "cell-val";
+      valSpan.textContent = v;
+
+      const idxSpan = document.createElement("span");
+      idxSpan.className = "cell-index";
+      idxSpan.textContent = i;
+
+      cell.appendChild(valSpan);
+      cell.appendChild(idxSpan);
+      track.appendChild(cell);
+
+      cellEls.push(cell);
+      valEls.push(valSpan);
+    });
+
+    ptrWrite.style.opacity = "0";
+    ptrRead.style.opacity = "0";
+  }
+
+  function movePointer(ptrEl, index) {
+    if (index < 0 || index >= cellEls.length) return;
+    ptrEl.style.opacity = "1";
+    const left = cellEls[index].offsetLeft + cellEls[index].offsetWidth / 2 - ptrEl.offsetWidth / 2;
+    ptrEl.style.left = `${left}px`;
+  }
+
+  initUI();
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    status.className = "status-panel";
+    initUI();
+
+    // Work on a fresh copy so Replay always starts from the original array
+    const nums = [...initialNums];
+    await delay(400);
+
+    // Index 0 is always unique
+    cellEls[0].classList.add("unique");
+    let l = 1;
+    movePointer(ptrWrite, l);
+    movePointer(ptrRead, 1);
+
+    status.innerHTML = `<strong>Init:</strong> Index 0 (<code>${nums[0]}</code>) is always unique. Start <strong>L (write)</strong> and <strong>R (read)</strong> at index 1.`;
+    await delay(1400);
+
+    for (let r = 1; r < nums.length; r++) {
+      // Clear transient states from previous iteration
+      cellEls.forEach(c => c.classList.remove("scanning", "duplicate", "writing"));
+
+      movePointer(ptrRead, r);
+      cellEls[r].classList.add("scanning");
+      status.className = "status-panel";
+      status.innerHTML = `<strong>Scan R = ${r}:</strong> Compare <code>nums[${r}] = ${nums[r]}</code> with <code>nums[${r - 1}] = ${nums[r - 1]}</code>.`;
+      await delay(1100);
+
+      if (nums[r] === nums[r - 1]) {
+        cellEls[r].classList.remove("scanning");
+        cellEls[r].classList.add("duplicate");
+        status.className = "status-panel duplicate";
+        status.innerHTML = `<strong>Duplicate!</strong> <code>nums[${r}] == nums[${r - 1}]</code> (${nums[r]}). Skip it; <strong>L</strong> stays at index <strong>${l}</strong>.`;
+        await delay(1200);
+      } else {
+        status.className = "status-panel";
+        status.innerHTML = `<strong>New Unique Value (${nums[r]})!</strong> Copy <code>nums[${r}]</code> into <code>nums[${l}]</code> and advance <strong>L</strong>.`;
+
+        nums[l] = nums[r];
+        cellEls[r].classList.remove("scanning");
+        cellEls[l].classList.add("writing");
+        valEls[l].textContent = nums[r];
+        await delay(900);
+
+        cellEls[l].classList.remove("writing");
+        cellEls[l].classList.add("unique");
+        l++;
+
+        if (l < nums.length) {
+          movePointer(ptrWrite, l);
+        }
+        await delay(900);
+      }
+    }
+
+    // Finalize visual states
+    cellEls.forEach((c, idx) => {
+      c.classList.remove("scanning", "duplicate", "writing");
+      if (idx < l) {
+        c.classList.add("unique");
+      } else {
+        c.classList.add("ignored");
+      }
+    });
+
+    ptrRead.style.opacity = "0";
+    if (l < nums.length) {
+      movePointer(ptrWrite, l);
+    }
+
+    const uniquePrefix = nums.slice(0, l).join(", ");
+    status.className = "status-panel success";
+    status.innerHTML = `<strong>Complete!</strong> Returned <code>k = ${l}</code>. Unique prefix: <code>[${uniquePrefix}]</code>.`;
+
+    btn.disabled = false;
+    btn.textContent = "↻ Replay";
+  });
+})();
+</script>
+{% endblock %}
