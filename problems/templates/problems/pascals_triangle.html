@@ -1,0 +1,660 @@
+<!-- difficulty: Easy | tags: array,dynamic-programming | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Pascal's Triangle{% endblock %}
+{% block content %}
+
+<style>
+  .method-section {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .status-panel {
+    background: #e0f2fe;
+    border-left: 4px solid #0284c7;
+    padding: 12px 16px;
+    border-radius: 0 4px 4px 0;
+    font-family: monospace;
+    font-size: 14px;
+    margin: 16px 0;
+    min-height: 48px;
+    color: #0c4a6e;
+    transition: all 0.3s ease;
+  }
+  .status-panel.success {
+    background: #dcfce7;
+    border-left-color: #16a34a;
+    color: #166534;
+  }
+  .status-panel.padding {
+    background: #fef3c7;
+    border-left-color: #d97706;
+    color: #92400e;
+  }
+
+  .viz-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 28px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: auto;
+  }
+
+  .triangle-stage {
+    position: relative;
+    min-width: 340px;
+    min-height: 310px;
+    padding: 10px 0;
+  }
+
+  .tri-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 1;
+  }
+
+  .tri-rows {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .tri-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+  }
+
+  .tri-cell {
+    width: 46px;
+    height: 46px;
+    box-sizing: border-box;
+    border: 2px solid #64748b;
+    border-radius: 10px;
+    background: white;
+    font-family: monospace;
+    font-size: 17px;
+    font-weight: bold;
+    color: #334155;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    animation: cellPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .tri-cell.empty {
+    border: 2px dashed #cbd5e1;
+    background: #f1f5f9;
+    color: #94a3b8;
+    font-size: 14px;
+  }
+
+  .tri-cell.edge {
+    border-color: #16a34a;
+    background: #dcfce7;
+    color: #166534;
+    box-shadow: 0 0 10px rgba(22, 163, 74, 0.25);
+  }
+
+  .tri-cell.parent {
+    border-color: #d97706;
+    background: #fef3c7;
+    color: #92400e;
+    box-shadow: 0 0 12px rgba(217, 119, 6, 0.35);
+    transform: scale(1.06);
+  }
+
+  .tri-cell.child-active {
+    border-color: #0284c7;
+    background: #0284c7;
+    color: white;
+    box-shadow: 0 0 14px rgba(2, 132, 199, 0.45);
+    transform: scale(1.08);
+  }
+
+  .tri-cell.filled {
+    border-color: #0284c7;
+    background: #e0f2fe;
+    color: #0c4a6e;
+  }
+
+  .tri-cell.zero-pad {
+    border: 2px dashed #94a3b8;
+    background: #e2e8f0;
+    color: #64748b;
+    transition: opacity 0.35s ease, transform 0.35s ease, background 0.3s ease;
+  }
+
+  .tri-cell.zero-pad.parent {
+    border: 2px solid #d97706;
+    background: #fef3c7;
+    color: #92400e;
+    box-shadow: 0 0 12px rgba(217, 119, 6, 0.35);
+  }
+
+  .tri-cell.zero-pad.fading {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 12px;
+    font-family: monospace;
+    font-size: 12px;
+    color: #475569;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  .complexity-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 20px;
+    font-size: 14px;
+    color: #334155;
+  }
+  .complexity-box ul {
+    margin: 8px 0 0 0;
+    padding-left: 20px;
+  }
+  .complexity-box li {
+    margin-bottom: 6px;
+  }
+
+  @keyframes cellPop {
+    0% { opacity: 0; transform: scale(0.5); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+</style>
+
+<h1>Pascal's Triangle</h1>
+<p>Given an integer <code>numRows</code>, return the first <code>numRows</code> of Pascal's triangle. Below are two ways to construct the triangle, each with its own code and animated triangle walkthrough.</p>
+
+<!-- ==================== METHOD 1 ==================== -->
+<section class="method-section">
+  <h2>Method 1: Boundary Initialization &amp; Inner Fill (DP)</h2>
+  <p>Pre-allocate each row with length <code>i + 1</code>, set the first and last entries (<code>row[0]</code>, <code>row[-1]</code>) to <code>1</code>, then fill each inner index <code>j</code> using the two entries directly above it: <code>res[i - 1][j - 1] + res[i - 1][j]</code>.</p>
+
+  <h3>Solution</h3>
+  <div class="tabs">
+    <button class="tab-btn active" data-group="m1" data-tab="m1-py">Python</button>
+    <button class="tab-btn" data-group="m1" data-tab="m1-cpp">C++</button>
+    <button class="tab-btn" data-group="m1" data-tab="m1-java">Java</button>
+  </div>
+
+  <div class="tab-panel" data-group="m1" id="tab-m1-py">
+<pre><code>class Solution:
+    def generate(self, numRows: int) -> list[list[int]]:
+        res = []
+        for i in range(numRows):
+            row = [None for _ in range(i + 1)]
+            row[0], row[-1] = 1, 1
+            for j in range(1, len(row) - 1):
+                row[j] = res[i - 1][j - 1] + res[i - 1][j]
+            res.append(row)
+        return res
+</code></pre>
+  </div>
+
+  <div class="tab-panel" data-group="m1" id="tab-m1-cpp" style="display:none">
+<pre><code>class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; generate(int numRows) {
+        vector&lt;vector&lt;int&gt;&gt; res;
+        for (int i = 0; i &lt; numRows; i++) {
+            vector&lt;int&gt; row(i + 1, 0);
+            row[0] = 1;
+            row[i] = 1;
+            for (int j = 1; j &lt; i; j++) {
+                row[j] = res[i - 1][j - 1] + res[i - 1][j];
+            }
+            res.push_back(row);
+        }
+        return res;
+    }
+};
+</code></pre>
+  </div>
+
+  <div class="tab-panel" data-group="m1" id="tab-m1-java" style="display:none">
+<pre><code>class Solution {
+    public List&lt;List&lt;Integer&gt;&gt; generate(int numRows) {
+        List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; numRows; i++) {
+            Integer[] row = new Integer[i + 1];
+            row[0] = 1;
+            row[i] = 1;
+            for (int j = 1; j &lt; i; j++) {
+                row[j] = res.get(i - 1).get(j - 1) + res.get(i - 1).get(j);
+            }
+            res.add(Arrays.asList(row));
+        }
+        return res;
+    }
+}
+</code></pre>
+  </div>
+
+  <h3>Visualization</h3>
+  <p class="sub"><code>numRows = 5</code> — edges set to <code>1</code> first, then inner cells summed from the row above.</p>
+  <div id="status-m1" class="status-panel">Click Play to animate Method 1 (Boundary Init + Inner Fill).</div>
+
+  <div class="viz-container">
+    <div id="stage-m1" class="triangle-stage">
+      <svg id="svg-m1" class="tri-svg"></svg>
+      <div id="rows-m1" class="tri-rows"></div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch" style="background:#dcfce7;border:1px solid #16a34a;"></span>Edge = 1</div>
+      <div class="legend-item"><span class="swatch" style="background:#fef3c7;border:1px solid #d97706;"></span>Parents summed</div>
+      <div class="legend-item"><span class="swatch" style="background:#0284c7;"></span>Current cell</div>
+    </div>
+  </div>
+
+  <button id="play-m1" class="btn">▶ Play Method 1</button>
+
+  <div class="complexity-box">
+    <strong>Method 1 Complexity Analysis</strong>
+    <ul>
+      <li><strong>Time Complexity:</strong> <code>O(n^2)</code> — where <code>n = numRows</code>; across all rows we fill <code>1 + 2 + ... + n = n(n + 1)/2</code> entries.</li>
+      <li><strong>Space Complexity:</strong> <code>O(n^2)</code> to store the output triangle <code>res</code> (<code>O(1)</code> auxiliary space excluding the output).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ==================== METHOD 2 ==================== -->
+<section class="method-section">
+  <h2>Method 2: Zero-Padding Previous Row</h2>
+  <p>Start with <code>res = [[1]]</code>. For each next row, wrap the previous row with zeros on both ends (<code>temp = [0] + res[-1] + [0]</code>), then sum every adjacent pair <code>temp[j] + temp[j + 1]</code> so edges and inner cells follow the exact same formula.</p>
+
+  <h3>Solution</h3>
+  <div class="tabs">
+    <button class="tab-btn active" data-group="m2" data-tab="m2-py">Python</button>
+    <button class="tab-btn" data-group="m2" data-tab="m2-cpp">C++</button>
+    <button class="tab-btn" data-group="m2" data-tab="m2-java">Java</button>
+  </div>
+
+  <div class="tab-panel" data-group="m2" id="tab-m2-py">
+<pre><code>class Solution:
+    def generate(self, numRows: int) -> list[list[int]]:
+        res = [[1]]
+        for i in range(numRows - 1):
+            temp = [0] + res[-1] + [0]
+            current = []
+            for j in range(len(res[-1]) + 1):
+                current.append(temp[j] + temp[j + 1])
+            res.append(current)
+        return res
+</code></pre>
+  </div>
+
+  <div class="tab-panel" data-group="m2" id="tab-m2-cpp" style="display:none">
+<pre><code>class Solution {
+public:
+    vector&lt;vector&lt;int&gt;&gt; generate(int numRows) {
+        vector&lt;vector&lt;int&gt;&gt; res = {{1}};
+        for (int i = 0; i &lt; numRows - 1; i++) {
+            vector&lt;int&gt; temp;
+            temp.push_back(0);
+            temp.insert(temp.end(), res.back().begin(), res.back().end());
+            temp.push_back(0);
+
+            vector&lt;int&gt; current;
+            for (int j = 0; j &lt; (int)res.back().size() + 1; j++) {
+                current.push_back(temp[j] + temp[j + 1]);
+            }
+            res.push_back(current);
+        }
+        return res;
+    }
+};
+</code></pre>
+  </div>
+
+  <div class="tab-panel" data-group="m2" id="tab-m2-java" style="display:none">
+<pre><code>class Solution {
+    public List&lt;List&lt;Integer&gt;&gt; generate(int numRows) {
+        List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+        res.add(Arrays.asList(1));
+        for (int i = 0; i &lt; numRows - 1; i++) {
+            List&lt;Integer&gt; prev = res.get(res.size() - 1);
+            List&lt;Integer&gt; temp = new ArrayList&lt;&gt;();
+            temp.add(0);
+            temp.addAll(prev);
+            temp.add(0);
+
+            List&lt;Integer&gt; current = new ArrayList&lt;&gt;();
+            for (int j = 0; j &lt; prev.size() + 1; j++) {
+                current.add(temp.get(j) + temp.get(j + 1));
+            }
+            res.add(current);
+        }
+        return res;
+    }
+}
+</code></pre>
+  </div>
+
+  <h3>Visualization</h3>
+  <p class="sub"><code>numRows = 5</code> — watch ghost <code>0</code> pads wrap each row, then adjacent pairs sum into the row below.</p>
+  <div id="status-m2" class="status-panel">Click Play to animate Method 2 (Zero-Padding Previous Row).</div>
+
+  <div class="viz-container">
+    <div id="stage-m2" class="triangle-stage">
+      <svg id="svg-m2" class="tri-svg"></svg>
+      <div id="rows-m2" class="tri-rows"></div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="swatch" style="background:#e2e8f0;border:1px dashed #64748b;"></span>Zero padding (temp)</div>
+      <div class="legend-item"><span class="swatch" style="background:#fef3c7;border:1px solid #d97706;"></span>temp[j] + temp[j+1]</div>
+      <div class="legend-item"><span class="swatch" style="background:#0284c7;"></span>Appended cell</div>
+    </div>
+  </div>
+
+  <button id="play-m2" class="btn">▶ Play Method 2</button>
+
+  <div class="complexity-box">
+    <strong>Method 2 Complexity Analysis</strong>
+    <ul>
+      <li><strong>Time Complexity:</strong> <code>O(n^2)</code> — where <code>n = numRows</code>; building <code>temp</code> and summing pairs across each row takes <code>O(i)</code>, totaling <code>O(n^2)</code>.</li>
+      <li><strong>Space Complexity:</strong> <code>O(n^2)</code> for the output triangle <code>res</code>, plus <code>O(n)</code> temporary auxiliary space per iteration for the zero-padded array <code>temp</code>.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+// Independent tab switching per method group
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const group = btn.dataset.group;
+    document.querySelectorAll(`.tab-btn[data-group="${group}"]`).forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(`.tab-panel[data-group="${group}"]`).forEach(p => p.style.display = "none");
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const numRows = 5;
+  const delay = ms => new Promise(res => setTimeout(res, ms));
+
+  // Shared helper to draw lines from two parent nodes down to a child node
+  function drawConnectors(svg, stage, p1, p2, child, color) {
+    svg.innerHTML = "";
+    const sRect = stage.getBoundingClientRect();
+    const cRect = child.getBoundingClientRect();
+    const cx = cRect.left - sRect.left + cRect.width / 2;
+    const cy = cRect.top - sRect.top;
+
+    [p1, p2].forEach(p => {
+      const pRect = p.getBoundingClientRect();
+      const px = pRect.left - sRect.left + pRect.width / 2;
+      const py = pRect.top - sRect.top + pRect.height;
+
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", px);
+      line.setAttribute("y1", py);
+      line.setAttribute("x2", cx);
+      line.setAttribute("y2", cy);
+      line.setAttribute("stroke", color);
+      line.setAttribute("stroke-width", "2.5");
+      line.setAttribute("stroke-linecap", "round");
+      svg.appendChild(line);
+    });
+  }
+
+  function makeCell(text, extraClass) {
+    const cell = document.createElement("div");
+    cell.className = "tri-cell" + (extraClass ? " " + extraClass : "");
+    cell.textContent = text;
+    return cell;
+  }
+
+  // ==================== VISUALIZATION 1 (Boundary Init + Inner Fill) ====================
+  const stage1 = document.getElementById("stage-m1");
+  const svg1 = document.getElementById("svg-m1");
+  const rows1 = document.getElementById("rows-m1");
+  const status1 = document.getElementById("status-m1");
+  const btn1 = document.getElementById("play-m1");
+
+  function renderPreview1() {
+    svg1.innerHTML = "";
+    rows1.innerHTML = "";
+    const sample = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]];
+    sample.forEach(r => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "tri-row";
+      r.forEach((v, idx) => {
+        const cls = (idx === 0 || idx === r.length - 1) ? "edge" : "filled";
+        rowEl.appendChild(makeCell(v, cls));
+      });
+      rows1.appendChild(rowEl);
+    });
+  }
+  renderPreview1();
+
+  btn1.addEventListener("click", async () => {
+    btn1.disabled = true;
+    status1.className = "status-panel";
+    svg1.innerHTML = "";
+    rows1.innerHTML = "";
+
+    const res = [];
+    const domRows = [];
+
+    for (let i = 0; i < numRows; i++) {
+      const row = new Array(i + 1).fill(null);
+      const rowEl = document.createElement("div");
+      rowEl.className = "tri-row";
+      const cellEls = [];
+
+      for (let k = 0; k < i + 1; k++) {
+        const cell = makeCell("·", "empty");
+        rowEl.appendChild(cell);
+        cellEls.push(cell);
+      }
+      rows1.appendChild(rowEl);
+      domRows.push(cellEls);
+
+      status1.innerHTML = `<strong>Row ${i}:</strong> Create <code>row</code> of length ${i + 1} filled with <code>None</code>.`;
+      await delay(650);
+
+      // Set boundaries to 1
+      row[0] = 1;
+      row[i] = 1;
+      cellEls[0].textContent = "1";
+      cellEls[0].className = "tri-cell edge";
+      if (i > 0) {
+        cellEls[i].textContent = "1";
+        cellEls[i].className = "tri-cell edge";
+        status1.innerHTML = `<strong>Row ${i}:</strong> Set boundaries <code>row[0] = 1</code> and <code>row[-1] = 1</code>.`;
+      } else {
+        status1.innerHTML = `<strong>Row 0:</strong> Set <code>row[0] = row[-1] = 1</code>.`;
+      }
+      await delay(850);
+
+      // Fill inner elements from previous row
+      for (let j = 1; j < i; j++) {
+        const p1Val = res[i - 1][j - 1];
+        const p2Val = res[i - 1][j];
+        const sumVal = p1Val + p2Val;
+
+        const p1El = domRows[i - 1][j - 1];
+        const p2El = domRows[i - 1][j];
+        const childEl = cellEls[j];
+
+        p1El.classList.add("parent");
+        p2El.classList.add("parent");
+        childEl.className = "tri-cell child-active";
+        childEl.textContent = sumVal;
+
+        drawConnectors(svg1, stage1, p1El, p2El, childEl, "#d97706");
+        status1.innerHTML = `<strong>Row ${i}, j=${j}:</strong> <code>res[${i - 1}][${j - 1}] (${p1Val}) + res[${i - 1}][${j}] (${p2Val}) = ${sumVal}</code>.`;
+        await delay(900);
+
+        p1El.classList.remove("parent");
+        p2El.classList.remove("parent");
+        childEl.className = "tri-cell filled";
+        svg1.innerHTML = "";
+        row[j] = sumVal;
+      }
+
+      res.push(row);
+      await delay(300);
+    }
+
+    status1.className = "status-panel success";
+    status1.innerHTML = `<strong>Complete!</strong> Generated ${numRows} rows using boundary initialization &amp; DP.`;
+    btn1.disabled = false;
+    btn1.textContent = "↻ Replay Method 1";
+  });
+
+  // ==================== VISUALIZATION 2 (Zero-Padding Previous Row) ====================
+  const stage2 = document.getElementById("stage-m2");
+  const svg2 = document.getElementById("svg-m2");
+  const rows2 = document.getElementById("rows-m2");
+  const status2 = document.getElementById("status-m2");
+  const btn2 = document.getElementById("play-m2");
+
+  function renderPreview2() {
+    svg2.innerHTML = "";
+    rows2.innerHTML = "";
+    const sample = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]];
+    sample.forEach(r => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "tri-row";
+      r.forEach(v => rowEl.appendChild(makeCell(v, "filled")));
+      rows2.appendChild(rowEl);
+    });
+  }
+  renderPreview2();
+
+  btn2.addEventListener("click", async () => {
+    btn2.disabled = true;
+    status2.className = "status-panel";
+    svg2.innerHTML = "";
+    rows2.innerHTML = "";
+
+    const res = [[1]];
+    const row0El = document.createElement("div");
+    row0El.className = "tri-row";
+    const row0Cell = makeCell("1", "filled");
+    row0El.appendChild(row0Cell);
+    rows2.appendChild(row0El);
+
+    let prevRowEl = row0El;
+    let prevCells = [row0Cell];
+
+    status2.innerHTML = `Initialize <code>res = [[1]]</code>.`;
+    await delay(900);
+
+    for (let i = 0; i < numRows - 1; i++) {
+      const prevVals = res[res.length - 1];
+      const tempVals = [0, ...prevVals, 0];
+
+      // Add symmetrical ghost 0 pads around previous row to form temp
+      const leftZero = makeCell("0", "zero-pad");
+      const rightZero = makeCell("0", "zero-pad");
+      prevRowEl.insertBefore(leftZero, prevRowEl.firstChild);
+      prevRowEl.appendChild(rightZero);
+      const tempCells = [leftZero, ...prevCells, rightZero];
+
+      status2.className = "status-panel padding";
+      status2.innerHTML = `<strong>Build temp:</strong> Wrap previous row with zeros → <code>temp = [${tempVals.join(", ")}]</code>.`;
+      await delay(1000);
+
+      // Prepare new centered row underneath
+      const currentVals = [];
+      const currentRowEl = document.createElement("div");
+      currentRowEl.className = "tri-row";
+      const currentCells = [];
+      for (let j = 0; j < prevVals.length + 1; j++) {
+        const placeholder = makeCell("·", "empty");
+        currentRowEl.appendChild(placeholder);
+        currentCells.push(placeholder);
+      }
+      rows2.appendChild(currentRowEl);
+
+      status2.className = "status-panel";
+      await delay(300);
+
+      // Sum every adjacent pair in temp
+      for (let j = 0; j < prevVals.length + 1; j++) {
+        const a = tempVals[j];
+        const b = tempVals[j + 1];
+        const sumVal = a + b;
+
+        const p1El = tempCells[j];
+        const p2El = tempCells[j + 1];
+        const childEl = currentCells[j];
+
+        p1El.classList.add("parent");
+        p2El.classList.add("parent");
+        childEl.className = "tri-cell child-active";
+        childEl.textContent = sumVal;
+
+        drawConnectors(svg2, stage2, p1El, p2El, childEl, "#d97706");
+        status2.innerHTML = `<strong>Row ${i + 1}, j=${j}:</strong> <code>temp[${j}] (${a}) + temp[${j + 1}] (${b}) = ${sumVal}</code>.`;
+        await delay(850);
+
+        p1El.classList.remove("parent");
+        p2El.classList.remove("parent");
+        childEl.className = "tri-cell filled";
+        svg2.innerHTML = "";
+        currentVals.push(sumVal);
+      }
+
+      // Fade out and remove ghost 0 pads so the pure triangle remains
+      leftZero.classList.add("fading");
+      rightZero.classList.add("fading");
+      await delay(380);
+      leftZero.remove();
+      rightZero.remove();
+
+      res.push(currentVals);
+      prevRowEl = currentRowEl;
+      prevCells = currentCells;
+      await delay(250);
+    }
+
+    status2.className = "status-panel success";
+    status2.innerHTML = `<strong>Complete!</strong> Generated ${numRows} rows using the zero-padding trick.`;
+    btn2.disabled = false;
+    btn2.textContent = "↻ Replay Method 2";
+  });
+})();
+</script>
+{% endblock %}
