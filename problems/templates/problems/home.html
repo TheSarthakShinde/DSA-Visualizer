@@ -1,23 +1,358 @@
 {% extends "problems/base.html" %}
-{% block title %}DSA Visualizer{% endblock %}
+{% block title %}Problems Catalog{% endblock %}
 {% block content %}
-<h1>DSA Problems</h1>
-<p class="sub">Pick a problem to see its solution + a visual walkthrough.</p>
 
-{% if grouped %}
-  {% for category, problems in grouped.items %}
-  <h2 class="cat-heading">{{ category }}</h2>
-  <div class="grid">
-    {% for p in problems %}
-    <a class="card" href="{% url 'detail' slug=p.slug %}">
-      <h3>{{ p.title }}</h3>
-      {% if p.difficulty %}<span class="badge {{ p.difficulty|lower }}">{{ p.difficulty }}</span>{% endif %}
-      {% if p.tags %}<p class="tags">{{ p.tags }}</p>{% endif %}
-    </a>
-    {% endfor %}
+<style>
+  .catalog-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .catalog-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .filter-chip {
+    background: #0B0F14;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  }
+
+  .filter-chip:hover { color: var(--text); border-color: #334155; }
+
+  .filter-chip.is-active {
+    color: var(--text);
+    border-color: var(--accent);
+    background: rgba(99, 102, 241, 0.16);
+  }
+
+  .filter-chip[data-diff="easy"].is-active {
+    color: var(--state-done);
+    border-color: rgba(61, 214, 140, 0.55);
+    background: rgba(61, 214, 140, 0.12);
+  }
+
+  .filter-chip[data-diff="medium"].is-active {
+    color: var(--state-pointer);
+    border-color: rgba(245, 181, 68, 0.55);
+    background: rgba(245, 181, 68, 0.12);
+  }
+
+  .filter-chip[data-diff="hard"].is-active {
+    color: var(--state-error);
+    border-color: rgba(248, 113, 113, 0.55);
+    background: rgba(248, 113, 113, 0.12);
+  }
+
+  .search-wrap {
+    position: relative;
+    flex: 1 1 240px;
+    max-width: 340px;
+  }
+
+  .search-input {
+    width: 100%;
+    background: #0B0F14;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 34px 8px 12px;
+    font-size: 13.5px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .search-input::placeholder { color: var(--muted); }
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 15px;
+    cursor: pointer;
+    padding: 2px 6px;
+    display: none;
+  }
+  .search-clear.is-visible { display: block; }
+  .search-clear:hover { color: var(--text); }
+
+  .jump-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .jump-pill {
+    font-size: 12.5px;
+    color: var(--muted);
+    background: rgba(18, 24, 33, 0.75);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .jump-pill:hover { color: var(--text); border-color: var(--accent); }
+
+  .category-section { margin-top: 28px; }
+
+  .cat-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 19px;
+  }
+
+  .cat-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .card-arrow {
+    color: var(--muted);
+    font-size: 13px;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .card:hover .card-arrow {
+    color: var(--state-compare);
+    transform: translateX(3px);
+  }
+
+  .empty-state {
+    display: none;
+    text-align: center;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    padding: 40px 20px;
+    margin-top: 24px;
+  }
+
+  .empty-state.is-visible { display: block; }
+  .empty-state p { color: var(--muted); margin: 6px 0 16px; }
+</style>
+
+<div id="catalog">
+  <div class="catalog-header">
+    <div>
+      <h1>Problems Catalog</h1>
+      <p class="sub">Auto-discovered from template metadata. Pick any problem to open its step-by-step trace.</p>
+    </div>
+    <div id="visible-count" class="catalog-count">Showing all problems</div>
   </div>
-  {% endfor %}
-{% else %}
-<p>No problems yet. Add an .html file to <code>problems/templates/problems/</code> and it shows up here.</p>
-{% endif %}
+
+  <div class="toolbar" role="region" aria-label="Filter and search problems">
+    <div class="filter-group" role="group" aria-label="Difficulty filters">
+      <button type="button" class="filter-chip is-active" data-diff="all">All</button>
+      <button type="button" class="filter-chip" data-diff="easy">Easy</button>
+      <button type="button" class="filter-chip" data-diff="medium">Medium</button>
+      <button type="button" class="filter-chip" data-diff="hard">Hard</button>
+    </div>
+
+    <div class="search-wrap">
+      <input
+        id="problem-search"
+        class="search-input"
+        type="search"
+        placeholder="Search title, tag, or slug..."
+        aria-label="Search problems"
+        autocomplete="off"
+      />
+      <button id="search-clear" class="search-clear" type="button" aria-label="Clear search">×</button>
+    </div>
+  </div>
+
+  {% if grouped %}
+    <nav class="jump-row" aria-label="Jump to category">
+      {% for category, items in grouped.items %}
+        <a class="jump-pill" href="#cat-{{ forloop.counter }}">{{ category }} ({{ items|length }})</a>
+      {% endfor %}
+    </nav>
+
+    {% for category, items in grouped.items %}
+      <section class="category-section" id="cat-{{ forloop.counter }}" data-category-section>
+        <h2 class="cat-heading">
+          <span>{{ category }}</span>
+          <span class="cat-count" data-section-count>{{ items|length }}</span>
+        </h2>
+
+        <div class="grid">
+          {% for p in items %}
+            <a
+              class="card"
+              href="{% url 'detail' slug=p.slug %}"
+              data-problem-card
+              data-difficulty="{{ p.difficulty|lower }}"
+              data-search="{{ p.title|lower }} {{ p.slug|lower }} {{ p.tags|lower }} {{ category|lower }}"
+            >
+              <div class="card-top">
+                <h3 class="card-title">{{ p.title }}</h3>
+                <span class="card-arrow" aria-hidden="true">→</span>
+              </div>
+
+              <div style="margin-top: 10px;">
+                {% if p.difficulty %}
+                  <span class="badge {{ p.difficulty|lower }}">{{ p.difficulty }}</span>
+                {% else %}
+                  <span class="badge medium">Unrated</span>
+                {% endif %}
+              </div>
+
+              {% if p.tags %}
+                <p class="tags">{{ p.tags }}</p>
+              {% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  {% endif %}
+
+  <div id="empty-state" class="empty-state">
+    <h3>No matching problems</h3>
+    <p>Try clearing the search query or switching back to <strong>All</strong> difficulties.</p>
+    <button id="reset-filters" type="button" class="btn btn-primary">Reset Filters</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const chips = Array.from(document.querySelectorAll(".filter-chip"));
+  const searchInput = document.getElementById("problem-search");
+  const clearBtn = document.getElementById("search-clear");
+  const resetBtn = document.getElementById("reset-filters");
+  const sections = Array.from(document.querySelectorAll("[data-category-section]"));
+  const countBadge = document.getElementById("visible-count");
+  const emptyState = document.getElementById("empty-state");
+
+  let activeDifficulty = "all";
+
+  function applyFilters() {
+    const query = (searchInput.value || "").trim().toLowerCase();
+    clearBtn.classList.toggle("is-visible", query.length > 0);
+
+    let totalMatches = 0;
+    let totalCards = 0;
+
+    sections.forEach(section => {
+      const cards = Array.from(section.querySelectorAll("[data-problem-card]"));
+      let sectionMatches = 0;
+
+      cards.forEach(card => {
+        totalCards += 1;
+        const diff = card.dataset.difficulty || "";
+        const haystack = card.dataset.search || "";
+
+        const diffOk = activeDifficulty === "all" || diff === activeDifficulty;
+        const queryOk = !query || haystack.includes(query);
+        const visible = diffOk && queryOk;
+
+        card.style.display = visible ? "" : "none";
+        if (visible) sectionMatches += 1;
+      });
+
+      section.style.display = sectionMatches > 0 ? "" : "none";
+      const secCount = section.querySelector("[data-section-count]");
+      if (secCount) secCount.textContent = String(sectionMatches);
+      totalMatches += sectionMatches;
+    });
+
+    emptyState.classList.toggle("is-visible", totalMatches === 0);
+    if (activeDifficulty === "all" && !query) {
+      countBadge.textContent = `${totalCards} problems`;
+    } else {
+      countBadge.textContent = `${totalMatches} of ${totalCards} shown`;
+    }
+  }
+
+  chips.forEach(chip => {
+    chip.addEventListener("click", () => {
+      activeDifficulty = chip.dataset.diff || "all";
+      chips.forEach(c => c.classList.toggle("is-active", c === chip));
+      applyFilters();
+    });
+  });
+
+  searchInput.addEventListener("input", applyFilters);
+
+  clearBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    applyFilters();
+    searchInput.focus();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    activeDifficulty = "all";
+    searchInput.value = "";
+    chips.forEach(c => c.classList.toggle("is-active", c.dataset.diff === "all"));
+    applyFilters();
+  });
+
+  applyFilters();
+})();
+</script>
 {% endblock %}

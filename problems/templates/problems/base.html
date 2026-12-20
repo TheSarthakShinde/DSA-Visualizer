@@ -1,19 +1,245 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}DSA Visualizer{% endblock %}</title>
-<link rel="stylesheet" href="{% static 'problems/css/style.css' %}">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}AlgoSketch{% endblock %} | AlgoSketch</title>
+  <style>
+    :root {
+      --bg: #0B0F14;
+      --surface: #121821;
+      --surface-elevated: #171F2B;
+      --border: #1F2937;
+      --text: #E6EDF3;
+      --muted: #8B98A9;
+      --accent: #6366F1;
+      --accent-hover: #7578F5;
+
+      /* Semantic algorithm states */
+      --state-compare: #4CC9F0;
+      --state-pointer: #F5B544;
+      --state-done: #3DD68C;
+      --state-error: #F87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      background: #080B10;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 15, 20, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 14px rgba(99, 102, 241, 0.85);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .nav-links a:hover { color: var(--text); }
+
+    .page-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    .page-shell--full {
+      max-width: none;
+      padding: 0;
+    }
+
+    h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; }
+    h2 { font-size: 22px; margin: 28px 0 12px; letter-spacing: -0.01em; }
+    h3 { font-size: 16px; margin: 0 0 6px; }
+    .sub { color: var(--muted); margin: 6px 0 14px; }
+
+    /* Shared tabs & buttons for existing problem templates */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); border-color: #334155; }
+    .tab-btn.active {
+      background: rgba(99, 102, 241, 0.16);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--surface-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    /* Difficulty chips */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .badge.easy {
+      color: var(--state-done);
+      background: rgba(61, 214, 140, 0.12);
+      border-color: rgba(61, 214, 140, 0.3);
+    }
+    .badge.medium {
+      color: var(--state-pointer);
+      background: rgba(245, 181, 68, 0.12);
+      border-color: rgba(245, 181, 68, 0.3);
+    }
+    .badge.hard {
+      color: var(--state-error);
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+
+    /* Catalog grid on /problems/ */
+    .cat-heading { margin-top: 28px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .card {
+      display: block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .tags { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
+
+    @media (hover: hover) and (pointer: fine) {
+      .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+    }
+  </style>
 </head>
 <body>
-  <header>
-    <a class="brand" href="{% url 'home' %}">DSA Visualizer</a>
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="{% url 'landing' %}">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>AlgoSketch</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="{% url 'home' %}">Problems</a>
+        <a href="https://github.com/TheSarthakShinde" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
   </header>
-  <main>
+
+  <main class="{% block shell_class %}page-shell{% endblock %}">
     {% block content %}{% endblock %}
   </main>
-  <footer>built with Django · add a new .html in problems/templates/problems/ to add a problem</footer>
 </body>
 </html>
+
