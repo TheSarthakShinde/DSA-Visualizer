@@ -1,0 +1,459 @@
+<!-- difficulty: Medium | tags: array,two-pointers,sorting | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Sort Colors{% endblock %}
+{% block content %}
+
+<style>
+  .status-panel {
+    background: #e0f2fe;
+    border-left: 4px solid #0284c7;
+    padding: 12px 16px;
+    border-radius: 0 4px 4px 0;
+    font-family: monospace;
+    font-size: 14px;
+    margin: 18px 0;
+    min-height: 48px;
+    color: #0c4a6e;
+    transition: all 0.3s ease;
+  }
+  .status-panel.success {
+    background: #dcfce7;
+    border-left-color: #16a34a;
+    color: #166534;
+  }
+
+  .controls-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .step-counter {
+    font-family: monospace;
+    font-size: 13px;
+    color: #475569;
+    margin-left: 6px;
+  }
+
+  .viz-container {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 54px 20px 58px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    overflow-x: auto;
+  }
+
+  .legend-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-family: monospace;
+    font-size: 12px;
+    color: #475569;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  .array-track {
+    position: relative;
+    width: 446px;
+    height: 58px;
+    margin-top: 12px;
+  }
+
+  .array-cell {
+    position: absolute;
+    top: 0;
+    width: 52px;
+    height: 52px;
+    border: 2px solid #64748b;
+    border-radius: 10px;
+    background: white;
+    font-family: monospace;
+    font-size: 20px;
+    font-weight: bold;
+    color: #1e293b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .array-cell.val-0 {
+    border-color: #dc2626;
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  .array-cell.val-1 {
+    border-color: #d97706;
+    background: #fef3c7;
+    color: #92400e;
+  }
+  .array-cell.val-2 {
+    border-color: #2563eb;
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .array-cell.swapping {
+    transform: translateY(-10px) scale(1.1);
+    box-shadow: 0 8px 16px rgba(15, 23, 42, 0.18);
+    z-index: 6;
+  }
+
+  .array-cell.done {
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.35);
+  }
+
+  .index-label {
+    position: absolute;
+    bottom: -24px;
+    width: 52px;
+    text-align: center;
+    font-family: monospace;
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .ptr {
+    position: absolute;
+    width: 52px;
+    text-align: center;
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: bold;
+    transition: all 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 10;
+  }
+  .ptr-low { top: -38px; color: #dc2626; }
+  .ptr-mid { bottom: -48px; color: #0284c7; }
+  .ptr-high { top: -38px; color: #2563eb; }
+
+  .complexity-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 24px;
+    font-size: 14px;
+    color: #334155;
+  }
+  .complexity-box ul { margin: 8px 0 0 0; padding-left: 20px; }
+  .complexity-box li { margin-bottom: 6px; }
+</style>
+
+<h1>Sort Colors</h1>
+<p>Given an array <code>nums</code> with <code>n</code> objects colored red (<code>0</code>), white (<code>1</code>), or blue (<code>2</code>), sort them <strong>in-place</strong> in a single pass using the Dutch National Flag three-pointer partition.</p>
+
+<h2>Solution</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="py">Python</button>
+  <button class="tab-btn" data-tab="cpp">C++</button>
+  <button class="tab-btn" data-tab="java">Java</button>
+</div>
+
+<div class="tab-panel" id="tab-py">
+<pre><code>class Solution:
+    def sortColors(self, nums: list[int]) -> None:
+        low, mid, high = 0, 0, len(nums) - 1
+
+        while mid &lt;= high:
+            if nums[mid] == 0:
+                nums[low], nums[mid] = nums[mid], nums[low]
+                low += 1
+                mid += 1
+            elif nums[mid] == 1:
+                mid += 1
+            else:
+                nums[mid], nums[high] = nums[high], nums[mid]
+                high -= 1
+</code></pre>
+</div>
+
+<div class="tab-panel" id="tab-cpp" style="display:none">
+<pre><code>class Solution {
+public:
+    void sortColors(vector&lt;int&gt;&amp; nums) {
+        int low = 0, mid = 0, high = static_cast&lt;int&gt;(nums.size()) - 1;
+
+        while (mid &lt;= high) {
+            if (nums[mid] == 0) {
+                swap(nums[low], nums[mid]);
+                low++;
+                mid++;
+            } else if (nums[mid] == 1) {
+                mid++;
+            } else {
+                swap(nums[mid], nums[high]);
+                high--;
+            }
+        }
+    }
+};
+</code></pre>
+</div>
+
+<div class="tab-panel" id="tab-java" style="display:none">
+<pre><code>class Solution {
+    public void sortColors(int[] nums) {
+        int low = 0, mid = 0, high = nums.length - 1;
+
+        while (mid &lt;= high) {
+            if (nums[mid] == 0) {
+                int tmp = nums[low];
+                nums[low] = nums[mid];
+                nums[mid] = tmp;
+                low++;
+                mid++;
+            } else if (nums[mid] == 1) {
+                mid++;
+            } else {
+                int tmp = nums[mid];
+                nums[mid] = nums[high];
+                nums[high] = tmp;
+                high--;
+            }
+        }
+    }
+}
+</code></pre>
+</div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+</script>
+
+<h2>Visualization</h2>
+<p class="sub"><code>nums = [2, 0, 2, 1, 1, 0]</code></p>
+<div id="status" class="status-panel">Click <strong>Next Step</strong> to walk through the Dutch National Flag swaps, or <strong>Auto Play</strong>.</div>
+
+<div id="viz" class="viz-container">
+  <div class="legend-row">
+    <div class="legend-item"><span class="swatch" style="background:#fee2e2;border:1px solid #dc2626;"></span>0 (Red)</div>
+    <div class="legend-item"><span class="swatch" style="background:#fef3c7;border:1px solid #d97706;"></span>1 (White)</div>
+    <div class="legend-item"><span class="swatch" style="background:#dbeafe;border:1px solid #2563eb;"></span>2 (Blue)</div>
+  </div>
+
+  <div id="array-track" class="array-track"></div>
+</div>
+
+<div class="controls-bar">
+  <button id="next-step" class="btn">Next Step →</button>
+  <button id="auto-play" class="btn">▶ Auto Play</button>
+  <button id="reset-viz" class="btn">↻ Reset</button>
+  <span id="step-counter" class="step-counter">Step 0 / 0</span>
+</div>
+
+<div class="complexity-box">
+  <strong>Complexity Analysis</strong>
+  <ul>
+    <li><strong>Time Complexity:</strong> <code>O(n)</code> — single pass where each element is inspected and swapped at most a constant number of times.</li>
+    <li><strong>Space Complexity:</strong> <code>O(1)</code> — in-place partitioning using only three pointers (<code>low</code>, <code>mid</code>, <code>high</code>).</li>
+  </ul>
+</div>
+
+<script>
+(function () {
+  const initialNums = [2, 0, 2, 1, 1, 0];
+  const stepWidth = 76;
+
+  const track = document.getElementById("array-track");
+  const status = document.getElementById("status");
+  const nextBtn = document.getElementById("next-step");
+  const autoBtn = document.getElementById("auto-play");
+  const resetBtn = document.getElementById("reset-viz");
+  const stepCounter = document.getElementById("step-counter");
+
+  let cellEls = [];
+  let ptrLow, ptrMid, ptrHigh;
+  let steps = [];
+  let stepIndex = 0;
+  let timer = null;
+
+  function buildSteps() {
+    const arr = [...initialNums];
+    const frames = [];
+    let low = 0, mid = 0, high = arr.length - 1;
+
+    frames.push({
+      arr: [...arr],
+      low, mid, high,
+      swapPair: null,
+      done: false,
+      msg: `Start with <code>low = 0</code>, <code>mid = 0</code>, <code>high = ${high}</code>.`
+    });
+
+    while (mid <= high) {
+      if (arr[mid] === 0) {
+        const pair = low !== mid ? [low, mid] : null;
+        [arr[low], arr[mid]] = [arr[mid], arr[low]];
+        frames.push({
+          arr: [...arr],
+          low, mid, high,
+          swapPair: pair,
+          done: false,
+          msg: `<code>nums[mid] == 0</code> → swap indices <code>${low}</code> and <code>${mid}</code>, then advance <code>low</code> and <code>mid</code>.`
+        });
+        low++;
+        mid++;
+      } else if (arr[mid] === 1) {
+        frames.push({
+          arr: [...arr],
+          low, mid, high,
+          swapPair: null,
+          done: false,
+          msg: `<code>nums[mid] == 1</code> → already in middle region, advance <code>mid</code> to <strong>${mid + 1}</strong>.`
+        });
+        mid++;
+      } else {
+        const pair = mid !== high ? [mid, high] : null;
+        [arr[mid], arr[high]] = [arr[high], arr[mid]];
+        frames.push({
+          arr: [...arr],
+          low, mid, high,
+          swapPair: pair,
+          done: false,
+          msg: `<code>nums[mid] == 2</code> → swap indices <code>${mid}</code> and <code>${high}</code>, then decrement <code>high</code> (keep <code>mid</code> to inspect swapped value).`
+        });
+        high--;
+      }
+    }
+
+    frames.push({
+      arr: [...arr],
+      low, mid, high,
+      swapPair: null,
+      done: true,
+      msg: `<strong>Complete!</strong> Sorted in-place: <code>[${arr.join(", ")}]</code>.`
+    });
+
+    return frames;
+  }
+
+  function initUI() {
+    track.innerHTML = "";
+    cellEls = [];
+
+    initialNums.forEach((_, i) => {
+      const idx = document.createElement("div");
+      idx.className = "index-label";
+      idx.textContent = i;
+      idx.style.left = `${i * stepWidth}px`;
+      track.appendChild(idx);
+
+      const cell = document.createElement("div");
+      cell.className = "array-cell";
+      cell.style.left = `${i * stepWidth}px`;
+      track.appendChild(cell);
+      cellEls.push(cell);
+    });
+
+    ptrLow = document.createElement("div");
+    ptrLow.className = "ptr ptr-low";
+    ptrLow.innerHTML = "low<br>↓";
+    track.appendChild(ptrLow);
+
+    ptrHigh = document.createElement("div");
+    ptrHigh.className = "ptr ptr-high";
+    ptrHigh.innerHTML = "high<br>↓";
+    track.appendChild(ptrHigh);
+
+    ptrMid = document.createElement("div");
+    ptrMid.className = "ptr ptr-mid";
+    ptrMid.innerHTML = "↑<br>mid";
+    track.appendChild(ptrMid);
+  }
+
+  function renderFrame(index) {
+    const f = steps[index];
+    const swapSet = new Set(f.swapPair || []);
+
+    f.arr.forEach((val, i) => {
+      const cell = cellEls[i];
+      cell.textContent = val;
+      cell.className = `array-cell val-${val}`;
+      if (swapSet.has(i)) cell.classList.add("swapping");
+      if (f.done) cell.classList.add("done");
+    });
+
+    ptrLow.style.left = `${Math.min(f.low, initialNums.length - 1) * stepWidth}px`;
+    ptrMid.style.left = `${Math.min(f.mid, initialNums.length - 1) * stepWidth}px`;
+    ptrHigh.style.left = `${Math.max(f.high, 0) * stepWidth}px`;
+    ptrHigh.style.opacity = f.high < 0 ? "0" : "1";
+
+    status.className = f.done ? "status-panel success" : "status-panel";
+    status.innerHTML = f.msg;
+    stepCounter.textContent = `Step ${index} / ${steps.length - 1}`;
+    nextBtn.disabled = index >= steps.length - 1;
+  }
+
+  function stopAutoPlay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    autoBtn.textContent = "▶ Auto Play";
+  }
+
+  initUI();
+  steps = buildSteps();
+  renderFrame(0);
+
+  nextBtn.addEventListener("click", () => {
+    stopAutoPlay();
+    if (stepIndex < steps.length - 1) {
+      stepIndex++;
+      renderFrame(stepIndex);
+    }
+  });
+
+  autoBtn.addEventListener("click", () => {
+    if (timer) {
+      stopAutoPlay();
+      return;
+    }
+    if (stepIndex >= steps.length - 1) stepIndex = 0;
+    autoBtn.textContent = "⏸ Pause";
+    timer = setInterval(() => {
+      if (stepIndex < steps.length - 1) {
+        stepIndex++;
+        renderFrame(stepIndex);
+      } else {
+        stopAutoPlay();
+      }
+    }, 850);
+  });
+
+  resetBtn.addEventListener("click", () => {
+    stopAutoPlay();
+    stepIndex = 0;
+    renderFrame(0);
+  });
+})();
+</script>
+{% endblock %}
