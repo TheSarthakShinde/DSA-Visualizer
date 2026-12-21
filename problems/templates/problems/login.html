@@ -1,0 +1,161 @@
+{% extends "problems/base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+
+<style>
+  .auth-wrap {
+    max-width: 420px;
+    margin: 40px auto 24px;
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+  }
+
+  .auth-wrap h1 {
+    font-size: 24px;
+    margin: 0 0 6px;
+  }
+
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px;
+    margin: 18px 0 20px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+
+  .auth-tab {
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .auth-tab.is-active {
+    background: var(--surface-elevated);
+    color: var(--text);
+  }
+
+  .auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .auth-field label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .auth-field input {
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+
+  .auth-field input:focus {
+    border-color: var(--accent);
+  }
+
+  .auth-submit {
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .auth-status {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+</style>
+
+<section class="auth-wrap" aria-label="Account sign in">
+  <h1 id="auth-heading">Welcome back</h1>
+  <p class="sub" style="margin: 0;">Sign in to sync your solved problems and placement sheet progress.</p>
+
+  <div class="auth-tabs" role="tablist">
+    <button type="button" class="auth-tab is-active" data-auth-mode="login" role="tab" aria-selected="true">Sign In</button>
+    <button type="button" class="auth-tab" data-auth-mode="signup" role="tab" aria-selected="false">Create Account</button>
+  </div>
+
+  <form id="auth-form">
+    <div class="auth-field" id="name-field" style="display: none;">
+      <label for="auth-name">Full Name</label>
+      <input id="auth-name" type="text" placeholder="Your name" autocomplete="name" />
+    </div>
+
+    <div class="auth-field">
+      <label for="auth-email">Email</label>
+      <input id="auth-email" type="email" placeholder="you@example.com" required autocomplete="email" />
+    </div>
+
+    <div class="auth-field">
+      <label for="auth-password">Password</label>
+      <input id="auth-password" type="password" placeholder="Enter password" required autocomplete="current-password" />
+    </div>
+
+    <button type="submit" id="auth-submit-btn" class="btn btn-primary auth-submit">Sign In</button>
+  </form>
+
+  <div id="auth-status" class="auth-status">
+    Database authentication is queued for the next phase. This page is ready to connect to Django Auth.
+  </div>
+</section>
+
+<script>
+(function () {
+  const tabs = Array.from(document.querySelectorAll(".auth-tab"));
+  const heading = document.getElementById("auth-heading");
+  const nameField = document.getElementById("name-field");
+  const submitBtn = document.getElementById("auth-submit-btn");
+  const form = document.getElementById("auth-form");
+  const statusEl = document.getElementById("auth-status");
+
+  let mode = "login";
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      mode = tab.dataset.authMode;
+      tabs.forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle("is-active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      nameField.style.display = mode === "signup" ? "flex" : "none";
+      heading.textContent = mode === "signup" ? "Create your account" : "Welcome back";
+      submitBtn.textContent = mode === "signup" ? "Create Account" : "Sign In";
+    });
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    statusEl.textContent =
+      mode === "signup"
+        ? "Account creation UI is ready. Next step: connect Django database & user registration."
+        : "Sign-in UI is ready. Next step: connect Django database & session authentication.";
+    statusEl.style.color = "var(--state-compare)";
+  });
+})();
+</script>
+{% endblock %}

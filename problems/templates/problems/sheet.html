@@ -1,0 +1,386 @@
+{% extends "problems/base.html" %}
+{% block title %}Placement DSA Sheet{% endblock %}
+{% block content %}
+
+<style>
+  .sheet-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .sheet-progress-card {
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    min-width: 240px;
+  }
+
+  .sheet-progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .sheet-progress-top strong {
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--state-done);
+    transition: width 0.25s ease;
+  }
+
+  .pattern-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .pattern-chip {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .pattern-chip:hover { color: var(--text); border-color: var(--border-strong); }
+  .pattern-chip.is-active {
+    color: var(--text);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .pattern-section {
+    margin-bottom: 18px;
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .pattern-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .pattern-toggle:hover {
+    background: var(--surface-elevated);
+  }
+
+  .pattern-title-wrap h2 {
+    margin: 0 0 2px;
+    font-size: 17px;
+  }
+
+  .pattern-title-wrap p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .pattern-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .pattern-body {
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .pattern-section.is-collapsed .pattern-body {
+    display: none;
+  }
+
+  .sheet-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  .sheet-table th,
+  .sheet-table td {
+    padding: 11px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  .sheet-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .sheet-table th {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+    background: var(--bg);
+  }
+
+  .sheet-row.is-done .sheet-problem-title {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  .sheet-check {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--state-done);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .problem-ext-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--state-compare);
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    transition: border-color 0.15s ease;
+  }
+
+  .problem-ext-link:hover {
+    border-color: var(--state-compare);
+  }
+
+  .viz-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .viz-link:hover {
+    background: var(--accent);
+    color: #FFFFFF;
+  }
+
+  .viz-soon {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .sheet-note {
+    margin-top: 18px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+</style>
+
+<div id="patterns">
+  <div class="sheet-header">
+    <div>
+      <h1>Placement DSA Sheet</h1>
+      <p class="sub">{{ total_sheet_problems }} curated problems organized across {{ total_patterns }} core interview patterns.</p>
+    </div>
+
+    <div class="sheet-progress-card">
+      <div class="sheet-progress-top">
+        <span>Overall Progress</span>
+        <strong id="sheet-progress-text">0 / {{ total_sheet_problems }}</strong>
+      </div>
+      <div class="progress-track">
+        <div id="sheet-progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pattern-nav" role="group" aria-label="Filter by pattern">
+    <button type="button" class="pattern-chip is-active" data-pattern-filter="all">All Patterns ({{ total_patterns }})</button>
+    {% for sec in sections %}
+      <button type="button" class="pattern-chip" data-pattern-filter="{{ sec.id }}">{{ sec.pattern }}</button>
+    {% endfor %}
+  </div>
+
+  {% for sec in sections %}
+    <section class="pattern-section" id="{{ sec.id }}" data-pattern-section="{{ sec.id }}">
+      <button type="button" class="pattern-toggle" aria-expanded="true">
+        <div class="pattern-title-wrap">
+          <h2>{{ sec.pattern }}</h2>
+          <p>{{ sec.description }}</p>
+        </div>
+        <div class="pattern-meta">
+          <span data-pattern-progress="{{ sec.id }}">0 / {{ sec.problems|length }}</span>
+          <span aria-hidden="true">&#9662;</span>
+        </div>
+      </button>
+
+      <div class="pattern-body">
+        <table class="sheet-table">
+          <thead>
+            <tr>
+              <th style="width: 48px;">Done</th>
+              <th style="width: 112px;">Link</th>
+              <th>Problem Statement</th>
+              <th style="width: 100px;">Level</th>
+              <th style="width: 132px;">Visualizer</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in sec.problems %}
+              <tr class="sheet-row" data-sheet-key="{{ p.slug|default:p.key }}" data-pattern-id="{{ sec.id }}">
+                <td>
+                  <input
+                    type="checkbox"
+                    class="sheet-check"
+                    data-sheet-check="{{ p.slug|default:p.key }}"
+                    aria-label="Mark {{ p.title }} solved"
+                  />
+                </td>
+                <td>
+                  <a class="problem-ext-link" href="{{ p.url }}" target="_blank" rel="noopener noreferrer">
+                    Solve &#8599;
+                  </a>
+                </td>
+                <td class="sheet-problem-title"><strong>{{ p.title }}</strong></td>
+                <td><span class="badge {{ p.difficulty|lower }}">{{ p.difficulty }}</span></td>
+                <td>
+                  {% if p.slug %}
+                    <a class="viz-link" href="{% url 'detail' slug=p.slug %}">Visualize &rarr;</a>
+                  {% else %}
+                    <span class="viz-soon">Coming soon</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endfor %}
+
+  <p class="sheet-note">Progress is saved in your browser for now and will automatically sync to your account once database &amp; authentication are connected.</p>
+</div>
+
+<script>
+(function () {
+  const sections = Array.from(document.querySelectorAll("[data-pattern-section]"));
+  const filterChips = Array.from(document.querySelectorAll("[data-pattern-filter]"));
+  const checks = Array.from(document.querySelectorAll("[data-sheet-check]"));
+  const overallText = document.getElementById("sheet-progress-text");
+  const overallFill = document.getElementById("sheet-progress-fill");
+
+  function storageKey(key) {
+    return `algosketch-solved:${key}`;
+  }
+
+  function updateProgress() {
+    let totalDone = 0;
+    const totalAll = checks.length;
+    const byPattern = {};
+
+    checks.forEach((cb) => {
+      const row = cb.closest(".sheet-row");
+      const pid = row.dataset.patternId;
+      if (!byPattern[pid]) byPattern[pid] = { done: 0, total: 0 };
+      byPattern[pid].total += 1;
+      if (cb.checked) {
+        totalDone += 1;
+        byPattern[pid].done += 1;
+      }
+      row.classList.toggle("is-done", cb.checked);
+    });
+
+    Object.entries(byPattern).forEach(([pid, stats]) => {
+      const el = document.querySelector(`[data-pattern-progress="${pid}"]`);
+      if (el) el.textContent = `${stats.done} / ${stats.total}`;
+    });
+
+    overallText.textContent = `${totalDone} / ${totalAll}`;
+    overallFill.style.width = totalAll ? `${(totalDone / totalAll) * 100}%` : "0%";
+  }
+
+  checks.forEach((cb) => {
+    const key = cb.dataset.sheetCheck;
+    try {
+      cb.checked = localStorage.getItem(storageKey(key)) === "1";
+    } catch (e) {}
+    cb.addEventListener("change", (e) => {
+      e.stopPropagation();
+      try {
+        localStorage.setItem(storageKey(key), cb.checked ? "1" : "0");
+      } catch (err) {}
+      updateProgress();
+    });
+  });
+
+  sections.forEach((sec) => {
+    const toggle = sec.querySelector(".pattern-toggle");
+    toggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const collapsed = sec.classList.toggle("is-collapsed");
+      toggle.setAttribute("aria-expanded", String(!collapsed));
+    });
+  });
+
+  filterChips.forEach((chip) => {
+    chip.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const target = chip.dataset.patternFilter;
+      filterChips.forEach((c) => c.classList.toggle("is-active", c === chip));
+      sections.forEach((sec) => {
+        const show = target === "all" || sec.dataset.patternSection === target;
+        sec.style.display = show ? "" : "none";
+      });
+    });
+  });
+
+  updateProgress();
+})();
+</script>
+{% endblock %}

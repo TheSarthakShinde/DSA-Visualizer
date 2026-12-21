@@ -12,11 +12,18 @@
     margin-bottom: 20px;
   }
 
+  .catalog-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
   .catalog-count {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 13px;
     color: var(--muted);
-    background: var(--surface);
+    background: var(--surface-translucent);
     border: 1px solid var(--border);
     border-radius: 999px;
     padding: 6px 12px;
@@ -28,7 +35,7 @@
     gap: 12px;
     align-items: center;
     justify-content: space-between;
-    background: var(--surface);
+    background: var(--surface-translucent);
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 14px 16px;
@@ -43,7 +50,7 @@
   }
 
   .filter-chip {
-    background: #0B0F14;
+    background: var(--bg);
     color: var(--muted);
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -51,15 +58,15 @@
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
   }
 
-  .filter-chip:hover { color: var(--text); border-color: #334155; }
+  .filter-chip:hover { color: var(--text); border-color: var(--border-strong); }
 
   .filter-chip.is-active {
     color: var(--text);
     border-color: var(--accent);
-    background: rgba(99, 102, 241, 0.16);
+    background: var(--accent-soft);
   }
 
   .filter-chip[data-diff="easy"].is-active {
@@ -88,21 +95,18 @@
 
   .search-input {
     width: 100%;
-    background: #0B0F14;
+    background: var(--bg);
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 8px 34px 8px 12px;
     font-size: 13.5px;
     outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: border-color 0.16s ease;
   }
 
   .search-input::placeholder { color: var(--muted); }
-  .search-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
-  }
+  .search-input:focus { border-color: var(--accent); }
 
   .search-clear {
     position: absolute;
@@ -130,11 +134,11 @@
   .jump-pill {
     font-size: 12.5px;
     color: var(--muted);
-    background: rgba(18, 24, 33, 0.75);
+    background: var(--surface-translucent);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 5px 10px;
-    transition: border-color 0.2s ease, color 0.2s ease;
+    transition: border-color 0.16s ease, color 0.16s ease;
   }
 
   .jump-pill:hover { color: var(--text); border-color: var(--accent); }
@@ -158,6 +162,23 @@
     color: var(--muted);
   }
 
+  /* Problem box with embedded radio buttons */
+  .problem-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    transition: transform 0.18s ease, border-color 0.18s ease;
+  }
+
+  .problem-card-link {
+    display: block;
+  }
+
   .card-top {
     display: flex;
     align-items: flex-start;
@@ -167,25 +188,83 @@
 
   .card-title {
     margin: 0;
-    font-size: 16px;
+    font-size: 15.5px;
     line-height: 1.35;
+    color: var(--text);
   }
 
   .card-arrow {
     color: var(--muted);
-    font-size: 13px;
-    transition: transform 0.2s ease, color 0.2s ease;
+    font-size: 14px;
+    transition: transform 0.16s ease, color 0.16s ease;
   }
 
-  .card:hover .card-arrow {
+  .problem-card:hover .card-arrow {
     color: var(--state-compare);
     transform: translateX(3px);
+  }
+
+  .card-mode-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .card-radios {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card-radio-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .card-radio-opt input[type="radio"] {
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .card-radio-opt:has(input:checked) {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .card-done-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .card-done-toggle input[type="checkbox"] {
+    margin: 0;
+    accent-color: var(--state-done);
+    cursor: pointer;
+  }
+
+  .problem-card.is-solved {
+    border-color: rgba(61, 214, 140, 0.45);
   }
 
   .empty-state {
     display: none;
     text-align: center;
-    background: var(--surface);
+    background: var(--surface-translucent);
     border: 1px dashed var(--border);
     border-radius: 14px;
     padding: 40px 20px;
@@ -194,15 +273,22 @@
 
   .empty-state.is-visible { display: block; }
   .empty-state p { color: var(--muted); margin: 6px 0 16px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .problem-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+  }
 </style>
 
 <div id="catalog">
   <div class="catalog-header">
     <div>
       <h1>Problems Catalog</h1>
-      <p class="sub">Auto-discovered from template metadata. Pick any problem to open its step-by-step trace.</p>
+      <p class="sub">Pick a problem, choose <strong>Learn</strong> or <strong>Practice</strong> mode, and open its step-by-step trace.</p>
     </div>
-    <div id="visible-count" class="catalog-count">Showing all problems</div>
+    <div class="catalog-header-actions">
+      <a class="btn btn-outline" href="{% url 'sheet' %}">View Sheet</a>
+      <div id="visible-count" class="catalog-count">Showing all problems</div>
+    </div>
   </div>
 
   <div class="toolbar" role="region" aria-label="Filter and search problems">
@@ -242,30 +328,50 @@
 
         <div class="grid">
           {% for p in items %}
-            <a
-              class="card"
-              href="{% url 'detail' slug=p.slug %}"
+            <article
+              class="problem-card"
               data-problem-card
+              data-slug="{{ p.slug }}"
               data-difficulty="{{ p.difficulty|lower }}"
               data-search="{{ p.title|lower }} {{ p.slug|lower }} {{ p.tags|lower }} {{ category|lower }}"
             >
-              <div class="card-top">
-                <h3 class="card-title">{{ p.title }}</h3>
-                <span class="card-arrow" aria-hidden="true">→</span>
-              </div>
+              <a class="problem-card-link" href="{% url 'detail' slug=p.slug %}" data-problem-link>
+                <div class="card-top">
+                  <h3 class="card-title">{{ p.title }}</h3>
+                  <span class="card-arrow" aria-hidden="true">&rarr;</span>
+                </div>
 
-              <div style="margin-top: 10px;">
-                {% if p.difficulty %}
-                  <span class="badge {{ p.difficulty|lower }}">{{ p.difficulty }}</span>
-                {% else %}
-                  <span class="badge medium">Unrated</span>
+                <div style="margin-top: 10px;">
+                  {% if p.difficulty %}
+                    <span class="badge {{ p.difficulty|lower }}">{{ p.difficulty }}</span>
+                  {% else %}
+                    <span class="badge medium">Unrated</span>
+                  {% endif %}
+                </div>
+
+                {% if p.tags %}
+                  <p class="tags">{{ p.tags }}</p>
                 {% endif %}
-              </div>
+              </a>
 
-              {% if p.tags %}
-                <p class="tags">{{ p.tags }}</p>
-              {% endif %}
-            </a>
+              <div class="card-mode-row">
+                <div class="card-radios" role="radiogroup" aria-label="Mode for {{ p.title }}">
+                  <label class="card-radio-opt">
+                    <input type="radio" name="mode-{{ p.slug }}" value="learn" data-mode-radio="{{ p.slug }}" checked />
+                    Learn
+                  </label>
+                  <label class="card-radio-opt">
+                    <input type="radio" name="mode-{{ p.slug }}" value="practice" data-mode-radio="{{ p.slug }}" />
+                    Practice
+                  </label>
+                </div>
+
+                <label class="card-done-toggle" title="Mark problem solved (saved locally until database is connected)">
+                  <input type="checkbox" data-solved-check="{{ p.slug }}" />
+                  Done
+                </label>
+              </div>
+            </article>
           {% endfor %}
         </div>
       </section>
@@ -298,11 +404,11 @@
     let totalMatches = 0;
     let totalCards = 0;
 
-    sections.forEach(section => {
+    sections.forEach((section) => {
       const cards = Array.from(section.querySelectorAll("[data-problem-card]"));
       let sectionMatches = 0;
 
-      cards.forEach(card => {
+      cards.forEach((card) => {
         totalCards += 1;
         const diff = card.dataset.difficulty || "";
         const haystack = card.dataset.search || "";
@@ -329,26 +435,73 @@
     }
   }
 
-  chips.forEach(chip => {
-    chip.addEventListener("click", () => {
+  /* Restore & persist Learn/Practice radio + Done checkbox per problem */
+  document.querySelectorAll("[data-problem-card]").forEach((card) => {
+    const slug = card.dataset.slug;
+    const link = card.querySelector("[data-problem-link]");
+    const baseHref = link.getAttribute("href").split("?")[0];
+    const modeKey = `algosketch-mode:${baseHref}`;
+    const solvedKey = `algosketch-solved:${slug}`;
+
+    const radios = Array.from(card.querySelectorAll(`[data-mode-radio="${slug}"]`));
+    let savedMode = "learn";
+    try {
+      const m = localStorage.getItem(modeKey);
+      if (m === "practice" || m === "learn") savedMode = m;
+    } catch (e) {}
+
+    function updateLink(mode) {
+      link.setAttribute("href", `${baseHref}?mode=${mode}`);
+    }
+
+    radios.forEach((r) => {
+      r.checked = r.value === savedMode;
+      r.addEventListener("change", () => {
+        if (!r.checked) return;
+        updateLink(r.value);
+        try { localStorage.setItem(modeKey, r.value); } catch (e) {}
+      });
+    });
+    updateLink(savedMode);
+
+    const solvedCheck = card.querySelector(`[data-solved-check="${slug}"]`);
+    if (solvedCheck) {
+      try {
+        const isSolved = localStorage.getItem(solvedKey) === "1";
+        solvedCheck.checked = isSolved;
+        card.classList.toggle("is-solved", isSolved);
+      } catch (e) {}
+
+      solvedCheck.addEventListener("change", () => {
+        card.classList.toggle("is-solved", solvedCheck.checked);
+        try { localStorage.setItem(solvedKey, solvedCheck.checked ? "1" : "0"); } catch (e) {}
+      });
+    }
+  });
+
+  chips.forEach((chip) => {
+    chip.addEventListener("click", (e) => {
+      e.stopPropagation();
       activeDifficulty = chip.dataset.diff || "all";
-      chips.forEach(c => c.classList.toggle("is-active", c === chip));
+      chips.forEach((c) => c.classList.toggle("is-active", c === chip));
       applyFilters();
     });
   });
 
   searchInput.addEventListener("input", applyFilters);
 
-  clearBtn.addEventListener("click", () => {
+  clearBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
     searchInput.value = "";
     applyFilters();
     searchInput.focus();
   });
 
-  resetBtn.addEventListener("click", () => {
+  resetBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
     activeDifficulty = "all";
     searchInput.value = "";
-    chips.forEach(c => c.classList.toggle("is-active", c.dataset.diff === "all"));
+    chips.forEach((c) => c.classList.toggle("is-active", c.dataset.diff === "all"));
     applyFilters();
   });
 

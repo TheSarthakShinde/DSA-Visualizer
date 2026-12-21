@@ -1,0 +1,686 @@
+{% extends "problems/base.html" %}
+{% block title %}See Algorithms Think{% endblock %}
+{% block shell_class %}page-shell--full{% endblock %}
+{% block content %}
+
+<style>
+  .landing-root {
+    position: relative;
+    overflow-x: clip;
+  }
+
+  .landing-content {
+    position: relative;
+    z-index: 1;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 24px 72px;
+  }
+
+  /* ---- 1. Hero ---- */
+  .hero {
+    padding: 84px 0 40px;
+    max-width: 680px;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    margin-bottom: 22px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .hero-badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--state-done);
+    flex-shrink: 0;
+  }
+
+  .hero-badge strong {
+    color: var(--text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero h1 {
+    margin: 0 0 16px;
+    font-size: clamp(38px, 6.2vw, 64px);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.032em;
+    color: var(--text);
+  }
+
+  .shimmer-word {
+    display: inline-block;
+    background: linear-gradient(
+      110deg,
+      var(--text) 0%,
+      var(--text) 38%,
+      var(--state-compare) 50%,
+      var(--text) 62%,
+      var(--text) 100%
+    );
+    background-size: 260% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: thinkShimmer 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.2s 1 forwards;
+  }
+
+  @keyframes thinkShimmer {
+    0%   { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+  }
+
+  .hero-sub {
+    margin: 0 0 28px;
+    font-size: clamp(15.5px, 1.8vw, 17.5px);
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 560px;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero-hint {
+    margin: 16px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hero-hint-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--state-compare);
+    flex-shrink: 0;
+  }
+
+  /* ---- 2. Live Demo Strip (Two Sum) ---- */
+  .demo-strip {
+    margin: 24px 0 64px;
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+  }
+
+  .demo-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .demo-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .demo-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .demo-target {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 2px 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .demo-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .demo-status {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+    margin-right: 4px;
+  }
+
+  .demo-ctrl-btn {
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .demo-ctrl-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .demo-cells {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(46px, 1fr));
+    gap: 10px;
+  }
+
+  .demo-cell {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 6px 10px;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .demo-cell .ptr {
+    display: block;
+    min-height: 14px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: transparent;
+    margin-bottom: 2px;
+  }
+
+  .demo-cell .val {
+    display: block;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.25;
+  }
+
+  .demo-cell .idx {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .demo-cell.is-left {
+    border-color: var(--state-pointer);
+    background: rgba(245, 181, 68, 0.09);
+    transform: translateY(-2px);
+  }
+  .demo-cell.is-left .ptr { color: var(--state-pointer); }
+
+  .demo-cell.is-right {
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.09);
+    transform: translateY(-2px);
+  }
+  .demo-cell.is-right .ptr { color: var(--state-compare); }
+
+  .demo-cell.is-found {
+    border-color: var(--state-done);
+    background: rgba(61, 214, 140, 0.12);
+    transform: translateY(-2px);
+  }
+  .demo-cell.is-found .ptr,
+  .demo-cell.is-found .val { color: var(--state-done); }
+
+  .demo-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ---- Sections ---- */
+  .section-block { margin-top: 64px; }
+
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .section-label {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+  }
+
+  .section-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ---- 3. Four Feature Cards ---- */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  @media (max-width: 900px) {
+    .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 540px) {
+    .feature-grid { grid-template-columns: 1fr; }
+    .demo-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  .feature-card {
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+
+  .feature-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--state-compare);
+  }
+
+  .feature-icon--pointer { color: var(--state-pointer); }
+  .feature-icon--done { color: var(--state-done); }
+  .feature-icon--accent { color: var(--accent); }
+
+  .feature-card h3 {
+    margin: 0 0 8px;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .feature-card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  /* ---- 4. Category Chips ---- */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .cat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .cat-chip-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 7px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- 5. Final CTA ---- */
+  .final-cta {
+    margin-top: 72px;
+    padding: 36px 32px;
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .final-cta h2 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 3vw, 28px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .final-cta p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+
+  .final-cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .feature-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-3px);
+    }
+    .cat-chip:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+  }
+</style>
+
+<div class="landing-root">
+  <div class="landing-content">
+    <!-- 1. Hero -->
+    <section class="hero">
+      <div class="hero-badge">
+        <span class="hero-badge-dot" aria-hidden="true"></span>
+        <span><strong>{{ total_problems }}</strong> interactive visualizations</span>
+      </div>
+      <h1>See algorithms <span class="shimmer-word">think.</span></h1>
+      <p class="hero-sub">
+        Step through pointer traces, multi-language code, and explicit complexity bounds without clutter.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{% url 'home' %}">Let's Begin</a>
+        <a class="btn btn-outline" href="{% url 'sheet' %}">View Sheet</a>
+        <a class="btn btn-outline" href="{% url 'home' %}#catalog">Browse Problems</a>
+      </div>
+      <p class="hero-hint">
+        <span class="hero-hint-dot" aria-hidden="true"></span>
+        Move cursor to interact with the graph &middot; Click anywhere to trigger a BFS wave
+      </p>
+    </section>
+
+    <!-- 2. Live Demo Strip: Two Sum -->
+    <section class="demo-strip reveal" aria-label="Two Sum pointer trace preview">
+      <div class="demo-topbar">
+        <div class="demo-meta">
+          <span class="demo-title">Two Sum &middot; Two Pointers</span>
+          <span class="demo-target">target = 9</span>
+        </div>
+        <div class="demo-controls">
+          <span id="demo-status" class="demo-status" aria-live="polite">L=0(2), R=5(15) &rarr; 17 &gt; 9</span>
+          <button type="button" id="demo-step-btn" class="demo-ctrl-btn">Step</button>
+          <button type="button" id="demo-toggle-btn" class="demo-ctrl-btn" aria-pressed="false">Pause</button>
+        </div>
+      </div>
+      <div id="demo-cells" class="demo-cells"></div>
+      <div class="demo-legend">
+        <span class="legend-item"><span class="legend-swatch" style="background: var(--state-pointer);"></span>Pointer (L)</span>
+        <span class="legend-item"><span class="legend-swatch" style="background: var(--state-compare);"></span>Compare (R)</span>
+        <span class="legend-item"><span class="legend-swatch" style="background: var(--state-done);"></span>Match</span>
+        <span class="legend-item"><span class="legend-swatch" style="background: var(--state-error);"></span>Swap / Error</span>
+      </div>
+    </section>
+
+    <!-- 3. Four Feature Cards -->
+    <section class="section-block reveal" aria-label="Key capabilities">
+      <div class="section-head">
+        <p class="section-label">Built for clarity</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </div>
+          <h3>Step-by-Step</h3>
+          <p>Inspect one comparison or pointer update at a time with Next Step, Auto Play, and Reset controls.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon feature-icon--pointer" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+          </div>
+          <h3>Multi-Language</h3>
+          <p>Switch cleanly between Python, C++, and Java implementations alongside the live state trace.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon feature-icon--done" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </div>
+          <h3>Complexity</h3>
+          <p>Every visualization pairs step execution with clear time and space bounds and trade-offs.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon feature-icon--accent" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <h3>Zero-Config</h3>
+          <p>Drop a template with first-line metadata into Django and catalog auto-discovery handles the rest.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. Category Chips -->
+    <section class="section-block reveal" aria-label="Problem categories">
+      <div class="section-head">
+        <p class="section-label">Categories</p>
+        <span class="section-count">{{ total_problems }} total problem{{ total_problems|pluralize }}</span>
+      </div>
+      <div class="chip-row">
+        {% for chip in category_chips %}
+          <a class="cat-chip" href="{% url 'home' %}">
+            <span>{{ chip.name }}</span>
+            <span class="cat-chip-count">{{ chip.count }}</span>
+          </a>
+        {% empty %}
+          <a class="cat-chip" href="{% url 'home' %}">
+            <span>All Problems</span>
+            <span class="cat-chip-count">{{ total_problems }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- 5. Final CTA -->
+    <section class="final-cta reveal">
+      <div>
+        <h2>Pick a problem. Press Next Step.</h2>
+        <p>Open the catalog or follow the pattern-wise placement sheet to build mastery.</p>
+      </div>
+      <div class="final-cta-actions">
+        <a class="btn btn-outline" href="{% url 'sheet' %}">View Sheet</a>
+        <a class="btn btn-primary" href="{% url 'home' %}">Let's Begin</a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* Scroll Reveal */
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reveals = document.querySelectorAll(".reveal");
+  if (prefersReduced || !("IntersectionObserver" in window)) {
+    reveals.forEach((el) => el.classList.add("is-visible"));
+  } else {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
+    reveals.forEach((el) => io.observe(el));
+  }
+
+  /* Live Two Sum Pointer Demo */
+  const nums = [2, 3, 5, 7, 11, 15];
+  const frames = [
+    { l: 0, r: 5, text: "L=0(2), R=5(15) → 17 > 9, move R left", found: false },
+    { l: 0, r: 4, text: "L=0(2), R=4(11) → 13 > 9, move R left", found: false },
+    { l: 0, r: 3, text: "L=0(2), R=3(7) → 9 == target (found)", found: true }
+  ];
+
+  const cellsEl = document.getElementById("demo-cells");
+  const statusEl = document.getElementById("demo-status");
+  const stepBtn = document.getElementById("demo-step-btn");
+  const toggleBtn = document.getElementById("demo-toggle-btn");
+
+  const cellNodes = nums.map((val, i) => {
+    const cell = document.createElement("div");
+    cell.className = "demo-cell";
+    cell.innerHTML =
+      `<span class="ptr" aria-hidden="true"></span>` +
+      `<span class="val">${val}</span>` +
+      `<span class="idx">[${i}]</span>`;
+    cellsEl.appendChild(cell);
+    return cell;
+  });
+
+  let frameIdx = 0;
+  let demoPaused = false;
+  let demoTimer = 0;
+
+  function renderDemoFrame(index) {
+    const f = frames[index];
+    for (let i = 0; i < cellNodes.length; i++) {
+      const node = cellNodes[i];
+      const ptrEl = node.firstElementChild;
+      node.classList.remove("is-left", "is-right", "is-found");
+      ptrEl.textContent = "";
+
+      if (f.found && (i === f.l || i === f.r)) {
+        node.classList.add("is-found");
+        ptrEl.textContent = i === f.l ? "L ✓" : "R ✓";
+      } else if (i === f.l) {
+        node.classList.add("is-left");
+        ptrEl.textContent = "L";
+      } else if (i === f.r) {
+        node.classList.add("is-right");
+        ptrEl.textContent = "R";
+      }
+    }
+    statusEl.textContent = f.text;
+    statusEl.style.color = f.found ? "var(--state-done)" : "var(--state-compare)";
+  }
+
+  function advanceDemo() {
+    frameIdx = (frameIdx + 1) % frames.length;
+    renderDemoFrame(frameIdx);
+  }
+
+  function syncDemoTimer() {
+    if (demoTimer) {
+      clearInterval(demoTimer);
+      demoTimer = 0;
+    }
+    if (!demoPaused && !document.hidden) {
+      demoTimer = setInterval(advanceDemo, 1550);
+    }
+    toggleBtn.textContent = demoPaused ? "Play" : "Pause";
+    toggleBtn.setAttribute("aria-pressed", String(demoPaused));
+  }
+
+  stepBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    advanceDemo();
+  });
+
+  toggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    demoPaused = !demoPaused;
+    syncDemoTimer();
+  });
+
+  document.addEventListener("visibilitychange", syncDemoTimer);
+
+  renderDemoFrame(0);
+  syncDemoTimer();
+})();
+</script>
+{% endblock %}

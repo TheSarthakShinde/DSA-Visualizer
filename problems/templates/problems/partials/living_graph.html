@@ -1,0 +1,521 @@
+<canvas id="living-graph-canvas" aria-hidden="true"></canvas>
+
+<style>
+  #living-graph-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    display: block;
+  }
+</style>
+
+<script>
+(function () {
+  if (window.__algoSketchGraphInit) return;
+  window.__algoSketchGraphInit = true;
+
+  const canvas = document.getElementById("living-graph-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const TAU = Math.PI * 2;
+  const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+
+  const mqMobile = window.matchMedia("(max-width: 768px)");
+  let isMobile = mqMobile.matches;
+
+  function isLightTheme() {
+    return document.documentElement.getAttribute("data-theme") === "light";
+  }
+
+  function getConfig() {
+    return {
+      nodeCount: isMobile ? 32 : 75,
+      linkDist: isMobile ? 145 : 175,
+      pointerRadius: isMobile ? 155 : 225,
+      springK: 26,
+      damping: 5.8,
+      repelForce: 3200,
+      swirlForce: 680,
+      rippleSpeed: 540,
+      rippleLife: 1.35,
+      rippleBand: 48,
+      ripplePush: 2900,
+      bfsHopDelay: 0.105,
+      bfsMaxDepth: 7,
+      amberHold: 0.42,
+      greenFade: 2.0
+    };
+  }
+
+  let CFG = getConfig();
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let nodes = [];
+  let shockwaves = [];
+  let packets = [];
+  let time = 0;
+  let lastFrame = 0;
+  let rafId = 0;
+  let introTimer = 0.55;
+
+  const pointer = {
+    x: -9999,
+    y: -9999,
+    sx: -9999,
+    sy: -9999,
+    active: false
+  };
+
+  function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function initNodes() {
+    CFG = getConfig();
+    const n = CFG.nodeCount;
+    const cols = Math.ceil(Math.sqrt(n * (width / Math.max(height, 1))));
+    const rows = Math.ceil(n / cols);
+    const cellW = width / cols;
+    const cellH = height / rows;
+
+    nodes = [];
+    for (let i = 0; i < n; i++) {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const jitterX = (Math.random() - 0.5) * cellW * 0.72;
+      const jitterY = (Math.random() - 0.5) * cellH * 0.72;
+      const hx = clamp((col + 0.5) * cellW + jitterX, 16, Math.max(16, width - 16));
+      const hy = clamp((row + 0.5) * cellH + jitterY, 16, Math.max(16, height - 16));
+      const r = 2.2 + Math.random() * 1.5;
+
+      nodes.push({
+        hx,
+        hy,
+        x: hx,
+        y: hy,
+        vx: 0,
+        vy: 0,
+        r,
+        phase: Math.random() * TAU,
+        driftSpeed: 0.45 + Math.random() * 0.5,
+        driftAmp: 7 + Math.random() * 8,
+        cCyan: 0,
+        cAmber: 0,
+        cGreen: 0,
+        hitAt: -1e9,
+        hitPow: 1
+      });
+    }
+
+    shockwaves = [];
+    packets = [];
+  }
+
+  function findNearestNode(px, py) {
+    let best = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      const dx = nodes[i].x - px;
+      const dy = nodes[i].y - py;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestDist) {
+        bestDist = d2;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  function buildAdjacency() {
+    const adj = Array.from({ length: nodes.length }, () => []);
+    const maxD2 = CFG.linkDist * CFG.linkDist;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        if (dx * dx + dy * dy <= maxD2) {
+          adj[i].push(j);
+          adj[j].push(i);
+        }
+      }
+    }
+    return adj;
+  }
+
+  function triggerBfsWave(startIdx) {
+    if (!nodes.length) return;
+    const adj = buildAdjacency();
+    const visited = new Uint8Array(nodes.length);
+    const depth = new Uint8Array(nodes.length);
+    const arrival = new Float64Array(nodes.length);
+    const queue = [startIdx];
+
+    visited[startIdx] = 1;
+    arrival[startIdx] = time;
+    nodes[startIdx].hitAt = time;
+    nodes[startIdx].hitPow = 1;
+
+    for (let head = 0; head < queue.length; head++) {
+      const u = queue[head];
+      if (depth[u] >= CFG.bfsMaxDepth) continue;
+      const neighbors = adj[u];
+      for (let k = 0; k < neighbors.length; k++) {
+        const v = neighbors[k];
+        if (visited[v]) continue;
+        visited[v] = 1;
+        depth[v] = depth[u] + 1;
+        const arrTime = arrival[u] + CFG.bfsHopDelay;
+        arrival[v] = arrTime;
+        nodes[v].hitAt = arrTime;
+        nodes[v].hitPow = Math.max(0.45, 1 - depth[u] * 0.08);
+        packets.push({ from: u, to: v, t0: arrival[u], dur: CFG.bfsHopDelay });
+        queue.push(v);
+      }
+    }
+
+    if (packets.length > 260) {
+      packets.splice(0, packets.length - 260);
+    }
+  }
+
+  function updateSimulation(dt) {
+    if (pointer.active) {
+      const smooth = 1 - Math.exp(-dt * 20);
+      pointer.sx += (pointer.x - pointer.sx) * smooth;
+      pointer.sy += (pointer.y - pointer.sy) * smooth;
+    }
+
+    shockwaves = shockwaves.filter((s) => time - s.t0 < CFG.rippleLife);
+    packets = packets.filter((p) => time - p.t0 < p.dur);
+
+    const R = CFG.pointerRadius;
+    const R2 = R * R;
+    const cyanDecay = Math.exp(-dt * 4.5);
+
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      const anchorX = n.hx + Math.cos(time * n.driftSpeed + n.phase) * n.driftAmp;
+      const anchorY = n.hy + Math.sin(time * n.driftSpeed * 1.15 + n.phase) * n.driftAmp;
+
+      let ax = (anchorX - n.x) * CFG.springK - n.vx * CFG.damping;
+      let ay = (anchorY - n.y) * CFG.springK - n.vy * CFG.damping;
+      let cyanTarget = 0;
+
+      if (pointer.active) {
+        const dx = n.x - pointer.sx;
+        const dy = n.y - pointer.sy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < R2) {
+          const d = Math.sqrt(d2) || 0.001;
+          const falloff = 1 - d / R;
+          const nx = dx / d;
+          const ny = dy / d;
+          const f2 = falloff * falloff;
+
+          ax += nx * f2 * CFG.repelForce - ny * falloff * CFG.swirlForce;
+          ay += ny * f2 * CFG.repelForce + nx * falloff * CFG.swirlForce;
+          cyanTarget = falloff;
+        }
+      }
+
+      for (let s = 0; s < shockwaves.length; s++) {
+        const sw = shockwaves[s];
+        const age = time - sw.t0;
+        const radius = CFG.rippleSpeed * age;
+        const dx = n.x - sw.x;
+        const dy = n.y - sw.y;
+        const d = Math.sqrt(dx * dx + dy * dy) || 1;
+        const delta = Math.abs(d - radius);
+        if (delta < CFG.rippleBand) {
+          const w = 1 - delta / CFG.rippleBand;
+          const fade = 1 - age / CFG.rippleLife;
+          const impulse = CFG.ripplePush * w * fade * dt;
+          n.vx += (dx / d) * impulse;
+          n.vy += (dy / d) * impulse;
+        }
+      }
+
+      n.vx += ax * dt;
+      n.vy += ay * dt;
+      n.x += n.vx * dt;
+      n.y += n.vy * dt;
+
+      const decayedCyan = n.cCyan * cyanDecay;
+      n.cCyan = cyanTarget > decayedCyan ? cyanTarget : decayedCyan;
+
+      const hitAge = time - n.hitAt;
+      if (hitAge >= 0) {
+        n.cAmber = hitAge < CFG.amberHold ? (1 - hitAge / CFG.amberHold) * n.hitPow : 0;
+        const greenAge = hitAge - CFG.amberHold * 0.45;
+        n.cGreen = greenAge > 0 ? Math.max(0, 1 - greenAge / CFG.greenFade) * n.hitPow : 0;
+      } else {
+        n.cAmber = 0;
+        n.cGreen = 0;
+      }
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, width, height);
+    const light = isLightTheme();
+
+    // Adaptive matte palette for dark vs light mode
+    const baseNode = light ? [100, 116, 139] : [132, 150, 176];
+    const baseEdgeStroke = light ? "rgba(71, 85, 105, 0.16)" : "rgba(139, 152, 169, 0.18)";
+    const cyanRGB = light ? [14, 116, 144] : [76, 201, 240];
+    const amberRGB = light ? [180, 112, 12] : [245, 181, 68];
+    const greenRGB = light ? [21, 128, 61] : [61, 214, 140];
+
+    // 1. Expanding crisp shockwave rings
+    for (let s = 0; s < shockwaves.length; s++) {
+      const sw = shockwaves[s];
+      const age = time - sw.t0;
+      const t = age / CFG.rippleLife;
+      const radius = CFG.rippleSpeed * age;
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = `rgba(${amberRGB[0]}, ${amberRGB[1]}, ${amberRGB[2]}, ${((1 - t) * 0.62).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, radius, 0, TAU);
+      ctx.stroke();
+
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = `rgba(${cyanRGB[0]}, ${cyanRGB[1]}, ${cyanRGB[2]}, ${((1 - t) * 0.34).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, radius * 0.84, 0, TAU);
+      ctx.stroke();
+    }
+
+    // 2. Graph edges
+    const L = CFG.linkDist;
+    const L2 = L * L;
+    const basePath = new Path2D();
+
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > L2) continue;
+
+        const amber = Math.max(a.cAmber, b.cAmber);
+        const green = Math.max(a.cGreen, b.cGreen);
+        const cyan = Math.min(a.cCyan, b.cCyan) * 0.6 + Math.max(a.cCyan, b.cCyan) * 0.4;
+
+        if (amber > 0.06) {
+          ctx.strokeStyle = `rgba(${amberRGB[0]}, ${amberRGB[1]}, ${amberRGB[2]}, ${(0.25 + amber * 0.58).toFixed(3)})`;
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        } else if (cyan > 0.1) {
+          ctx.strokeStyle = `rgba(${cyanRGB[0]}, ${cyanRGB[1]}, ${cyanRGB[2]}, ${(0.2 + cyan * 0.56).toFixed(3)})`;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        } else if (green > 0.1) {
+          ctx.strokeStyle = `rgba(${greenRGB[0]}, ${greenRGB[1]}, ${greenRGB[2]}, ${(0.14 + green * 0.42).toFixed(3)})`;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        } else {
+          basePath.moveTo(a.x, a.y);
+          basePath.lineTo(b.x, b.y);
+        }
+      }
+    }
+
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = baseEdgeStroke;
+    ctx.stroke(basePath);
+
+    // 3. Direct cursor links
+    if (pointer.active) {
+      const rLimit = CFG.pointerRadius * 0.92;
+      const nearby = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const d = Math.hypot(nodes[i].x - pointer.sx, nodes[i].y - pointer.sy);
+        if (d < rLimit) nearby.push({ d, n: nodes[i] });
+      }
+      nearby.sort((u, v) => u.d - v.d);
+      const count = Math.min(6, nearby.length);
+      for (let i = 0; i < count; i++) {
+        const t = 1 - nearby[i].d / rLimit;
+        ctx.strokeStyle = `rgba(${cyanRGB[0]}, ${cyanRGB[1]}, ${cyanRGB[2]}, ${(0.24 + t * 0.5).toFixed(3)})`;
+        ctx.lineWidth = 1.1 + t * 0.65;
+        ctx.beginPath();
+        ctx.moveTo(pointer.sx, pointer.sy);
+        ctx.lineTo(nearby[i].n.x, nearby[i].n.y);
+        ctx.stroke();
+      }
+    }
+
+    // 4. BFS edge packets
+    const packetColor = light ? "#B4700C" : "#F5B544";
+    for (let i = 0; i < packets.length; i++) {
+      const p = packets[i];
+      const u = (time - p.t0) / p.dur;
+      if (u < 0 || u > 1) continue;
+      const a = nodes[p.from];
+      const b = nodes[p.to];
+      const x = a.x + (b.x - a.x) * u;
+      const y = a.y + (b.y - a.y) * u;
+      ctx.fillStyle = packetColor;
+      ctx.beginPath();
+      ctx.arc(x, y, 2.5, 0, TAU);
+      ctx.fill();
+    }
+
+    // 5. Graph nodes
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      const wA = n.cAmber;
+      const wG = n.cGreen;
+      const wC = n.cCyan;
+      const total = wA + wG + wC;
+
+      let r = baseNode[0];
+      let g = baseNode[1];
+      let b = baseNode[2];
+      let alpha = light ? 0.55 : 0.6;
+      let radius = n.r;
+
+      if (total > 0.03) {
+        const inv = 1 / total;
+        const tr = (amberRGB[0] * wA + greenRGB[0] * wG + cyanRGB[0] * wC) * inv;
+        const tg = (amberRGB[1] * wA + greenRGB[1] * wG + cyanRGB[1] * wC) * inv;
+        const tb = (amberRGB[2] * wA + greenRGB[2] * wG + cyanRGB[2] * wC) * inv;
+        const mix = Math.min(1, total * 1.4);
+        r += (tr - r) * mix;
+        g += (tg - g) * mix;
+        b += (tb - b) * mix;
+        alpha = 0.58 + mix * 0.42;
+        radius += mix * 1.75;
+      }
+
+      ctx.fillStyle = `rgba(${r | 0}, ${g | 0}, ${b | 0}, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, radius, 0, TAU);
+      ctx.fill();
+    }
+
+    // 6. Crisp pointer ring
+    if (pointer.active) {
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = `rgba(${cyanRGB[0]}, ${cyanRGB[1]}, ${cyanRGB[2]}, 0.72)`;
+      ctx.beginPath();
+      ctx.arc(pointer.sx, pointer.sy, 8, 0, TAU);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgb(${cyanRGB[0]}, ${cyanRGB[1]}, ${cyanRGB[2]})`;
+      ctx.beginPath();
+      ctx.arc(pointer.sx, pointer.sy, 2.4, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function frame(now) {
+    rafId = requestAnimationFrame(frame);
+    const dt = Math.min(0.033, Math.max(0.001, (now - lastFrame) / 1000));
+    lastFrame = now;
+    time += dt;
+
+    if (introTimer > 0 && time >= introTimer) {
+      introTimer = -1;
+      triggerBfsWave(findNearestNode(width * 0.72, height * 0.36));
+    }
+
+    updateSimulation(dt);
+    render();
+  }
+
+  function startLoop() {
+    if (rafId || document.hidden) return;
+    lastFrame = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  resizeCanvas();
+  initNodes();
+  render();
+  startLoop();
+
+  let lastW = width;
+  let lastH = height;
+  let resizeTimer = 0;
+
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      isMobile = mqMobile.matches;
+      resizeCanvas();
+      if (Math.abs(width - lastW) > 4 || Math.abs(height - lastH) > 120) {
+        lastW = width;
+        lastH = height;
+        initNodes();
+      }
+      if (document.hidden) render();
+    }, 140);
+  });
+
+  function updatePointerCoords(e) {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    if (!pointer.active) {
+      pointer.active = true;
+      pointer.sx = e.clientX;
+      pointer.sy = e.clientY;
+    }
+  }
+
+  window.addEventListener("pointermove", updatePointerCoords, { passive: true });
+  window.addEventListener("mousemove", updatePointerCoords, { passive: true });
+
+  const clearPointer = () => {
+    pointer.active = false;
+  };
+  window.addEventListener("pointerup", (e) => {
+    if (e.pointerType === "touch") clearPointer();
+  }, { passive: true });
+  window.addEventListener("pointercancel", clearPointer, { passive: true });
+  window.addEventListener("blur", clearPointer);
+  document.documentElement.addEventListener("mouseleave", clearPointer);
+
+  document.addEventListener("click", (e) => {
+    const x = e.clientX;
+    const y = e.clientY;
+    shockwaves.push({ x, y, t0: time });
+    if (shockwaves.length > 4) shockwaves.shift();
+    triggerBfsWave(findNearestNode(x, y));
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopLoop();
+    else startLoop();
+  });
+})();
+</script>

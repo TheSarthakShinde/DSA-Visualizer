@@ -3,9 +3,11 @@ from pathlib import Path
 from django.conf import settings
 from django.http import Http404
 from django.shortcuts import render
+from .sheet_data import PLACEMENT_SHEET
 
 VALID_SLUG_RE = re.compile(r"^[-a-zA-Z0-9_]+$")
 META_RE = re.compile(r"<!--\s*(.*?)\s*-->")
+EXCLUDED_TEMPLATES = {"base.html", "home.html", "landing.html", "sheet.html", "login.html"}
 
 
 def _templates_dir() -> Path:
@@ -43,11 +45,10 @@ def _discover_problems() -> list[dict]:
     if not folder.exists():
         return []
 
-    excluded = {"base.html", "home.html", "landing.html"}
     problems = []
 
     for path in sorted(folder.glob("*.html")):
-        if path.name in excluded:
+        if path.name in EXCLUDED_TEMPLATES or path.name.startswith("_"):
             continue
         slug = path.stem
         if not VALID_SLUG_RE.match(slug):
@@ -96,6 +97,49 @@ def home(request):
         grouped.setdefault(p["category"], []).append(p)
 
     return render(request, "problems/home.html", {"grouped": grouped})
+
+
+def sheet(request):
+    available_slugs = {p["slug"] for p in _discover_problems()}
+    sections = []
+    total_count = 0
+
+    for group in PLACEMENT_SHEET:
+        items = []
+        for item in group["problems"]:
+            slug = item.get("slug", "")
+            items.append(
+                {
+                    "title": item["title"],
+                    "difficulty": item["difficulty"],
+                    "url": item["url"],
+                    "slug": slug if slug in available_slugs else "",
+                    "key": re.sub(r"[^a-z0-9]+", "-", item["title"].lower()).strip("-"),
+                }
+            )
+        total_count += len(items)
+        sections.append(
+            {
+                "pattern": group["pattern"],
+                "id": group["id"],
+                "description": group["description"],
+                "problems": items,
+            }
+        )
+
+    return render(
+        request,
+        "problems/sheet.html",
+        {
+            "sections": sections,
+            "total_sheet_problems": total_count,
+            "total_patterns": len(sections),
+        },
+    )
+
+
+def login_view(request):
+    return render(request, "problems/login.html")
 
 
 def detail(request, slug: str):
