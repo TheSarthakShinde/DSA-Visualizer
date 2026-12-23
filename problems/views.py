@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .models import DailyActivity, UserProblemProgress
+from .pattern_data import PATTERN_GUIDES
 from .sheet_data import PLACEMENT_SHEET
 
 VALID_SLUG_RE = re.compile(r"^[-a-zA-Z0-9_]+$")
@@ -25,6 +26,7 @@ EXCLUDED_TEMPLATES = {
     "sheet.html",
     "login.html",
     "dashboard.html",
+    "patterns.html",
 }
 
 
@@ -280,6 +282,10 @@ def sheet(request):
     )
 
 
+def patterns(request):
+    return render(request, "problems/patterns.html", {"guides": PATTERN_GUIDES})
+
+
 @login_required
 def dashboard(request):
     today = timezone.localdate()
@@ -335,6 +341,7 @@ def dashboard(request):
                     **meta,
                     "confidence": prog.confidence,
                     "stage": prog.revision_stage,
+                    "notes": prog.notes,
                     "overdue_days": (today - prog.next_review_date).days,
                 }
             )
@@ -502,6 +509,9 @@ def update_progress(request):
         prog.solved = True
         record_hit = True
 
+    if "notes" in payload:
+        prog.notes = str(payload["notes"])[:4000]
+
     prog.save()
     if record_hit:
         _record_activity(request.user)
@@ -515,6 +525,7 @@ def update_progress(request):
             "confidence": prog.confidence,
             "revision_stage": prog.revision_stage,
             "next_review": prog.next_interval_label,
+            "notes": prog.notes,
         }
     )
 

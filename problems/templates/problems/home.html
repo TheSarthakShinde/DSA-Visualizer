@@ -304,6 +304,15 @@
       <button type="button" class="filter-chip" data-diff="hard">Hard</button>
     </div>
 
+    <div class="filter-group" role="group" aria-label="Status filters">
+      <select id="status-filter" class="search-input" style="width:auto; padding:7px 10px; font-size:12.5px;" aria-label="Filter by status">
+        <option value="all">Status: All</option>
+        <option value="solved">Solved</option>
+        <option value="unsolved">Unsolved</option>
+        <option value="hard-rev">Marked Hard</option>
+      </select>
+    </div>
+
     <div class="search-wrap">
       <input
         id="problem-search"
@@ -395,6 +404,7 @@
 (function () {
   const cloudProgress = {{ user_progress_json|safe }};
   const chips = Array.from(document.querySelectorAll(".filter-chip"));
+  const statusSelect = document.getElementById("status-filter");
   const catPills = Array.from(document.querySelectorAll("[data-cat-filter]"));
   const searchInput = document.getElementById("problem-search");
   const clearBtn = document.getElementById("search-clear");
@@ -404,7 +414,8 @@
   const emptyState = document.getElementById("empty-state");
 
   let activeDifficulty = "all";
-  let activeCategory = {{ initial_category|default:""|escapejs|stringformat:"r" }};
+  let activeStatus = "all";
+  let activeCategory = new URLSearchParams(window.location.search).get("category") || "";
 
   // Validate initial category against existing section names
   const validCats = new Set(sections.map((s) => s.dataset.categoryName));
@@ -430,12 +441,20 @@
 
       cards.forEach((card) => {
         totalCards += 1;
+        const slug = card.dataset.slug;
         const diff = card.dataset.difficulty || "";
         const haystack = card.dataset.search || "";
+        const isSolved = card.classList.contains("is-solved");
+        const isHardRev = (cloudProgress[slug] && cloudProgress[slug].confidence === "hard");
 
         const diffOk = activeDifficulty === "all" || diff === activeDifficulty;
+        const statusOk =
+          activeStatus === "all" ||
+          (activeStatus === "solved" && isSolved) ||
+          (activeStatus === "unsolved" && !isSolved) ||
+          (activeStatus === "hard-rev" && isHardRev);
         const queryOk = !query || haystack.includes(query);
-        const visible = catOk && diffOk && queryOk;
+        const visible = catOk && diffOk && statusOk && queryOk;
 
         card.style.display = visible ? "" : "none";
         if (visible) sectionMatches += 1;
@@ -448,7 +467,7 @@
     });
 
     emptyState.classList.toggle("is-visible", totalMatches === 0);
-    if (activeDifficulty === "all" && !activeCategory && !query) {
+    if (activeDifficulty === "all" && activeStatus === "all" && !activeCategory && !query) {
       countBadge.textContent = `${totalCards} problems`;
     } else {
       countBadge.textContent = `${totalMatches} of ${totalCards} shown`;
@@ -505,6 +524,7 @@
         if (window.AlgoProgress.isAuthenticated) {
           window.AlgoProgress.save({ key: slug, solved: solvedCheck.checked });
         }
+        applyFilters();
       });
     }
   });
@@ -531,6 +551,13 @@
     });
   });
 
+  if (statusSelect) {
+    statusSelect.addEventListener("change", () => {
+      activeStatus = statusSelect.value || "all";
+      applyFilters();
+    });
+  }
+
   searchInput.addEventListener("input", applyFilters);
 
   clearBtn.addEventListener("click", (e) => {
@@ -543,8 +570,10 @@
   resetBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     activeDifficulty = "all";
+    activeStatus = "all";
     activeCategory = "";
     searchInput.value = "";
+    if (statusSelect) statusSelect.value = "all";
     chips.forEach((c) => c.classList.toggle("is-active", c.dataset.diff === "all"));
     syncCatPills();
     const url = new URL(window.location.href);

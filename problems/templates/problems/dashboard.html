@@ -297,6 +297,9 @@
                 {{ item.pattern }}
                 {% if item.overdue_days > 0 %}&middot; {{ item.overdue_days }}d overdue{% else %}&middot; Due today{% endif %}
               </span>
+              {% if item.notes %}
+                <span class="item-sub" style="color:var(--text); margin-top:3px; font-style:italic;">“{{ item.notes|truncatechars:110 }}”</span>
+              {% endif %}
             </div>
             <div class="item-actions">
               {% if item.slug %}

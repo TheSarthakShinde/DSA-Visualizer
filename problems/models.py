@@ -30,6 +30,7 @@ class UserProblemProgress(models.Model):
     revision_stage = models.PositiveSmallIntegerField(default=0)
     next_review_date = models.DateField(null=True, blank=True, db_index=True)
     review_count = models.PositiveIntegerField(default=0)
+    notes = models.TextField(default="", blank=True)
     last_practiced_at = models.DateTimeField(auto_now=True)
 
     class Meta:

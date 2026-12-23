@@ -5,6 +5,7 @@ urlpatterns = [
     path("", views.landing, name="landing"),
     path("problems/", views.home, name="home"),
     path("sheet/", views.sheet, name="sheet"),
+    path("patterns/", views.patterns, name="patterns"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("login/", views.login_view, name="login"),
     path("signup/", views.signup_view, name="signup"),

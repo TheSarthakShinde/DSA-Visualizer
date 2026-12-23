@@ -652,6 +652,36 @@
   </style>
 </head>
 <body data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-progress-url="{% url 'api_progress' %}">
+  <script>
+    (function () {
+      function getCookie(name) {
+        var m = document.cookie.match(new RegExp("(^|; )" + name + "=([^;]*)"));
+        return m ? decodeURIComponent(m[2]) : "";
+      }
+      var isAuth = document.body.dataset.authenticated === "1";
+      var progressUrl = document.body.dataset.progressUrl || "/api/progress/";
+      window.AlgoProgress = {
+        isAuthenticated: isAuth,
+        save: async function (payload) {
+          if (!isAuth) return null;
+          try {
+            var res = await fetch(progressUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken")
+              },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) return null;
+            return await res.json();
+          } catch (err) {
+            return null;
+          }
+        }
+      };
+    })();
+  </script>
   {% block bg_canvas %}{% include "problems/partials/living_graph.html" %}{% endblock %}
 
   <header class="site-nav">
@@ -666,6 +696,7 @@
       <nav class="nav-center" aria-label="Primary">
         <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Problems</a>
         <a href="{% url 'sheet' %}" class="{% if request.resolver_match.url_name == 'sheet' %}is-active{% endif %}">Placement Sheet</a>
+        <a href="{% url 'patterns' %}" class="{% if request.resolver_match.url_name == 'patterns' %}is-active{% endif %}">Patterns</a>
         {% if user.is_authenticated %}
           <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">Dashboard</a>
         {% endif %}
@@ -715,6 +746,7 @@
     <nav id="nav-mobile-drawer" class="nav-mobile-drawer" aria-label="Mobile">
       <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Problems</a>
       <a href="{% url 'sheet' %}" class="{% if request.resolver_match.url_name == 'sheet' %}is-active{% endif %}">Placement Sheet</a>
+      <a href="{% url 'patterns' %}" class="{% if request.resolver_match.url_name == 'patterns' %}is-active{% endif %}">Patterns</a>
       {% if user.is_authenticated %}
         <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">Dashboard</a>
         <form method="post" action="{% url 'logout' %}" style="margin:0;">
@@ -751,6 +783,7 @@
             <div class="revision-controls" data-detail-slug="{{ slug }}">
               <button type="button" class="rev-btn rev-btn--hard {% if detail_progress and detail_progress.confidence == 'hard' %}is-selected{% endif %}" data-rev-rate="hard">Hard (1d)</button>
               <button type="button" class="rev-btn rev-btn--easy {% if detail_progress and detail_progress.confidence == 'easy' %}is-selected{% endif %}" data-rev-rate="easy">Easy</button>
+              <button type="button" class="rev-btn" id="toggle-notes-btn" aria-expanded="false">My Notes</button>
               <span id="detail-rev-status" class="rev-status">
                 {% if detail_progress and detail_progress.next_interval_label %}
                   {{ detail_progress.next_interval_label }}
@@ -759,6 +792,16 @@
                 {% endif %}
               </span>
             </div>
+          </div>
+        </div>
+        <div id="notes-drawer" class="practice-gate" style="text-align:left; border-style:solid; border-color:var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+            <strong style="font-size:13.5px;">My Intuition Notes</strong>
+            <span id="notes-save-status" class="rev-status"></span>
+          </div>
+          <textarea id="problem-notes-input" rows="3" placeholder="Write the key insight, edge case, or mistake to avoid during revision..." style="width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-family:inherit; font-size:13.5px; resize:vertical;">{% if detail_progress %}{{ detail_progress.notes }}{% endif %}</textarea>
+          <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+            <button type="button" id="save-notes-btn" class="btn btn-primary" style="padding:6px 14px; font-size:12.5px;">Save Notes</button>
           </div>
         </div>
         <div id="practice-gate" class="practice-gate">
@@ -785,6 +828,7 @@
         <div class="footer-links" aria-label="Footer links">
           <a class="social-link" href="{% url 'home' %}">Problems</a>
           <a class="social-link" href="{% url 'sheet' %}">Placement Sheet</a>
+          <a class="social-link" href="{% url 'patterns' %}">Patterns</a>
           <a class="social-link" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}">Dashboard</a>
           <a class="social-link" href="https://github.com/TheSarthakShinde" target="_blank" rel="noopener noreferrer">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
@@ -797,34 +841,7 @@
 
   <script>
   (function () {
-    function getCookie(name) {
-      const m = document.cookie.match(new RegExp("(^|; )" + name + "=([^;]*)"));
-      return m ? decodeURIComponent(m[2]) : "";
-    }
-
-    const isAuth = document.body.dataset.authenticated === "1";
-    const progressUrl = document.body.dataset.progressUrl || "/api/progress/";
-
-    window.AlgoProgress = {
-      isAuthenticated: isAuth,
-      async save(payload) {
-        if (!isAuth) return null;
-        try {
-          const res = await fetch(progressUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "X-CSRFToken": getCookie("csrftoken")
-            },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) return null;
-          return await res.json();
-        } catch (err) {
-          return null;
-        }
-      }
-    };
+    const isAuth = window.AlgoProgress.isAuthenticated;
 
     /* ---- Theme Toggle ---- */
     const root = document.documentElement;
@@ -929,6 +946,41 @@
           }
         });
       });
+
+      const notesToggle = document.getElementById("toggle-notes-btn");
+      const notesDrawer = document.getElementById("notes-drawer");
+      const notesInput = document.getElementById("problem-notes-input");
+      const notesSaveBtn = document.getElementById("save-notes-btn");
+      const notesStatus = document.getElementById("notes-save-status");
+      const notesLocalKey = `algosketch-notes:${detailSlug}`;
+
+      if (notesInput && !isAuth) {
+        try { notesInput.value = localStorage.getItem(notesLocalKey) || ""; } catch (e) {}
+      }
+
+      if (notesToggle && notesDrawer) {
+        notesToggle.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const open = notesDrawer.classList.toggle("is-visible");
+          notesToggle.setAttribute("aria-expanded", String(open));
+          if (open && notesInput) notesInput.focus();
+        });
+      }
+
+      if (notesSaveBtn && notesInput) {
+        notesSaveBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const text = notesInput.value;
+          try { localStorage.setItem(notesLocalKey, text); } catch (err) {}
+          if (notesStatus) notesStatus.textContent = "Saving…";
+          if (isAuth) {
+            const data = await window.AlgoProgress.save({ key: detailSlug, notes: text });
+            if (notesStatus) notesStatus.textContent = data && data.ok ? "Saved to account" : "Saved locally";
+          } else if (notesStatus) {
+            notesStatus.textContent = "Saved in browser";
+          }
+        });
+      }
     }
   })();
   </script>
