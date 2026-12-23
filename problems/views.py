@@ -1,24 +1,46 @@
+import hashlib
+import json
 import re
+from datetime import timedelta
 from pathlib import Path
+
 from django.conf import settings
-from django.http import Http404
-from django.shortcuts import render
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
+from django.http import Http404, JsonResponse
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from .models import DailyActivity, UserProblemProgress
 from .sheet_data import PLACEMENT_SHEET
 
 VALID_SLUG_RE = re.compile(r"^[-a-zA-Z0-9_]+$")
 META_RE = re.compile(r"<!--\s*(.*?)\s*-->")
-EXCLUDED_TEMPLATES = {"base.html", "home.html", "landing.html", "sheet.html", "login.html"}
+EXCLUDED_TEMPLATES = {
+    "base.html",
+    "home.html",
+    "landing.html",
+    "sheet.html",
+    "login.html",
+    "dashboard.html",
+}
 
 
 def _templates_dir() -> Path:
     return Path(settings.BASE_DIR) / "problems" / "templates" / "problems"
 
 
+def _slugify_key(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
 def _parse_metadata(file_path: Path) -> dict:
     meta = {
         "difficulty": "",
         "tags": "",
-        "category": "Uncategorized",
+        "category": "",
     }
     try:
         first_line = file_path.read_text(encoding="utf-8").splitlines()[0]
@@ -46,7 +68,6 @@ def _discover_problems() -> list[dict]:
         return []
 
     problems = []
-
     for path in sorted(folder.glob("*.html")):
         if path.name in EXCLUDED_TEMPLATES or path.name.startswith("_"):
             continue
@@ -68,11 +89,100 @@ def _discover_problems() -> list[dict]:
     return problems
 
 
+def _problem_lookup() -> dict[str, dict]:
+    """Map problem key (slug or sheet key) -> metadata dict."""
+    discovered = {p["slug"]: p for p in _discover_problems()}
+    lookup: dict[str, dict] = {}
+    for group in PLACEMENT_SHEET:
+        for item in group["problems"]:
+            slug = item.get("slug", "")
+            has_viz = slug in discovered
+            key = slug if has_viz else _slugify_key(item["title"])
+            lookup[key] = {
+                "key": key,
+                "title": item["title"],
+                "difficulty": item["difficulty"],
+                "pattern": group["pattern"],
+                "url": item["url"],
+                "slug": slug if has_viz else "",
+            }
+    for slug, p in discovered.items():
+        if slug not in lookup:
+            lookup[slug] = {
+                "key": slug,
+                "title": p["title"],
+                "difficulty": p["difficulty"] or "Medium",
+                "pattern": p["category"] or "Other",
+                "url": "",
+                "slug": slug,
+            }
+    return lookup
+
+
+def _get_daily_challenge(available_slugs: set[str]) -> dict:
+    """Deterministic problem of the day based on current date."""
+    today = timezone.localdate()
+    candidates = []
+    for group in PLACEMENT_SHEET:
+        for item in group["problems"]:
+            slug = item.get("slug", "")
+            key = slug if slug in available_slugs else _slugify_key(item["title"])
+            candidates.append(
+                {
+                    "key": key,
+                    "title": item["title"],
+                    "difficulty": item["difficulty"],
+                    "pattern": group["pattern"],
+                    "url": item["url"],
+                    "slug": slug if slug in available_slugs else "",
+                }
+            )
+    if not candidates:
+        return {}
+    digest = hashlib.sha256(today.isoformat().encode("utf-8")).hexdigest()
+    idx = int(digest, 16) % len(candidates)
+    return candidates[idx]
+
+
+def _compute_streaks(activity_dates: set) -> tuple[int, int]:
+    """Return (current_streak, longest_streak) in days."""
+    if not activity_dates:
+        return 0, 0
+    today = timezone.localdate()
+    # Current streak: allow streak to continue if user practiced today or yesterday
+    current = 0
+    cursor = today if today in activity_dates else today - timedelta(days=1)
+    while cursor in activity_dates:
+        current += 1
+        cursor -= timedelta(days=1)
+
+    sorted_dates = sorted(activity_dates)
+    longest = 1
+    run = 1
+    for i in range(1, len(sorted_dates)):
+        if (sorted_dates[i] - sorted_dates[i - 1]).days == 1:
+            run += 1
+            if run > longest:
+                longest = run
+        else:
+            run = 1
+    return current, longest
+
+
+def _record_activity(user) -> None:
+    today = timezone.localdate()
+    obj, _ = DailyActivity.objects.get_or_create(user=user, date=today)
+    obj.count += 1
+    obj.save(update_fields=["count"])
+
+
 def landing(request):
     problems = _discover_problems()
     counts = {}
     for p in problems:
         cat = p["category"]
+        if not cat or cat.lower() == "uncategorized":
+            continue
         counts[cat] = counts.get(cat, 0) + 1
 
     category_chips = [
@@ -94,9 +204,30 @@ def home(request):
     problems = _discover_problems()
     grouped = {}
     for p in problems:
-        grouped.setdefault(p["category"], []).append(p)
+        cat = p["category"]
+        if not cat or cat.lower() == "uncategorized":
+            continue
+        grouped.setdefault(cat, []).append(p)
 
-    return render(request, "problems/home.html", {"grouped": grouped})
+    initial_category = request.GET.get("category", "").strip()
+    user_progress = {}
+    if request.user.is_authenticated:
+        for prog in UserProblemProgress.objects.filter(user=request.user):
+            user_progress[prog.problem_key] = {
+                "solved": prog.solved,
+                "mode": prog.preferred_mode,
+                "confidence": prog.confidence,
+            }
+
+    return render(
+        request,
+        "problems/home.html",
+        {
+            "grouped": grouped,
+            "initial_category": initial_category,
+            "user_progress_json": json.dumps(user_progress),
+        },
+    )
 
 
 def sheet(request):
@@ -108,13 +239,14 @@ def sheet(request):
         items = []
         for item in group["problems"]:
             slug = item.get("slug", "")
+            has_viz = slug in available_slugs
             items.append(
                 {
                     "title": item["title"],
                     "difficulty": item["difficulty"],
                     "url": item["url"],
-                    "slug": slug if slug in available_slugs else "",
-                    "key": re.sub(r"[^a-z0-9]+", "-", item["title"].lower()).strip("-"),
+                    "slug": slug if has_viz else "",
+                    "key": slug if has_viz else _slugify_key(item["title"]),
                 }
             )
         total_count += len(items)
@@ -127,6 +259,15 @@ def sheet(request):
             }
         )
 
+    user_progress = {}
+    if request.user.is_authenticated:
+        for prog in UserProblemProgress.objects.filter(user=request.user):
+            user_progress[prog.problem_key] = {
+                "solved": prog.solved,
+                "confidence": prog.confidence,
+                "next_review": prog.next_interval_label,
+            }
+
     return render(
         request,
         "problems/sheet.html",
@@ -134,12 +275,248 @@ def sheet(request):
             "sections": sections,
             "total_sheet_problems": total_count,
             "total_patterns": len(sections),
+            "user_progress_json": json.dumps(user_progress),
+        },
+    )
+
+
+@login_required
+def dashboard(request):
+    today = timezone.localdate()
+    available_slugs = {p["slug"] for p in _discover_problems()}
+    lookup = _problem_lookup()
+
+    progress_qs = UserProblemProgress.objects.filter(user=request.user).order_by("-last_practiced_at")
+    progress_map = {p.problem_key: p for p in progress_qs}
+
+    # 1. Daily challenge + solved status
+    daily = _get_daily_challenge(available_slugs)
+    daily_prog = progress_map.get(daily.get("key", "")) if daily else None
+    daily["solved"] = bool(daily_prog and daily_prog.solved) if daily else False
+
+    # 2. Streaks & 12-week activity heatmap (84 days)
+    activities = {
+        a.date: a.count
+        for a in DailyActivity.objects.filter(
+            user=request.user,
+            date__gte=today - timedelta(days=83),
+        )
+    }
+    all_dates = set(
+        DailyActivity.objects.filter(user=request.user, count__gt=0).values_list("date", flat=True)
+    )
+    current_streak, longest_streak = _compute_streaks(all_dates)
+
+    heatmap = []
+    for offset in range(83, -1, -1):
+        day = today - timedelta(days=offset)
+        cnt = activities.get(day, 0)
+        if cnt == 0:
+            level = 0
+        elif cnt == 1:
+            level = 1
+        elif cnt <= 3:
+            level = 2
+        elif cnt <= 5:
+            level = 3
+        else:
+            level = 4
+        heatmap.append({"date": day.strftime("%b %d, %Y"), "count": cnt, "level": level})
+
+    # 3. Revise today (spaced revision queue)
+    revise_today = []
+    for prog in progress_qs:
+        if prog.next_review_date and prog.next_review_date <= today:
+            meta = lookup.get(prog.problem_key)
+            if not meta:
+                continue
+            revise_today.append(
+                {
+                    **meta,
+                    "confidence": prog.confidence,
+                    "stage": prog.revision_stage,
+                    "overdue_days": (today - prog.next_review_date).days,
+                }
+            )
+
+    # 4. Continue where you left off (most recent 5)
+    recent_items = []
+    for prog in progress_qs[:5]:
+        meta = lookup.get(prog.problem_key)
+        if not meta:
+            continue
+        recent_items.append(
+            {
+                **meta,
+                "solved": prog.solved,
+                "mode": prog.preferred_mode,
+                "confidence": prog.confidence,
+                "next_review": prog.next_interval_label,
+            }
+        )
+
+    # 5. Progress per topic + weak patterns
+    topic_progress = []
+    total_solved = 0
+    total_sheet = 0
+    for group in PLACEMENT_SHEET:
+        done = 0
+        hard_count = 0
+        items = group["problems"]
+        total_sheet += len(items)
+        for item in items:
+            slug = item.get("slug", "")
+            key = slug if slug in available_slugs else _slugify_key(item["title"])
+            prog = progress_map.get(key)
+            if prog:
+                if prog.solved:
+                    done += 1
+                    total_solved += 1
+                if prog.confidence == "hard":
+                    hard_count += 1
+        pct = round((done / len(items)) * 100) if items else 0
+        topic_progress.append(
+            {
+                "pattern": group["pattern"],
+                "id": group["id"],
+                "done": done,
+                "total": len(items),
+                "pct": pct,
+                "hard_count": hard_count,
+            }
+        )
+
+    weak_patterns = sorted(
+        [t for t in topic_progress if t["pct"] < 100 or t["hard_count"] > 0],
+        key=lambda t: (-t["hard_count"], t["pct"]),
+    )[:3]
+
+    return render(
+        request,
+        "problems/dashboard.html",
+        {
+            "daily": daily,
+            "current_streak": current_streak,
+            "longest_streak": longest_streak,
+            "heatmap": heatmap,
+            "revise_today": revise_today,
+            "recent_items": recent_items,
+            "topic_progress": topic_progress,
+            "weak_patterns": weak_patterns,
+            "total_solved": total_solved,
+            "total_sheet": total_sheet,
+            "overall_pct": round((total_solved / total_sheet) * 100) if total_sheet else 0,
         },
     )
 
 
 def login_view(request):
-    return render(request, "problems/login.html")
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
+    error = ""
+    mode = "login"
+    if request.method == "POST":
+        identifier = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
+        user = authenticate(request, username=identifier, password=password)
+        if user is None and "@" in identifier:
+            matched = User.objects.filter(email__iexact=identifier).first()
+            if matched:
+                user = authenticate(request, username=matched.username, password=password)
+        if user is not None:
+            login(request, user)
+            next_url = request.GET.get("next") or "dashboard"
+            return redirect(next_url)
+        error = "Invalid email/username or password."
+
+    return render(request, "problems/login.html", {"error": error, "mode": mode})
+
+
+def signup_view(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
+    error = ""
+    mode = "signup"
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        email = request.POST.get("email", "").strip().lower()
+        password = request.POST.get("password", "")
+
+        if not email or not password:
+            error = "Email and password are required."
+        elif len(password) < 6:
+            error = "Password must be at least 6 characters."
+        elif User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
+            error = "An account with this email already exists."
+        else:
+            first_name = name.split()[0] if name else ""
+            last_name = " ".join(name.split()[1:]) if len(name.split()) > 1 else ""
+            user = User.objects.create_user(
+                username=email,
+                email=email,
+                password=password,
+                first_name=first_name,
+                last_name=last_name,
+            )
+            login(request, user)
+            return redirect("dashboard")
+
+    return render(request, "problems/login.html", {"error": error, "mode": mode})
+
+
+@require_POST
+def logout_view(request):
+    logout(request)
+    return redirect("landing")
+
+
+@login_required
+@require_POST
+def update_progress(request):
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    key = str(payload.get("key", "")).strip()
+    if not key or len(key) > 120:
+        return JsonResponse({"ok": False, "error": "Invalid problem key"}, status=400)
+
+    prog, _ = UserProblemProgress.objects.get_or_create(user=request.user, problem_key=key)
+    record_hit = False
+
+    if "solved" in payload:
+        new_solved = bool(payload["solved"])
+        if new_solved and not prog.solved:
+            record_hit = True
+        prog.solved = new_solved
+
+    if payload.get("mode") in ("learn", "practice"):
+        prog.preferred_mode = payload["mode"]
+
+    rating = payload.get("confidence")
+    if rating in ("easy", "hard"):
+        prog.schedule_review(rating)
+        prog.solved = True
+        record_hit = True
+
+    prog.save()
+    if record_hit:
+        _record_activity(request.user)
+
+    return JsonResponse(
+        {
+            "ok": True,
+            "key": prog.problem_key,
+            "solved": prog.solved,
+            "mode": prog.preferred_mode,
+            "confidence": prog.confidence,
+            "revision_stage": prog.revision_stage,
+            "next_review": prog.next_interval_label,
+        }
+    )
 
 
 def detail(request, slug: str):
@@ -151,4 +528,15 @@ def detail(request, slug: str):
     if not target.is_file():
         raise Http404("Problem visualization not found.")
 
-    return render(request, template_name, {"slug": slug})
+    progress = None
+    if request.user.is_authenticated:
+        progress = UserProblemProgress.objects.filter(user=request.user, problem_key=slug).first()
+
+    return render(
+        request,
+        template_name,
+        {
+            "slug": slug,
+            "detail_progress": progress,
+        },
+    )

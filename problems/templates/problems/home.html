@@ -133,15 +133,23 @@
 
   .jump-pill {
     font-size: 12.5px;
+    font-weight: 500;
     color: var(--muted);
     background: var(--surface-translucent);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 5px 10px;
-    transition: border-color 0.16s ease, color 0.16s ease;
+    border-radius: 999px;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
   }
 
-  .jump-pill:hover { color: var(--text); border-color: var(--accent); }
+  .jump-pill:hover { color: var(--text); border-color: var(--border-strong); }
+  .jump-pill.is-active {
+    color: var(--text);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 
   .category-section { margin-top: 28px; }
 
@@ -162,7 +170,6 @@
     color: var(--muted);
   }
 
-  /* Problem box with embedded radio buttons */
   .problem-card {
     display: flex;
     flex-direction: column;
@@ -175,9 +182,7 @@
     transition: transform 0.18s ease, border-color 0.18s ease;
   }
 
-  .problem-card-link {
-    display: block;
-  }
+  .problem-card-link { display: block; }
 
   .card-top {
     display: flex;
@@ -313,14 +318,15 @@
   </div>
 
   {% if grouped %}
-    <nav class="jump-row" aria-label="Jump to category">
+    <div class="jump-row" role="group" aria-label="Filter by category">
+      <button type="button" class="jump-pill is-active" data-cat-filter="">All Categories</button>
       {% for category, items in grouped.items %}
-        <a class="jump-pill" href="#cat-{{ forloop.counter }}">{{ category }} ({{ items|length }})</a>
+        <button type="button" class="jump-pill" data-cat-filter="{{ category }}">{{ category }} ({{ items|length }})</button>
       {% endfor %}
-    </nav>
+    </div>
 
     {% for category, items in grouped.items %}
-      <section class="category-section" id="cat-{{ forloop.counter }}" data-category-section>
+      <section class="category-section" id="cat-{{ forloop.counter }}" data-category-section data-category-name="{{ category }}">
         <h2 class="cat-heading">
           <span>{{ category }}</span>
           <span class="cat-count" data-section-count>{{ items|length }}</span>
@@ -366,7 +372,7 @@
                   </label>
                 </div>
 
-                <label class="card-done-toggle" title="Mark problem solved (saved locally until database is connected)">
+                <label class="card-done-toggle" title="Mark problem solved">
                   <input type="checkbox" data-solved-check="{{ p.slug }}" />
                   Done
                 </label>
@@ -380,14 +386,16 @@
 
   <div id="empty-state" class="empty-state">
     <h3>No matching problems</h3>
-    <p>Try clearing the search query or switching back to <strong>All</strong> difficulties.</p>
+    <p>Try clearing the search query or switching back to <strong>All</strong> difficulties and categories.</p>
     <button id="reset-filters" type="button" class="btn btn-primary">Reset Filters</button>
   </div>
 </div>
 
 <script>
 (function () {
+  const cloudProgress = {{ user_progress_json|safe }};
   const chips = Array.from(document.querySelectorAll(".filter-chip"));
+  const catPills = Array.from(document.querySelectorAll("[data-cat-filter]"));
   const searchInput = document.getElementById("problem-search");
   const clearBtn = document.getElementById("search-clear");
   const resetBtn = document.getElementById("reset-filters");
@@ -396,6 +404,17 @@
   const emptyState = document.getElementById("empty-state");
 
   let activeDifficulty = "all";
+  let activeCategory = {{ initial_category|default:""|escapejs|stringformat:"r" }};
+
+  // Validate initial category against existing section names
+  const validCats = new Set(sections.map((s) => s.dataset.categoryName));
+  if (activeCategory && !validCats.has(activeCategory)) activeCategory = "";
+
+  function syncCatPills() {
+    catPills.forEach((pill) => {
+      pill.classList.toggle("is-active", pill.dataset.catFilter === activeCategory);
+    });
+  }
 
   function applyFilters() {
     const query = (searchInput.value || "").trim().toLowerCase();
@@ -405,6 +424,7 @@
     let totalCards = 0;
 
     sections.forEach((section) => {
+      const catOk = !activeCategory || section.dataset.categoryName === activeCategory;
       const cards = Array.from(section.querySelectorAll("[data-problem-card]"));
       let sectionMatches = 0;
 
@@ -415,7 +435,7 @@
 
         const diffOk = activeDifficulty === "all" || diff === activeDifficulty;
         const queryOk = !query || haystack.includes(query);
-        const visible = diffOk && queryOk;
+        const visible = catOk && diffOk && queryOk;
 
         card.style.display = visible ? "" : "none";
         if (visible) sectionMatches += 1;
@@ -428,27 +448,30 @@
     });
 
     emptyState.classList.toggle("is-visible", totalMatches === 0);
-    if (activeDifficulty === "all" && !query) {
+    if (activeDifficulty === "all" && !activeCategory && !query) {
       countBadge.textContent = `${totalCards} problems`;
     } else {
       countBadge.textContent = `${totalMatches} of ${totalCards} shown`;
     }
   }
 
-  /* Restore & persist Learn/Practice radio + Done checkbox per problem */
+  /* Restore & sync Learn/Practice radio + Done checkbox */
   document.querySelectorAll("[data-problem-card]").forEach((card) => {
     const slug = card.dataset.slug;
     const link = card.querySelector("[data-problem-link]");
     const baseHref = link.getAttribute("href").split("?")[0];
     const modeKey = `algosketch-mode:${baseHref}`;
     const solvedKey = `algosketch-solved:${slug}`;
+    const cloud = cloudProgress[slug] || {};
 
     const radios = Array.from(card.querySelectorAll(`[data-mode-radio="${slug}"]`));
-    let savedMode = "learn";
-    try {
-      const m = localStorage.getItem(modeKey);
-      if (m === "practice" || m === "learn") savedMode = m;
-    } catch (e) {}
+    let savedMode = cloud.mode || "learn";
+    if (!cloud.mode) {
+      try {
+        const m = localStorage.getItem(modeKey);
+        if (m === "practice" || m === "learn") savedMode = m;
+      } catch (e) {}
+    }
 
     function updateLink(mode) {
       link.setAttribute("href", `${baseHref}?mode=${mode}`);
@@ -460,21 +483,28 @@
         if (!r.checked) return;
         updateLink(r.value);
         try { localStorage.setItem(modeKey, r.value); } catch (e) {}
+        if (window.AlgoProgress.isAuthenticated) {
+          window.AlgoProgress.save({ key: slug, mode: r.value });
+        }
       });
     });
     updateLink(savedMode);
 
     const solvedCheck = card.querySelector(`[data-solved-check="${slug}"]`);
     if (solvedCheck) {
-      try {
-        const isSolved = localStorage.getItem(solvedKey) === "1";
-        solvedCheck.checked = isSolved;
-        card.classList.toggle("is-solved", isSolved);
-      } catch (e) {}
+      let isSolved = Boolean(cloud.solved);
+      if (!window.AlgoProgress.isAuthenticated) {
+        try { isSolved = localStorage.getItem(solvedKey) === "1"; } catch (e) {}
+      }
+      solvedCheck.checked = isSolved;
+      card.classList.toggle("is-solved", isSolved);
 
       solvedCheck.addEventListener("change", () => {
         card.classList.toggle("is-solved", solvedCheck.checked);
         try { localStorage.setItem(solvedKey, solvedCheck.checked ? "1" : "0"); } catch (e) {}
+        if (window.AlgoProgress.isAuthenticated) {
+          window.AlgoProgress.save({ key: slug, solved: solvedCheck.checked });
+        }
       });
     }
   });
@@ -484,6 +514,19 @@
       e.stopPropagation();
       activeDifficulty = chip.dataset.diff || "all";
       chips.forEach((c) => c.classList.toggle("is-active", c === chip));
+      applyFilters();
+    });
+  });
+
+  catPills.forEach((pill) => {
+    pill.addEventListener("click", (e) => {
+      e.stopPropagation();
+      activeCategory = pill.dataset.catFilter || "";
+      syncCatPills();
+      const url = new URL(window.location.href);
+      if (activeCategory) url.searchParams.set("category", activeCategory);
+      else url.searchParams.delete("category");
+      window.history.replaceState({}, "", url);
       applyFilters();
     });
   });
@@ -500,11 +543,17 @@
   resetBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     activeDifficulty = "all";
+    activeCategory = "";
     searchInput.value = "";
     chips.forEach((c) => c.classList.toggle("is-active", c.dataset.diff === "all"));
+    syncCatPills();
+    const url = new URL(window.location.href);
+    url.searchParams.delete("category");
+    window.history.replaceState({}, "", url);
     applyFilters();
   });
 
+  syncCatPills();
   applyFilters();
 })();
 </script>

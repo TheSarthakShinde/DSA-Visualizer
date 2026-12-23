@@ -100,20 +100,9 @@
     cursor: pointer;
   }
 
-  .pattern-toggle:hover {
-    background: var(--surface-elevated);
-  }
-
-  .pattern-title-wrap h2 {
-    margin: 0 0 2px;
-    font-size: 17px;
-  }
-
-  .pattern-title-wrap p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--muted);
-  }
+  .pattern-toggle:hover { background: var(--surface-elevated); }
+  .pattern-title-wrap h2 { margin: 0 0 2px; font-size: 17px; }
+  .pattern-title-wrap p { margin: 0; font-size: 13px; color: var(--muted); }
 
   .pattern-meta {
     display: inline-flex;
@@ -130,9 +119,7 @@
     overflow-x: auto;
   }
 
-  .pattern-section.is-collapsed .pattern-body {
-    display: none;
-  }
+  .pattern-section.is-collapsed .pattern-body { display: none; }
 
   .sheet-table {
     width: 100%;
@@ -142,15 +129,13 @@
 
   .sheet-table th,
   .sheet-table td {
-    padding: 11px 16px;
+    padding: 11px 14px;
     text-align: left;
     border-bottom: 1px solid var(--border);
     vertical-align: middle;
   }
 
-  .sheet-table tr:last-child td {
-    border-bottom: none;
-  }
+  .sheet-table tr:last-child td { border-bottom: none; }
 
   .sheet-table th {
     font-size: 11.5px;
@@ -185,12 +170,9 @@
     border-radius: 6px;
     border: 1px solid var(--border);
     background: var(--bg);
-    transition: border-color 0.15s ease;
   }
 
-  .problem-ext-link:hover {
-    border-color: var(--state-compare);
-  }
+  .problem-ext-link:hover { border-color: var(--state-compare); }
 
   .viz-link {
     display: inline-flex;
@@ -205,14 +187,13 @@
     background: var(--accent-soft);
   }
 
-  .viz-link:hover {
-    background: var(--accent);
-    color: #FFFFFF;
-  }
+  .viz-link:hover { background: var(--accent); color: #FFFFFF; }
+  .viz-soon { font-size: 12px; color: var(--muted); }
 
-  .viz-soon {
-    font-size: 12px;
-    color: var(--muted);
+  .rev-pair {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .sheet-note {
@@ -226,7 +207,7 @@
   <div class="sheet-header">
     <div>
       <h1>Placement DSA Sheet</h1>
-      <p class="sub">{{ total_sheet_problems }} curated problems organized across {{ total_patterns }} core interview patterns.</p>
+      <p class="sub">{{ total_sheet_problems }} curated problems across {{ total_patterns }} patterns. Rate <strong>Hard</strong> or <strong>Easy</strong> to schedule spaced revision (1, 3, 7, 21 days).</p>
     </div>
 
     <div class="sheet-progress-card">
@@ -264,21 +245,22 @@
         <table class="sheet-table">
           <thead>
             <tr>
-              <th style="width: 48px;">Done</th>
-              <th style="width: 112px;">Link</th>
+              <th style="width: 46px;">Done</th>
+              <th style="width: 102px;">Link</th>
               <th>Problem Statement</th>
-              <th style="width: 100px;">Level</th>
-              <th style="width: 132px;">Visualizer</th>
+              <th style="width: 92px;">Level</th>
+              <th style="width: 146px;">Revise</th>
+              <th style="width: 124px;">Visualizer</th>
             </tr>
           </thead>
           <tbody>
             {% for p in sec.problems %}
-              <tr class="sheet-row" data-sheet-key="{{ p.slug|default:p.key }}" data-pattern-id="{{ sec.id }}">
+              <tr class="sheet-row" data-sheet-key="{{ p.key }}" data-pattern-id="{{ sec.id }}">
                 <td>
                   <input
                     type="checkbox"
                     class="sheet-check"
-                    data-sheet-check="{{ p.slug|default:p.key }}"
+                    data-sheet-check="{{ p.key }}"
                     aria-label="Mark {{ p.title }} solved"
                   />
                 </td>
@@ -289,6 +271,12 @@
                 </td>
                 <td class="sheet-problem-title"><strong>{{ p.title }}</strong></td>
                 <td><span class="badge {{ p.difficulty|lower }}">{{ p.difficulty }}</span></td>
+                <td>
+                  <div class="rev-pair">
+                    <button type="button" class="rev-btn rev-btn--hard" data-sheet-rate="hard" data-key="{{ p.key }}">Hard</button>
+                    <button type="button" class="rev-btn rev-btn--easy" data-sheet-rate="easy" data-key="{{ p.key }}">Easy</button>
+                  </div>
+                </td>
                 <td>
                   {% if p.slug %}
                     <a class="viz-link" href="{% url 'detail' slug=p.slug %}">Visualize &rarr;</a>
@@ -304,11 +292,16 @@
     </section>
   {% endfor %}
 
-  <p class="sheet-note">Progress is saved in your browser for now and will automatically sync to your account once database &amp; authentication are connected.</p>
+  {% if user.is_authenticated %}
+    <p class="sheet-note">Synced to your account &middot; view your <a href="{% url 'dashboard' %}" style="color:var(--state-compare);text-decoration:underline;">Dashboard</a> for today's revision queue.</p>
+  {% else %}
+    <p class="sheet-note">Progress is saved in this browser. <a href="{% url 'login' %}" style="color:var(--state-compare);text-decoration:underline;">Sign in</a> to sync across devices and unlock spaced revision + streaks.</p>
+  {% endif %}
 </div>
 
 <script>
 (function () {
+  const cloudProgress = {{ user_progress_json|safe }};
   const sections = Array.from(document.querySelectorAll("[data-pattern-section]"));
   const filterChips = Array.from(document.querySelectorAll("[data-pattern-filter]"));
   const checks = Array.from(document.querySelectorAll("[data-sheet-check]"));
@@ -347,15 +340,46 @@
 
   checks.forEach((cb) => {
     const key = cb.dataset.sheetCheck;
-    try {
-      cb.checked = localStorage.getItem(storageKey(key)) === "1";
-    } catch (e) {}
+    const cloud = cloudProgress[key] || {};
+    if (window.AlgoProgress.isAuthenticated) {
+      cb.checked = Boolean(cloud.solved);
+    } else {
+      try { cb.checked = localStorage.getItem(storageKey(key)) === "1"; } catch (e) {}
+    }
+
+    if (cloud.confidence) {
+      const row = cb.closest(".sheet-row");
+      const activeBtn = row.querySelector(`[data-sheet-rate="${cloud.confidence}"]`);
+      if (activeBtn) activeBtn.classList.add("is-selected");
+    }
+
     cb.addEventListener("change", (e) => {
       e.stopPropagation();
-      try {
-        localStorage.setItem(storageKey(key), cb.checked ? "1" : "0");
-      } catch (err) {}
+      try { localStorage.setItem(storageKey(key), cb.checked ? "1" : "0"); } catch (err) {}
+      if (window.AlgoProgress.isAuthenticated) {
+        window.AlgoProgress.save({ key, solved: cb.checked });
+      }
       updateProgress();
+    });
+  });
+
+  document.querySelectorAll("[data-sheet-rate]").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!window.AlgoProgress.isAuthenticated) {
+        window.location.href = "{% url 'login' %}?next=" + encodeURIComponent(window.location.pathname);
+        return;
+      }
+      const key = btn.dataset.key;
+      const rate = btn.dataset.sheetRate;
+      const row = btn.closest(".sheet-row");
+      row.querySelectorAll("[data-sheet-rate]").forEach((b) => b.classList.toggle("is-selected", b === btn));
+      const cb = row.querySelector(`[data-sheet-check="${key}"]`);
+      if (cb && !cb.checked) {
+        cb.checked = true;
+        updateProgress();
+      }
+      await window.AlgoProgress.save({ key, confidence: rate, solved: true });
     });
   });
 

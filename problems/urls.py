@@ -5,6 +5,10 @@ urlpatterns = [
     path("", views.landing, name="landing"),
     path("problems/", views.home, name="home"),
     path("sheet/", views.sheet, name="sheet"),
+    path("dashboard/", views.dashboard, name="dashboard"),
     path("login/", views.login_view, name="login"),
+    path("signup/", views.signup_view, name="signup"),
+    path("logout/", views.logout_view, name="logout"),
+    path("api/progress/", views.update_progress, name="api_progress"),
     path("<slug:slug>/", views.detail, name="detail"),
 ]

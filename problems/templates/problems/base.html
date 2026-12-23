@@ -1,9 +1,10 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}AlgoSketch{% endblock %} | AlgoSketch</title>
+  <link rel="icon" type="image/png" href="{% static 'problems/img/algosketch-logo.png' %}" />
   <script>
     (function () {
       try {
@@ -104,7 +105,7 @@
     .nav-inner {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 12px 24px;
+      padding: 10px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -121,15 +122,25 @@
       flex-shrink: 0;
     }
 
-    .brand-mark {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      background: var(--accent);
+    .brand-logo-wrap {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: #FFFFFF;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .brand-logo-img {
+      width: 32px;
+      height: 32px;
+      object-fit: cover;
+      object-position: center 34%;
+      display: block;
     }
 
     .nav-center {
@@ -156,7 +167,7 @@
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -198,12 +209,53 @@
       color: #FFFFFF;
       font-size: 13px;
       font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
     .nav-login-btn:hover {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
+    }
+
+    .nav-logout-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .nav-logout-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .nav-user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .nav-user-pill:hover {
+      border-color: var(--accent);
     }
 
     .nav-menu-btn {
@@ -232,23 +284,30 @@
       gap: 8px;
     }
 
-    .nav-mobile-drawer a {
+    .nav-mobile-drawer a,
+    .nav-mobile-drawer button {
       padding: 8px 10px;
       border-radius: 7px;
       font-size: 14px;
       color: var(--muted);
+      text-align: left;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      cursor: pointer;
     }
 
     .nav-mobile-drawer a:hover,
-    .nav-mobile-drawer a.is-active {
+    .nav-mobile-drawer a.is-active,
+    .nav-mobile-drawer button:hover {
       color: var(--text);
       background: var(--surface-elevated);
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: 760px) {
       .nav-center { display: none; }
       .nav-menu-btn { display: inline-flex; }
-      .theme-label { display: none; }
+      .theme-label, .nav-logout-desktop, .nav-user-pill { display: none; }
       .theme-toggle { padding: 0 8px; }
     }
 
@@ -323,10 +382,7 @@
       transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
     }
 
-    .btn:hover:not(:disabled) {
-      border-color: var(--accent);
-    }
-
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-primary {
@@ -371,8 +427,6 @@
       border-color: rgba(248, 113, 113, 0.32);
     }
 
-    /* Catalog grid */
-    .cat-heading { margin-top: 28px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -390,12 +444,7 @@
     .tags { color: var(--muted); font-size: 12.5px; margin: 8px 0 0; }
 
     /* Existing problem viz box helper */
-    .viz-box {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0;
-    }
+    .viz-box { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
     .viz-item {
       min-width: 44px;
       padding: 10px 8px;
@@ -409,7 +458,7 @@
     .viz-item.active { border-color: var(--state-compare); color: var(--state-compare); }
     .viz-item.found { border-color: var(--state-done); color: var(--state-done); background: rgba(61, 214, 140, 0.12); }
 
-    /* ---- Problem Detail Mode Switcher (Learn / Practice) ---- */
+    /* ---- Problem Detail Mode & Spaced Revision Bar ---- */
     .study-mode-bar {
       display: flex;
       flex-wrap: wrap;
@@ -423,6 +472,13 @@
       border-radius: 12px;
     }
 
+    .study-mode-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
     .study-mode-back {
       font-size: 13px;
       font-weight: 500;
@@ -433,27 +489,33 @@
     }
     .study-mode-back:hover { color: var(--text); }
 
+    .study-mode-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
     .mode-radio-group {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px;
+      gap: 4px;
+      padding: 3px;
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 9px;
     }
 
     .mode-radio-label {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 14px;
-      border-radius: 7px;
-      font-size: 13px;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
       user-select: none;
     }
 
@@ -466,6 +528,46 @@
     .mode-radio-label:has(input:checked) {
       background: var(--surface-elevated);
       color: var(--text);
+    }
+
+    .revision-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rev-btn {
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .rev-btn--easy:hover,
+    .rev-btn--easy.is-selected {
+      color: var(--state-done);
+      border-color: rgba(61, 214, 140, 0.55);
+      background: rgba(61, 214, 140, 0.12);
+    }
+
+    .rev-btn--hard:hover,
+    .rev-btn--hard.is-selected {
+      color: var(--state-error);
+      border-color: rgba(248, 113, 113, 0.55);
+      background: rgba(248, 113, 113, 0.12);
+    }
+
+    .rev-status {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
     }
 
     .practice-gate {
@@ -506,16 +608,18 @@
 
     .footer-brand {
       display: flex;
-      flex-direction: column;
-      gap: 2px;
+      align-items: center;
+      gap: 10px;
     }
 
     .footer-brand strong {
+      display: block;
       color: var(--text);
       font-size: 14px;
+      line-height: 1.25;
     }
 
-    .footer-socials {
+    .footer-links {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -547,17 +651,14 @@
     }
   </style>
 </head>
-<body>
+<body data-authenticated="{% if user.is_authenticated %}1{% else %}0{% endif %}" data-progress-url="{% url 'api_progress' %}">
   {% block bg_canvas %}{% include "problems/partials/living_graph.html" %}{% endblock %}
 
   <header class="site-nav">
     <div class="nav-inner">
       <a class="brand" href="{% url 'landing' %}">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="4 17 10 11 4 5"></polyline>
-            <line x1="12" y1="19" x2="20" y2="19"></line>
-          </svg>
+        <span class="brand-logo-wrap">
+          <img class="brand-logo-img" src="{% static 'problems/img/algosketch-logo.png' %}" alt="AlgoSketch logo" />
         </span>
         <span>AlgoSketch</span>
       </a>
@@ -565,7 +666,9 @@
       <nav class="nav-center" aria-label="Primary">
         <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Problems</a>
         <a href="{% url 'sheet' %}" class="{% if request.resolver_match.url_name == 'sheet' %}is-active{% endif %}">Placement Sheet</a>
-        <a href="{% url 'sheet' %}#patterns">Patterns</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">Dashboard</a>
+        {% endif %}
       </nav>
 
       <div class="nav-actions">
@@ -587,7 +690,17 @@
           <span class="theme-label" id="theme-label">Dark</span>
         </button>
 
-        <a class="nav-login-btn" href="{% url 'login' %}">Login</a>
+        {% if user.is_authenticated %}
+          <a class="nav-user-pill" href="{% url 'dashboard' %}">
+            {{ user.first_name|default:user.username|truncatechars:14 }}
+          </a>
+          <form method="post" action="{% url 'logout' %}" class="nav-logout-desktop" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="nav-logout-btn">Logout</button>
+          </form>
+        {% else %}
+          <a class="nav-login-btn" href="{% url 'login' %}">Login</a>
+        {% endif %}
 
         <button type="button" id="nav-menu-btn" class="nav-menu-btn" aria-label="Toggle menu" aria-expanded="false">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -602,27 +715,50 @@
     <nav id="nav-mobile-drawer" class="nav-mobile-drawer" aria-label="Mobile">
       <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Problems</a>
       <a href="{% url 'sheet' %}" class="{% if request.resolver_match.url_name == 'sheet' %}is-active{% endif %}">Placement Sheet</a>
-      <a href="{% url 'sheet' %}#patterns">Patterns</a>
-      <a href="{% url 'login' %}">Login</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">Dashboard</a>
+        <form method="post" action="{% url 'logout' %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" style="width:100%;">Logout ({{ user.first_name|default:user.username }})</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Login / Sign Up</a>
+      {% endif %}
     </nav>
   </header>
 
   <div class="app-layer">
     <main class="{% block shell_class %}page-shell{% endblock %}">
       {% if slug %}
-        <div class="study-mode-bar" role="region" aria-label="Study mode selector">
-          <a class="study-mode-back" href="{% url 'home' %}">
-            <span aria-hidden="true">&larr;</span> All Problems
-          </a>
-          <div class="mode-radio-group" role="radiogroup" aria-label="Visualization mode">
-            <label class="mode-radio-label">
-              <input type="radio" name="study-mode" value="learn" checked />
-              Learn
-            </label>
-            <label class="mode-radio-label">
-              <input type="radio" name="study-mode" value="practice" />
-              Practice
-            </label>
+        <div class="study-mode-bar" role="region" aria-label="Study mode and revision controls">
+          <div class="study-mode-left">
+            <a class="study-mode-back" href="{% url 'home' %}">
+              <span aria-hidden="true">&larr;</span> All Problems
+            </a>
+            <div class="mode-radio-group" role="radiogroup" aria-label="Visualization mode">
+              <label class="mode-radio-label">
+                <input type="radio" name="study-mode" value="learn" checked />
+                Learn
+              </label>
+              <label class="mode-radio-label">
+                <input type="radio" name="study-mode" value="practice" />
+                Practice
+              </label>
+            </div>
+          </div>
+
+          <div class="study-mode-right">
+            <div class="revision-controls" data-detail-slug="{{ slug }}">
+              <button type="button" class="rev-btn rev-btn--hard {% if detail_progress and detail_progress.confidence == 'hard' %}is-selected{% endif %}" data-rev-rate="hard">Hard (1d)</button>
+              <button type="button" class="rev-btn rev-btn--easy {% if detail_progress and detail_progress.confidence == 'easy' %}is-selected{% endif %}" data-rev-rate="easy">Easy</button>
+              <span id="detail-rev-status" class="rev-status">
+                {% if detail_progress and detail_progress.next_interval_label %}
+                  {{ detail_progress.next_interval_label }}
+                {% elif not user.is_authenticated %}
+                  <a href="{% url 'login' %}" style="color:var(--state-compare);text-decoration:underline;">Sign in to save</a>
+                {% endif %}
+              </span>
+            </div>
           </div>
         </div>
         <div id="practice-gate" class="practice-gate">
@@ -637,30 +773,22 @@
     <footer class="site-footer">
       <div class="footer-inner">
         <div class="footer-brand">
-          <strong>AlgoSketch</strong>
-          <span>Interactive DSA visualizer &amp; placement sheet</span>
+          <span class="brand-logo-wrap" style="width:28px;height:28px;">
+            <img class="brand-logo-img" style="width:26px;height:26px;" src="{% static 'problems/img/algosketch-logo.png' %}" alt="" />
+          </span>
+          <div>
+            <strong>AlgoSketch</strong>
+            <span>Interactive DSA visualizer &amp; placement prep</span>
+          </div>
         </div>
 
-        <div class="footer-socials" aria-label="Social links">
-          <a class="social-link" href="mailto:youremail@example.com" aria-label="Email">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><polyline points="22,6 12,13 2,6"></polyline></svg>
-            Email
-          </a>
-          <a class="social-link" href="#" aria-label="GitHub">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+        <div class="footer-links" aria-label="Footer links">
+          <a class="social-link" href="{% url 'home' %}">Problems</a>
+          <a class="social-link" href="{% url 'sheet' %}">Placement Sheet</a>
+          <a class="social-link" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}">Dashboard</a>
+          <a class="social-link" href="https://github.com/TheSarthakShinde" target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
             GitHub
-          </a>
-          <a class="social-link" href="#" aria-label="LinkedIn">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
-            LinkedIn
-          </a>
-          <a class="social-link" href="#" aria-label="Instagram">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
-            Instagram
-          </a>
-          <a class="social-link" href="#" aria-label="YouTube">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
-            YouTube
           </a>
         </div>
       </div>
@@ -669,6 +797,35 @@
 
   <script>
   (function () {
+    function getCookie(name) {
+      const m = document.cookie.match(new RegExp("(^|; )" + name + "=([^;]*)"));
+      return m ? decodeURIComponent(m[2]) : "";
+    }
+
+    const isAuth = document.body.dataset.authenticated === "1";
+    const progressUrl = document.body.dataset.progressUrl || "/api/progress/";
+
+    window.AlgoProgress = {
+      isAuthenticated: isAuth,
+      async save(payload) {
+        if (!isAuth) return null;
+        try {
+          const res = await fetch(progressUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) return null;
+          return await res.json();
+        } catch (err) {
+          return null;
+        }
+      }
+    };
+
     /* ---- Theme Toggle ---- */
     const root = document.documentElement;
     const toggleBtn = document.getElementById("theme-toggle");
@@ -676,11 +833,10 @@
 
     function syncThemeLabel() {
       if (!themeLabel) return;
-      const isLight = root.getAttribute("data-theme") === "light";
-      themeLabel.textContent = isLight ? "Light" : "Dark";
+      themeLabel.textContent = root.getAttribute("data-theme") === "light" ? "Light" : "Dark";
     }
-
     syncThemeLabel();
+
     if (toggleBtn) {
       toggleBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -702,28 +858,30 @@
       });
     }
 
-    /* ---- Problem Detail: Learn / Practice Mode Switcher ---- */
+    /* ---- Problem Detail: Learn / Practice + Spaced Revision ---- */
     const modeRadios = Array.from(document.querySelectorAll('input[name="study-mode"]'));
+    const revWrap = document.querySelector("[data-detail-slug]");
+    const detailSlug = revWrap ? revWrap.dataset.detailSlug : "";
+
     if (modeRadios.length) {
       const slugKey = window.location.pathname;
       const gate = document.getElementById("practice-gate");
       const revealBtn = document.getElementById("reveal-solution-btn");
 
-      // Capture solution tabs & code panels across existing problem templates
       const solutionTargets = [];
-      document.querySelectorAll("main .tabs, main .tab-panel").forEach((el) => {
-        solutionTargets.push(el);
-      });
-      // Also hide bare <pre> blocks if a template doesn't wrap them in .tab-panel
+      document.querySelectorAll("main .tabs, main .tab-panel").forEach((el) => solutionTargets.push(el));
       document.querySelectorAll("main pre").forEach((el) => {
         if (!el.closest(".tab-panel")) solutionTargets.push(el);
       });
 
-      function applyMode(mode) {
+      function applyMode(mode, persist) {
         const isPractice = mode === "practice";
         solutionTargets.forEach((el) => el.classList.toggle("is-practice-hidden", isPractice));
         if (gate) gate.classList.toggle("is-visible", isPractice && solutionTargets.length > 0);
         try { localStorage.setItem(`algosketch-mode:${slugKey}`, mode); } catch (err) {}
+        if (persist && detailSlug && isAuth) {
+          window.AlgoProgress.save({ key: detailSlug, mode });
+        }
       }
 
       const params = new URLSearchParams(window.location.search);
@@ -736,7 +894,7 @@
       modeRadios.forEach((r) => {
         r.checked = r.value === initialMode;
         r.addEventListener("change", () => {
-          if (r.checked) applyMode(r.value);
+          if (r.checked) applyMode(r.value, true);
         });
       });
 
@@ -745,11 +903,32 @@
           e.stopPropagation();
           const learnRadio = modeRadios.find((r) => r.value === "learn");
           if (learnRadio) learnRadio.checked = true;
-          applyMode("learn");
+          applyMode("learn", true);
         });
       }
 
-      applyMode(initialMode);
+      applyMode(initialMode, false);
+    }
+
+    if (revWrap) {
+      const statusEl = document.getElementById("detail-rev-status");
+      const revBtns = Array.from(revWrap.querySelectorAll("[data-rev-rate]"));
+      revBtns.forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (!isAuth) {
+            window.location.href = "{% url 'login' %}?next=" + encodeURIComponent(window.location.pathname);
+            return;
+          }
+          const rate = btn.dataset.revRate;
+          revBtns.forEach((b) => b.classList.toggle("is-selected", b === btn));
+          if (statusEl) statusEl.textContent = "Saving…";
+          const data = await window.AlgoProgress.save({ key: detailSlug, confidence: rate, solved: true });
+          if (data && data.ok && statusEl) {
+            statusEl.textContent = data.next_review || "Scheduled";
+          }
+        });
+      });
     }
   })();
   </script>

@@ -1,0 +1,428 @@
+{% extends "problems/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<style>
+  .dash-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 820px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .kpi-card {
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .kpi-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dash-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 880px) {
+    .dash-grid { grid-template-columns: 1fr; }
+  }
+
+  .dash-panel {
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .dash-panel h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .daily-card {
+    border-color: var(--accent);
+  }
+
+  .daily-title {
+    margin: 6px 0 8px;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .daily-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .daily-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Activity Heatmap */
+  .heatmap-wrap {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .heatmap-grid {
+    display: grid;
+    grid-template-rows: repeat(7, 13px);
+    grid-auto-flow: column;
+    grid-auto-columns: 13px;
+    gap: 4px;
+    width: max-content;
+  }
+
+  .heat-cell {
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+
+  .heat-cell.lvl-1 { background: rgba(61, 214, 140, 0.28); border-color: rgba(61, 214, 140, 0.35); }
+  .heat-cell.lvl-2 { background: rgba(61, 214, 140, 0.5); border-color: rgba(61, 214, 140, 0.55); }
+  .heat-cell.lvl-3 { background: rgba(61, 214, 140, 0.74); border-color: rgba(61, 214, 140, 0.8); }
+  .heat-cell.lvl-4 { background: #3DD68C; border-color: #3DD68C; }
+
+  .heatmap-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* Lists */
+  .item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .item-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 13px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+
+  .item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .item-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .item-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .item-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* Topic progress bars */
+  .topic-row {
+    margin-bottom: 12px;
+  }
+  .topic-row:last-child { margin-bottom: 0; }
+
+  .topic-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+
+  .topic-top span:last-child {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+
+  .bar-fill--done { background: var(--state-done); }
+  .bar-fill--weak { background: var(--state-pointer); }
+
+  .empty-note {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 4px 0 0;
+  }
+</style>
+
+<div class="dash-head">
+  <div>
+    <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    <p class="sub" style="margin: 0;">Your daily challenge, spaced revision queue, and pattern progress.</p>
+  </div>
+  <div class="daily-actions">
+    <a class="btn btn-outline" href="{% url 'sheet' %}">Placement Sheet</a>
+    <a class="btn btn-primary" href="{% url 'home' %}">Browse Problems</a>
+  </div>
+</div>
+
+<!-- KPI Summary -->
+<section class="kpi-grid" aria-label="Progress summary">
+  <div class="kpi-card">
+    <div class="kpi-label">Sheet Progress</div>
+    <div class="kpi-val">{{ total_solved }}/{{ total_sheet }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Current Streak</div>
+    <div class="kpi-val" style="color: var(--state-done);">{{ current_streak }}d</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Longest Streak</div>
+    <div class="kpi-val">{{ longest_streak }}d</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Revise Today</div>
+    <div class="kpi-val" style="color: {% if revise_today %}var(--state-pointer){% else %}var(--text){% endif %};">{{ revise_today|length }}</div>
+  </div>
+</section>
+
+<div class="dash-grid">
+  <!-- Daily Challenge -->
+  <section class="dash-panel daily-card">
+    <h2>
+      <span>Daily Challenge</span>
+      {% if daily.solved %}
+        <span class="badge easy">Solved today</span>
+      {% else %}
+        <span class="badge medium">Today's pick</span>
+      {% endif %}
+    </h2>
+    {% if daily %}
+      <div class="daily-title">{{ daily.title }}</div>
+      <div class="daily-meta">
+        <span class="badge {{ daily.difficulty|lower }}">{{ daily.difficulty }}</span>
+        <span>{{ daily.pattern }}</span>
+      </div>
+      <div class="daily-actions">
+        {% if daily.slug %}
+          <a class="btn btn-primary" href="{% url 'detail' slug=daily.slug %}">Open Visualizer &rarr;</a>
+        {% endif %}
+        <a class="btn btn-outline" href="{{ daily.url }}" target="_blank" rel="noopener noreferrer">Solve on LeetCode &#8599;</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Revise Today (Spaced Repetition) -->
+  <section class="dash-panel">
+    <h2>
+      <span>Revise Today</span>
+      <span style="font-size:12px;color:var(--muted);font-weight:500;">1 &middot; 3 &middot; 7 &middot; 21 day cycle</span>
+    </h2>
+    {% if revise_today %}
+      <div class="item-list" id="revise-list">
+        {% for item in revise_today %}
+          <div class="item-row" data-rev-row="{{ item.key }}">
+            <div class="item-info">
+              <span class="item-title">{{ item.title }}</span>
+              <span class="item-sub">
+                {{ item.pattern }}
+                {% if item.overdue_days > 0 %}&middot; {{ item.overdue_days }}d overdue{% else %}&middot; Due today{% endif %}
+              </span>
+            </div>
+            <div class="item-actions">
+              {% if item.slug %}
+                <a class="rev-btn" href="{% url 'detail' slug=item.slug %}?mode=practice">Practice</a>
+              {% endif %}
+              <button type="button" class="rev-btn rev-btn--hard" data-dash-rate="hard" data-key="{{ item.key }}">Hard</button>
+              <button type="button" class="rev-btn rev-btn--easy" data-dash-rate="easy" data-key="{{ item.key }}">Easy</button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-note">All caught up! Rate any problem <strong>Hard</strong> or <strong>Easy</strong> to add it to your spaced revision schedule.</p>
+    {% endif %}
+  </section>
+</div>
+
+<!-- 12-Week Activity Heatmap -->
+<section class="dash-panel">
+  <h2>
+    <span>Activity Heatmap</span>
+    <span style="font-size:12px;color:var(--muted);font-weight:500;">Last 12 weeks</span>
+  </h2>
+  <div class="heatmap-wrap">
+    <div class="heatmap-grid" aria-label="Daily coding activity heatmap">
+      {% for cell in heatmap %}
+        <div class="heat-cell lvl-{{ cell.level }}" title="{{ cell.date }}: {{ cell.count }} action{{ cell.count|pluralize }}"></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="heatmap-legend">
+    <span>Less</span>
+    <span class="heat-cell"></span>
+    <span class="heat-cell lvl-1"></span>
+    <span class="heat-cell lvl-2"></span>
+    <span class="heat-cell lvl-3"></span>
+    <span class="heat-cell lvl-4"></span>
+    <span>More</span>
+  </div>
+</section>
+
+<div class="dash-grid">
+  <!-- Progress per Topic -->
+  <section class="dash-panel">
+    <h2>
+      <span>Progress per Topic</span>
+      <span style="font-size:12px;color:var(--muted);font-weight:500;">{{ overall_pct }}% overall</span>
+    </h2>
+    {% for t in topic_progress %}
+      <div class="topic-row">
+        <div class="topic-top">
+          <a href="{% url 'sheet' %}#{{ t.id }}" style="font-weight:500;">{{ t.pattern }}</a>
+          <span>{{ t.done }} / {{ t.total }} ({{ t.pct }}%)</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill {% if t.pct == 100 %}bar-fill--done{% elif t.hard_count > 0 %}bar-fill--weak{% endif %}" style="width: {{ t.pct }}%;"></div>
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+
+  <div>
+    <!-- Weak Patterns -->
+    <section class="dash-panel">
+      <h2>Weak Patterns</h2>
+      {% if weak_patterns %}
+        <div class="item-list">
+          {% for wp in weak_patterns %}
+            <a class="item-row" href="{% url 'sheet' %}#{{ wp.id }}">
+              <div class="item-info">
+                <span class="item-title">{{ wp.pattern }}</span>
+                <span class="item-sub">{{ wp.done }} / {{ wp.total }} solved{% if wp.hard_count %} &middot; {{ wp.hard_count }} marked Hard{% endif %}</span>
+              </div>
+              <span class="badge {% if wp.hard_count %}hard{% else %}medium{% endif %}">Focus</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-note">Every pattern is mastered — nice work!</p>
+      {% endif %}
+    </section>
+
+    <!-- Continue Where You Left Off -->
+    <section class="dash-panel">
+      <h2>Continue Where You Left Off</h2>
+      {% if recent_items %}
+        <div class="item-list">
+          {% for item in recent_items %}
+            <div class="item-row">
+              <div class="item-info">
+                <span class="item-title">{{ item.title }}</span>
+                <span class="item-sub">{{ item.pattern }}{% if item.next_review %} &middot; Next review: {{ item.next_review }}{% endif %}</span>
+              </div>
+              {% if item.slug %}
+                <a class="rev-btn" href="{% url 'detail' slug=item.slug %}?mode={{ item.mode }}">Resume &rarr;</a>
+              {% elif item.url %}
+                <a class="rev-btn" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">Open &#8599;</a>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-note">Start solving from the <a href="{% url 'home' %}" style="color:var(--state-compare);text-decoration:underline;">catalog</a> or <a href="{% url 'sheet' %}" style="color:var(--state-compare);text-decoration:underline;">placement sheet</a> to build your history.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll("[data-dash-rate]").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const key = btn.dataset.key;
+      const rate = btn.dataset.dashRate;
+      const row = btn.closest("[data-rev-row]");
+      btn.disabled = true;
+      const data = await window.AlgoProgress.save({ key, confidence: rate, solved: true });
+      if (data && data.ok && row) {
+        const sub = row.querySelector(".item-sub");
+        if (sub) sub.textContent = `Scheduled · ${data.next_review || "Updated"}`;
+        row.style.opacity = "0.55";
+      }
+      btn.disabled = false;
+    });
+  });
+})();
+</script>
+{% endblock %}
