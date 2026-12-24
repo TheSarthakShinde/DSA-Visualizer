@@ -1,355 +1,194 @@
-<!-- difficulty: Easy | tags: linked-list,recursion | category: Linked List -->
+<!-- difficulty: Easy | tags: linked-list | category: Linked List -->
 {% extends "problems/base.html" %}
 {% block title %}Reverse Linked List{% endblock %}
 {% block content %}
+{% include "problems/partials/study_lab_css.html" %}
 
 <style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
+  .rl-track {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 16px;
   }
-  .status-panel.info { background: #fef9c3; border-left-color: #eab308; color: #713f12; }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 30px 20px 50px 20px;
-    margin-bottom: 20px;
-    overflow-x: auto;
+  .rl-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
-  
-  .list-track {
+  .rl-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    min-height: 14px;
+    color: var(--state-pointer);
+  }
+  .rl-tag.is-curr { color: var(--state-compare); }
+  .rl-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 2px solid var(--border-strong);
+    background: var(--surface);
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 600px;
-    position: relative;
-    padding-top: 30px;
-    padding-bottom: 30px;
+    font-weight: 700;
   }
-
-  .node-wrapper {
-    display: flex;
-    align-items: center;
-    position: relative;
-  }
-
-  .list-node {
-    display: flex;
-    width: 60px;
-    height: 40px;
-    border: 2px solid #64748b;
-    border-radius: 6px;
-    background: white;
-    font-family: monospace;
-    font-size: 16px;
-    font-weight: bold;
-    color: #334155;
-    overflow: hidden;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-    transition: all 0.3s ease;
-  }
-  
-  .node-val {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #fff;
-  }
-  
-  .node-next {
-    width: 20px;
-    background: #e2e8f0;
-    border-left: 2px solid #64748b;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .list-node.active { border-color: #3b82f6; transform: translateY(-4px); box-shadow: 0 8px 15px rgba(59, 130, 246, 0.2); }
-  .list-node.active .node-next { border-left-color: #3b82f6; background: #eff6ff; }
-  
-  .list-node.reversed { border-color: #10b981; }
-  .list-node.reversed .node-next { border-left-color: #10b981; background: #ecfdf5; }
-
-  .arrow-box {
-    width: 40px;
-    height: 40px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    color: #94a3b8;
-    font-size: 24px;
-    font-weight: bold;
-    transition: transform 0.4s ease;
-  }
-  .arrow-box.reversed { color: #10b981; transform: rotate(180deg); }
-  
-  .null-node {
-    font-family: monospace;
-    font-weight: bold;
-    color: #94a3b8;
-    padding: 0 10px;
-  }
-
-  /* Pointers */
-  .ptr {
-    position: absolute;
-    font-family: monospace;
-    font-weight: bold;
-    font-size: 14px;
-    padding: 4px 8px;
-    border-radius: 4px;
-    transition: all 0.4s ease;
-    opacity: 0;
-  }
-  .ptr.visible { opacity: 1; }
-  .ptr-prev { bottom: -30px; background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; }
-  .ptr-curr { top: -30px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
-  .ptr-nxt { bottom: -30px; background: #f3e8ff; color: #9333ea; border: 1px solid #e9d5ff; }
-
+  .rl-circle.is-prev { border-color: var(--state-pointer); }
+  .rl-circle.is-curr { border-color: var(--state-compare); background: rgba(76, 201, 240, 0.12); }
+  .rl-circle.is-rev { border-color: var(--state-done); }
 </style>
 
 <h1>Reverse Linked List</h1>
-<p>Given the <code>head</code> of a singly linked list, reverse the list, and return the reversed list.</p>
+<p class="sub">Reverse a singly linked list in place using <code>prev</code>, <code>curr</code>, and <code>nxt</code> pointers in O(1) extra space.</p>
 
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def reverseList(head: Optional[ListNode]) -> Optional[ListNode]:
-    prev = None
-    curr = head
-    
-    while curr:
-        nxt = curr.next
-        curr.next = prev
-        prev = curr
-        curr = nxt
-        
-    return prev
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>ListNode* reverseList(ListNode* head) {
-    ListNode* prev = nullptr;
-    ListNode* curr = head;
-    
-    while (curr != nullptr) {
-        ListNode* nxt = curr->next;
-        curr->next = prev;
-        prev = curr;
-        curr = nxt;
-    }
-    
-    return prev;
-}
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public ListNode reverseList(ListNode head) {
-    ListNode prev = null;
-    ListNode curr = head;
-    
-    while (curr != null) {
-        ListNode nxt = curr.next;
-        curr.next = prev;
-        prev = curr;
-        curr = nxt;
-    }
-    
-    return prev;
-}
-</code></pre>
-</div>
-
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>head = [1, 2, 3, 4, 5]</code></p>
-<div id="status" class="status-panel">Click Play to start the pointer manipulation.</div>
-
-<div id="viz" class="viz-container">
-  <div id="list-track" class="list-track">
-    <div class="null-node" id="node-null-left">null</div>
-    <div class="arrow-box" style="opacity:0;">&rarr;</div>
-    
-    <!-- Nodes generated by JS -->
-    
-    <div class="arrow-box" id="arrow-last">&rarr;</div>
-    <div class="null-node" id="node-null-right">null</div>
-    
-    <!-- Pointers -->
-    <div id="ptr-prev" class="ptr ptr-prev">prev</div>
-    <div id="ptr-curr" class="ptr ptr-curr">curr</div>
-    <div id="ptr-nxt" class="ptr ptr-nxt">nxt</div>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="rl-input">List Values (comma-separated)</label>
+      <input id="rl-input" class="lab-input" type="text" value="1, 2, 3, 4, 5" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
   </div>
-</div>
 
-<button id="play" class="btn">▶ Play Animation</button>
+  <div id="rl-track" class="rl-track"></div>
+  <p id="status" class="lab-status"></p>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option><option value="750" selected>1×</option><option value="380">2×</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">prev, curr = None, head</div>
+      <div class="code-line" data-line="1">while curr:</div>
+      <div class="code-line" data-line="2">    nxt = curr.next</div>
+      <div class="code-line" data-line="3">    curr.next = prev</div>
+      <div class="code-line" data-line="4">    prev = curr</div>
+      <div class="code-line" data-line="5">    curr = nxt</div>
+      <div class="code-line" data-line="6">return prev</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">prev</span><span class="var-val" id="v-prev">NULL</span></div>
+      <div class="var-row"><span class="var-name">curr</span><span class="var-val" id="v-curr">-</span></div>
+      <div class="var-row"><span class="var-name">reversed links</span><span class="var-val" id="v-rev">0</span></div>
+    </div>
+  </div>
+</section>
 
 <script>
 (function () {
-  const vals = [1, 2, 3, 4, 5];
-  const track = document.getElementById("list-track");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
-  
-  const ptrPrev = document.getElementById("ptr-prev");
-  const ptrCurr = document.getElementById("ptr-curr");
-  const ptrNxt = document.getElementById("ptr-nxt");
+  const input = document.getElementById("rl-input");
+  const track = document.getElementById("rl-track");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  let nodeEls = [];
-  let arrowEls = [];
+  let vals = ["1", "2", "3", "4", "5"], steps = [], idx = 0, timer = 0;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("vals")) input.value = params.get("vals");
 
-  function buildList() {
-    // Clean up dynamic elements
-    track.querySelectorAll('.dynamic-node').forEach(el => el.remove());
-    nodeEls = [];
-    arrowEls = [];
-    
-    const lastArrow = document.getElementById("arrow-last");
-    
+  function parse() {
+    const a = input.value.split(",").map(s => s.trim()).filter(Boolean);
+    vals = a.length >= 2 ? a.slice(0, 10) : ["1", "2", "3", "4", "5"];
+    input.value = vals.join(", ");
+  }
+
+  function build() {
+    steps = [];
+    steps.push({ prev: -1, curr: 0, revCount: 0, line: 0, done: false, msg: "Start: prev = NULL, curr = head" });
+    for (let i = 0; i < vals.length; i++) {
+      steps.push({ prev: i - 1, curr: i, revCount: i + 1, line: 3, done: false, msg: `Rewire node ${vals[i]}.next → ${i === 0 ? "NULL" : vals[i - 1]}` });
+      steps.push({ prev: i, curr: i + 1 < vals.length ? i + 1 : -1, revCount: i + 1, line: 5, done: false, msg: `Advance prev = ${vals[i]}, curr = ${i + 1 < vals.length ? vals[i + 1] : "NULL"}` });
+    }
+    steps.push({ prev: vals.length - 1, curr: -1, revCount: vals.length, line: 6, done: true, msg: `Done! Reversed head is ${vals[vals.length - 1]}` });
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
+
+  function render() {
+    const s = steps[idx];
+    track.innerHTML = "";
     vals.forEach((v, i) => {
-      const wrapper = document.createElement("div");
-      wrapper.className = "node-wrapper dynamic-node";
-      
       const node = document.createElement("div");
-      node.className = "list-node";
-      node.id = `node-${i}`;
-      node.innerHTML = `<div class="node-val">${v}</div><div class="node-next">•</div>`;
-      
-      wrapper.appendChild(node);
-      track.insertBefore(wrapper, lastArrow);
-      nodeEls.push(node);
-      
+      node.className = "rl-node";
+      const tag = i === s.curr ? "curr" : i === s.prev ? "prev" : "";
+      const cls = i === s.curr ? "is-curr" : i === s.prev ? "is-prev" : i < s.revCount ? "is-rev" : "";
+      node.innerHTML = `<span class="rl-tag ${i === s.curr ? "is-curr" : ""}">${tag}</span><div class="rl-circle ${cls}">${v}</div>`;
+      track.appendChild(node);
+
       if (i < vals.length - 1) {
-        const arr = document.createElement("div");
-        arr.className = "arrow-box dynamic-node";
-        arr.id = `arrow-${i}`;
-        arr.innerHTML = "&rarr;";
-        track.insertBefore(arr, lastArrow);
-        arrowEls.push(arr);
+        const arr = document.createElement("span");
+        arr.style.fontWeight = "700";
+        arr.style.fontSize = "18px";
+        arr.style.color = i < s.revCount - 1 || (s.done) ? "var(--state-done)" : "var(--muted)";
+        arr.innerHTML = (i < s.revCount - 1 || s.done) ? "&larr;" : "&rarr;";
+        track.appendChild(arr);
       }
     });
-    
-    // Initial pointer states (hidden)
-    ptrPrev.classList.remove("visible");
-    ptrCurr.classList.remove("visible");
-    ptrNxt.classList.remove("visible");
-    
-    // Reset final arrow
-    lastArrow.style.opacity = "1";
-    lastArrow.classList.remove("reversed");
-  }
-  
-  buildList();
-
-  function movePointer(ptrEl, targetNode, offset = 0) {
-    if (!targetNode) {
-      ptrEl.classList.remove("visible");
-      return;
-    }
-    ptrEl.classList.add("visible");
-    const trackRect = track.getBoundingClientRect();
-    const nodeRect = targetNode.getBoundingClientRect();
-    // Calculate center relative to track
-    const left = nodeRect.left - trackRect.left + (nodeRect.width / 2) - (ptrEl.offsetWidth / 2) + offset;
-    ptrEl.style.left = `${left}px`;
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.done ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-prev").textContent = s.prev >= 0 ? vals[s.prev] : "NULL";
+    document.getElementById("v-curr").textContent = s.curr >= 0 ? vals[s.curr] : "NULL";
+    document.getElementById("v-rev").textContent = String(s.revCount);
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
   }
 
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    buildList();
-    
-    let prev = -1; // -1 represents null (left)
-    let curr = 0;
-    
-    const nullLeft = document.getElementById("node-null-left");
-    const nullRight = document.getElementById("node-null-right");
-    const lastArrow = document.getElementById("arrow-last");
-    
-    // Initial position
-    movePointer(ptrPrev, nullLeft);
-    movePointer(ptrCurr, nodeEls[curr]);
-    
-    status.innerHTML = `Initialize <code>prev = null</code>, <code>curr = head</code>.`;
-    await delay(1500);
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() { if (timer) return; if (idx >= steps.length - 1) idx = 0; playBtn.textContent = "Pause"; timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value)); }
 
-    while (curr < vals.length) {
-      let nxt = curr + 1;
-      
-      // Step 1: Save next
-      status.innerHTML = `<strong>Step 1:</strong> Save next node. <code>nxt = curr.next</code>`;
-      nodeEls[curr].classList.add("active");
-      movePointer(ptrNxt, nxt < vals.length ? nodeEls[nxt] : nullRight, 30);
-      await delay(1500);
-      
-      // Step 2: Reverse link
-      status.className = "status-panel info";
-      status.innerHTML = `<strong>Step 2:</strong> Reverse the pointer. <code>curr.next = prev</code>`;
-      
-      // Visual reversal
-      if (curr === 0) {
-        // Point to null
-        nodeEls[curr].classList.add("reversed");
-      } else {
-        arrowEls[curr - 1].classList.add("reversed");
-        nodeEls[curr].classList.add("reversed");
-      }
-      await delay(1500);
-      
-      // Step 3: Move Prev
-      status.className = "status-panel";
-      status.innerHTML = `<strong>Step 3:</strong> Advance prev. <code>prev = curr</code>`;
-      prev = curr;
-      movePointer(ptrPrev, nodeEls[prev], -30);
-      nodeEls[curr].classList.remove("active");
-      await delay(1200);
-      
-      // Step 4: Move Curr
-      status.innerHTML = `<strong>Step 4:</strong> Advance curr. <code>curr = nxt</code>`;
-      curr = nxt;
-      movePointer(ptrCurr, curr < vals.length ? nodeEls[curr] : nullRight);
-      await delay(1200);
-    }
-    
-    lastArrow.style.opacity = "0"; // hide the trailing arrow for reversed list
-    ptrNxt.classList.remove("visible");
-    
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Finished!</strong> <code>curr</code> has reached null. Return <code>prev</code> as the new head.`;
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
+  document.getElementById("run-btn").addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  document.getElementById("share-btn").addEventListener("click", async e => {
+    e.stopPropagation(); parse(); const url = new URL(window.location.href); url.searchParams.set("vals", vals.join(",")); window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); e.target.textContent = "Link Copied!"; setTimeout(() => { e.target.textContent = "Copy Share Link"; }, 1400); } catch (err) {}
   });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+  parse(); build(); render();
 })();
 </script>
 {% endblock %}

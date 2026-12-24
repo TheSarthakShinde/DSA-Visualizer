@@ -2,291 +2,440 @@
 {% extends "problems/base.html" %}
 {% block title %}Linked List Cycle{% endblock %}
 {% block content %}
+{% include "problems/partials/study_lab_css.html" %}
 
 <style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-  }
-  .status-panel.error { background: #fef2f2; border-left-color: #ef4444; color: #991b1b; }
-  .status-panel.success { background: #fce7f3; border-left-color: #db2777; color: #831843; } /* Pink/Red for cycle found */
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 60px 20px 40px 20px;
-    margin-bottom: 20px;
-    display: flex;
-    justify-content: center;
+  .ll-stage {
     position: relative;
-    min-height: 180px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 50px 20px 78px;
+    margin-top: 16px;
+    overflow-x: auto;
   }
-  
-  .list-track {
-    display: flex;
-    align-items: center;
+
+  .ll-track {
     position: relative;
     z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    min-width: 100%;
+    gap: 0;
   }
 
-  .list-node {
+  .ll-slot {
+    position: relative;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
-    width: 45px;
-    height: 45px;
-    border: 2px solid #64748b;
-    border-radius: 50%;
-    background: white;
-    font-family: monospace;
+    width: 54px;
+    flex-shrink: 0;
+  }
+
+  .ll-ptr-top,
+  .ll-ptr-bot {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    white-space: nowrap;
+  }
+
+  .ll-ptr-top { color: var(--state-done); margin-bottom: 6px; }
+  .ll-ptr-bot { color: var(--state-pointer); margin-top: 6px; }
+
+  .ll-node {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 2px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.05;
+    transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .ll-node .ll-idx {
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .ll-node.is-slow { border-color: var(--state-done); }
+  .ll-node.is-fast { border-color: var(--state-pointer); }
+  .ll-node.is-both {
+    border-color: var(--state-error);
+    background: rgba(248, 113, 113, 0.14);
+    transform: scale(1.06);
+  }
+
+  .ll-arrow {
+    width: 28px;
+    text-align: center;
+    color: var(--muted);
     font-size: 18px;
-    font-weight: bold;
-    color: #334155;
-    margin-right: 25px;
-    position: relative;
-    z-index: 2;
-    transition: all 0.3s ease;
-  }
-  
-  .list-node.collision {
-    border-color: #ef4444;
-    background: #fef2f2;
-    color: #b91c1c;
-    box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
-    transform: scale(1.1);
+    font-weight: 700;
+    flex-shrink: 0;
   }
 
-  .arrow { 
+  .ll-null {
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px dashed var(--border-strong);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .ll-cycle-svg {
     position: absolute;
-    color: #94a3b8; 
-    font-weight: bold;
-    font-size: 20px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
     z-index: 1;
   }
-
-  /* Tortoise & Hare */
-  .ptr {
-    position: absolute;
-    font-size: 24px;
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 10;
-  }
-  .ptr-slow { top: -35px; } /* Tortoise */
-  .ptr-fast { bottom: -35px; } /* Hare */
-
-  /* The Cycle SVG line */
-  .cycle-svg {
-    position: absolute;
-    top: -30px;
-    left: 0;
-    width: 100%;
-    height: 200px;
-    pointer-events: none;
-    z-index: 0;
-  }
-  .cycle-path {
-    fill: none;
-    stroke: #94a3b8;
-    stroke-width: 2;
-    stroke-dasharray: 6;
-    marker-end: url(#arrowhead);
-  }
-
 </style>
 
 <h1>Linked List Cycle</h1>
-<p>Given <code>head</code>, the head of a linked list, determine if the linked list has a cycle in it using Floyd's Cycle-Finding Algorithm (Tortoise and Hare).</p>
+<p class="sub">Detect whether a linked list has a cycle using Floyd's Tortoise (<code>slow</code>) &amp; Hare (<code>fast</code>) pointers in O(1) space.</p>
 
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def hasCycle(head: Optional[ListNode]) -> bool:
-    slow, fast = head, head
-    
-    while fast and fast.next:
-        slow = slow.next
-        fast = fast.next.next
-        
-        if slow == fast:
-            return True
-            
-    return False
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>bool hasCycle(ListNode *head) {
-    ListNode *slow = head, *fast = head;
-    
-    while (fast && fast->next) {
-        slow = slow->next;
-        fast = fast->next->next;
-        if (slow == fast) {
-            return true;
-        }
-    }
-    return false;
-}
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public boolean hasCycle(ListNode head) {
-    ListNode slow = head, fast = head;
-    
-    while (fast != null && fast.next != null) {
-        slow = slow.next;
-        fast = fast.next.next;
-        if (slow == fast) {
-            return true;
-        }
-    }
-    return false;
-}
-</code></pre>
-</div>
-
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>head = [3, 2, 0, -4]</code>, pos = 1 (tail connects to node index 1)</p>
-<div id="status" class="status-panel">Click Play to start the Tortoise & Hare algorithm.</div>
-
-<div id="viz" class="viz-container">
-  
-  <svg class="cycle-svg">
-    <defs>
-      <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-        <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8" />
-      </marker>
-    </defs>
-    <!-- Hardcoded path for visual loop from -4 back to 2 -->
-    <path class="cycle-path" d="M 280, 120 Q 180, 180 100, 120" />
-  </svg>
-
-  <div id="list-track" class="list-track">
-    <!-- Built by JS to allow proper positioning -->
+<section class="lab-panel" aria-label="Linked List Cycle visualizer">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="ll-vals">Node Values (comma-separated)</label>
+      <input id="ll-vals" class="lab-input" type="text" value="3, 2, 0, -4" />
+    </div>
+    <div class="input-group input-group--sm">
+      <label for="ll-pos">Cycle Pos</label>
+      <input id="ll-pos" class="lab-input" type="number" value="1" min="-1" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
   </div>
-  
-  <div id="ptr-slow" class="ptr ptr-slow" style="opacity:0;" title="Slow (Tortoise)">🐢</div>
-  <div id="ptr-fast" class="ptr ptr-fast" style="opacity:0;" title="Fast (Hare)">🐇</div>
-</div>
+  <p style="margin:6px 0 0; font-size:12px; color:var(--muted);">Set <code>Cycle Pos = -1</code> for no cycle, or <code>0..n-1</code> to loop the tail back to that node index.</p>
 
-<button id="play" class="btn">▶ Play Animation</button>
+  <div class="ll-stage" id="ll-stage">
+    <svg class="ll-cycle-svg" id="ll-svg">
+      <defs>
+        <marker id="ll-arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#F5B544" />
+        </marker>
+      </defs>
+      <path id="ll-cycle-path" fill="none" stroke="#F5B544" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ll-arrowhead)" />
+    </svg>
+    <div class="ll-track" id="ll-track"></div>
+  </div>
+
+  <p id="status" class="lab-status"></p>
+
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="cycle">Cycle found (slow == fast)</button>
+      <button type="button" class="btn" data-ans="continue">Keep moving (+1 / +2)</button>
+      <button type="button" class="btn" data-ans="none">Hit NULL → No cycle</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1250">0.5×</option>
+        <option value="800" selected>1×</option>
+        <option value="400">2×</option>
+      </select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" />
+      Predict Next Step
+    </label>
+  </div>
+
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">slow, fast = head, head</div>
+      <div class="code-line" data-line="1">while fast and fast.next:</div>
+      <div class="code-line" data-line="2">    slow = slow.next</div>
+      <div class="code-line" data-line="3">    fast = fast.next.next</div>
+      <div class="code-line" data-line="4">    if slow == fast: return True</div>
+      <div class="code-line" data-line="5">return False</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">🐢 slow</span><span class="var-val" id="v-slow">-</span></div>
+      <div class="var-row"><span class="var-name">🐇 fast</span><span class="var-val" id="v-fast">-</span></div>
+      <div class="var-row"><span class="var-name">cycle pos</span><span class="var-val" id="v-pos">-</span></div>
+      <div class="var-row"><span class="var-name">iterations</span><span class="var-val" id="v-ops">0</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Hash Set vs Floyd's Tortoise &amp; Hare</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Hash Set · O(n) space</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-space">4 nodes</div>
+    <div style="font-size:13px;color:var(--muted);">Stores every visited node reference in memory.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Floyd's Cycle · O(1) space</div>
+    <div class="compare-stat" style="color:var(--state-done);">0 extra</div>
+    <div style="font-size:13px;color:var(--muted);" id="opt-note">Two pointers always collide inside a cycle.</div>
+  </div>
+</section>
 
 <script>
 (function () {
-  const vals = [3, 2, 0, "-4"];
-  const cycleIndex = 1; // Connects back to 2
-  
-  const track = document.getElementById("list-track");
-  const ptrSlow = document.getElementById("ptr-slow");
-  const ptrFast = document.getElementById("ptr-fast");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
+  const valsIn = document.getElementById("ll-vals");
+  const posIn = document.getElementById("ll-pos");
+  const runBtn = document.getElementById("run-btn");
+  const shareBtn = document.getElementById("share-btn");
+  const stage = document.getElementById("ll-stage");
+  const track = document.getElementById("ll-track");
+  const svg = document.getElementById("ll-svg");
+  const cyclePath = document.getElementById("ll-cycle-path");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  let nodeEls = [];
+  let vals = ["3", "2", "0", "-4"], pos = 1, steps = [], idx = 0, timer = 0, waiting = false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("vals")) valsIn.value = params.get("vals");
+  if (params.get("pos") !== null && params.get("pos") !== "") posIn.value = params.get("pos");
 
-  function initUI() {
-    track.innerHTML = "";
-    nodeEls = [];
-    
-    vals.forEach((v, i) => {
-      let n = document.createElement("div");
-      n.className = "list-node";
-      n.textContent = v;
-      track.appendChild(n);
-      nodeEls.push(n);
-      
-      if (i < vals.length - 1) {
-        let arr = document.createElement("div");
-        arr.className = "arrow";
-        arr.innerHTML = "&rarr;";
-        arr.style.left = `${(i * 70) + 45}px`; 
-        track.appendChild(arr);
-      }
-    });
-    
-    ptrSlow.style.opacity = "0";
-    ptrFast.style.opacity = "0";
-  }
-  
-  initUI();
-
-  function movePointer(ptrEl, index) {
-    if (index >= nodeEls.length) return; // safety
-    ptrEl.style.opacity = "1";
-    // Node is 45px wide, margin 25px. So 70px per step.
-    const left = index * 70 + (45/2) - 12; // Center emoji
-    ptrEl.style.left = `${left}px`;
+  function parse() {
+    const arr = valsIn.value.split(",").map(s => s.trim()).filter(Boolean);
+    vals = arr.length >= 2 ? arr.slice(0, 10) : ["3", "2", "0", "-4"];
+    let p = parseInt(posIn.value, 10);
+    if (Number.isNaN(p) || p < -1 || p >= vals.length) p = 1;
+    pos = p;
+    valsIn.value = vals.join(", ");
+    posIn.value = String(pos);
   }
 
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    
-    nodeEls.forEach(n => n.classList.remove("collision"));
-    
-    let slow = 0;
-    let fast = 0;
-    
-    movePointer(ptrSlow, slow);
-    movePointer(ptrFast, fast);
-    
-    status.innerHTML = `Start 🐢 (slow) and 🐇 (fast) at head.`;
-    await delay(1500);
-    
-    let steps = 0;
-    // Cap to prevent infinite loops if logic fails
-    while (steps < 10) {
-      steps++;
-      
-      // Move Slow +1
-      slow = (slow + 1) % vals.length; // Simulate cycle mathematically for UI
-      
-      // Move Fast +2
-      fast = (fast + 2) % vals.length;
-      
-      status.innerHTML = `🐢 moves 1 step. 🐇 moves 2 steps.`;
-      movePointer(ptrSlow, slow);
-      movePointer(ptrFast, fast);
-      
-      await delay(1500);
-      
-      if (slow === fast) {
-        nodeEls[slow].classList.add("collision");
-        status.className = "status-panel success";
-        status.innerHTML = `<strong>Collision!</strong> 🐢 and 🐇 met at node ${vals[slow]}. A cycle exists. Return <strong>True</strong>.`;
+  function nextOf(i) {
+    if (i === null || i < 0) return null;
+    if (i < vals.length - 1) return i + 1;
+    return pos >= 0 ? pos : null;
+  }
+
+  function build() {
+    steps = [];
+    let slow = 0, fast = 0, ops = 0;
+    steps.push({ slow, fast, ops, line: 0, state: "norm", msg: "Start 🐢 slow and 🐇 fast at head (index 0).", ask: null });
+
+    while (ops < 25) {
+      const f1 = nextOf(fast);
+      if (fast === null || f1 === null) {
+        steps.push({ slow, fast: f1, ops, line: 5, state: "ok", msg: "fast reached NULL — No cycle exists! Return False.", ask: null });
         break;
       }
+      const nextSlow = nextOf(slow);
+      const nextFast = nextOf(f1);
+      ops += 1;
+      slow = nextSlow;
+      fast = nextFast;
+
+      if (fast === null) {
+        steps.push({
+          slow, fast, ops, line: 5, state: "ok",
+          msg: `Step ${ops}: fast hit NULL — No cycle exists! Return False.`,
+          ask: { ans: "none", text: "After advancing fast by 2, what happens?" }
+        });
+        break;
+      }
+
+      if (slow === fast) {
+        steps.push({
+          slow, fast, ops, line: 4, state: "cycle",
+          msg: `Collision! 🐢 and 🐇 met at node ${vals[slow]} (index ${slow}). Cycle detected → Return True!`,
+          ask: { ans: "cycle", text: `slow moved to ${slow}, fast moved to ${fast} — what happens?` }
+        });
+        break;
+      }
+
+      steps.push({
+        slow, fast, ops, line: 3, state: "norm",
+        msg: `Step ${ops}: 🐢 slow → index ${slow} (${vals[slow]}), 🐇 fast → index ${fast} (${vals[fast]})`,
+        ask: { ans: "continue", text: `slow at ${slow}, fast at ${fast} — what happens next?` }
+      });
     }
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
+
+    document.getElementById("bf-space").textContent = `${vals.length} nodes`;
+    document.getElementById("v-pos").textContent = pos >= 0 ? `node[${pos}] (${vals[pos]})` : "none (-1)";
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
+
+  function drawCycleArrow() {
+    if (pos < 0 || vals.length < 2) {
+      cyclePath.setAttribute("d", "");
+      return;
+    }
+    const nodes = track.querySelectorAll(".ll-node");
+    const tailEl = nodes[vals.length - 1];
+    const targetEl = nodes[pos];
+    if (!tailEl || !targetEl) return;
+
+    const stageRect = stage.getBoundingClientRect();
+    const tailRect = tailEl.getBoundingClientRect();
+    const tgtRect = targetEl.getBoundingClientRect();
+
+    svg.setAttribute("width", String(stage.scrollWidth));
+    svg.setAttribute("height", String(stage.scrollHeight));
+
+    const sx = tailRect.left - stageRect.left + stage.scrollLeft + tailRect.width / 2;
+    const sy = tailRect.bottom - stageRect.top + stage.scrollTop + 4;
+    const tx = tgtRect.left - stageRect.left + stage.scrollLeft + tgtRect.width / 2;
+    const ty = tgtRect.bottom - stageRect.top + stage.scrollTop + 6;
+    const depth = Math.max(sy, ty) + 52;
+
+    cyclePath.setAttribute("d", `M ${sx} ${sy} C ${sx} ${depth}, ${tx} ${depth}, ${tx} ${ty}`);
+  }
+
+  function render() {
+    const s = steps[idx];
+    track.innerHTML = "";
+
+    vals.forEach((val, i) => {
+      const slot = document.createElement("div");
+      slot.className = "ll-slot";
+
+      const isSlow = s.slow === i;
+      const isFast = s.fast === i;
+      const topLabel = isSlow ? "🐢 slow" : "";
+      const botLabel = isFast ? "🐇 fast" : "";
+
+      const nodeCls = isSlow && isFast && idx > 0 ? "is-both" : isSlow ? "is-slow" : isFast ? "is-fast" : "";
+      slot.innerHTML =
+        `<div class="ll-ptr-top">${topLabel}</div>` +
+        `<div class="ll-node ${nodeCls}"><span>${val}</span><span class="ll-idx">[${i}]</span></div>` +
+        `<div class="ll-ptr-bot">${botLabel}</div>`;
+      track.appendChild(slot);
+
+      if (i < vals.length - 1) {
+        const arr = document.createElement("div");
+        arr.className = "ll-arrow";
+        arr.innerHTML = "&rarr;";
+        track.appendChild(arr);
+      } else if (pos < 0) {
+        const arr = document.createElement("div");
+        arr.className = "ll-arrow";
+        arr.innerHTML = "&rarr;";
+        track.appendChild(arr);
+        const nul = document.createElement("div");
+        nul.className = "ll-null";
+        nul.textContent = "NULL";
+        track.appendChild(nul);
+      }
+    });
+
+    requestAnimationFrame(drawCycleArrow);
+
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.state === "cycle" ? "var(--state-error)" : s.state === "ok" ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-slow").textContent = s.slow !== null ? `idx ${s.slow} (${vals[s.slow]})` : "NULL";
+    document.getElementById("v-fast").textContent = s.fast !== null ? `idx ${s.fast} (${vals[s.fast]})` : "NULL";
+    document.getElementById("v-ops").textContent = String(s.ops);
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+
+    if (predictToggle.checked && s.ask) {
+      waiting = true; stop();
+      predictQ.textContent = s.ask.text;
+      predictFb.textContent = "";
+      predictBox.classList.add("is-visible");
+    } else {
+      waiting = false;
+      predictBox.classList.remove("is-visible");
+    }
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer || waiting) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-ans]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const s = steps[idx]; if (!s || !s.ask) return;
+      const ok = btn.dataset.ans === s.ask.ans;
+      predictFb.textContent = ok ? "Correct!" : "Not quite — advancing.";
+      predictFb.style.color = ok ? "var(--state-done)" : "var(--state-error)";
+      waiting = false;
+      setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 480);
+    });
   });
+
+  runBtn.addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  shareBtn.addEventListener("click", async e => {
+    e.stopPropagation(); parse();
+    const url = new URL(window.location.href);
+    url.searchParams.set("vals", vals.join(",")); url.searchParams.set("pos", String(pos));
+    window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); shareBtn.textContent = "Link Copied!"; setTimeout(() => { shareBtn.textContent = "Copy Share Link"; }, 1400); } catch (err) { shareBtn.textContent = "URL Updated"; }
+  });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+  window.addEventListener("resize", drawCycleArrow);
+
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  parse(); build(); render();
 })();
 </script>
 {% endblock %}

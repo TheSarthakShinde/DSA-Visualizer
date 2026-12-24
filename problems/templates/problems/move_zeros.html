@@ -2,308 +2,194 @@
 {% extends "problems/base.html" %}
 {% block title %}Move Zeroes{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s ease;
-  }
-  .status-panel.success {
-    background: #dcfce7;
-    border-left-color: #16a34a;
-    color: #166534;
-  }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 50px 20px;
-    margin-bottom: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    min-height: 180px;
-  }
-
-  .array-track {
-    position: relative;
-    width: 375px;
-    height: 60px;
-  }
-
-  .array-cell {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 55px;
-    height: 55px;
-    border: 2px solid #64748b;
-    border-radius: 8px;
-    background: white;
-    font-family: monospace;
-    font-size: 20px;
-    font-weight: bold;
-    color: #334155;
-    position: absolute;
-    top: 0;
-    z-index: 2;
-    transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .array-cell.is-zero {
-    border-color: #cbd5e1;
-    background: #f1f5f9;
-    color: #94a3b8;
-  }
-
-  .array-cell.swapping {
-    border-color: #0ea5e9;
-    background: #e0f2fe;
-    color: #0369a1;
-    box-shadow: 0 0 12px rgba(14, 165, 233, 0.4);
-    transform: translateY(-8px) scale(1.08);
-    z-index: 5;
-  }
-
-  .array-cell.done {
-    border-color: #16a34a;
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  .index-label {
-    position: absolute;
-    bottom: -24px;
-    width: 55px;
-    text-align: center;
-    font-family: monospace;
-    font-size: 12px;
-    color: #94a3b8;
-  }
-
-  .ptr {
-    position: absolute;
-    width: 55px;
-    text-align: center;
-    font-family: monospace;
-    font-size: 13px;
-    font-weight: bold;
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 10;
-  }
-
-  .ptr-left {
-    top: -32px;
-    color: #db2777;
-  }
-
-  .ptr-right {
-    bottom: -44px;
-    color: #0284c7;
-  }
-</style>
+{% include "problems/partials/study_lab_css.html" %}
 
 <h1>Move Zeroes</h1>
-<p>Given an integer array <code>nums</code>, move all <code>0</code>'s to the end of it while maintaining the relative order of the non-zero elements. Note that you must do this <strong>in-place</strong> without making a copy of the array.</p>
+<p class="sub">Move all <code>0</code>s to the end of the array in place while preserving the relative order of non-zero elements.</p>
 
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def moveZeroes(nums: List[int]) -> None:
-    left = 0
-    for right in range(len(nums)):
-        if nums[right] != 0:
-            nums[left], nums[right] = nums[right], nums[left]
-            left += 1
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>void moveZeroes(vector&lt;int&gt;&amp; nums) {
-    int left = 0;
-    for (int right = 0; right &lt; nums.size(); right++) {
-        if (nums[right] != 0) {
-            swap(nums[left], nums[right]);
-            left++;
-        }
-    }
-}
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public void moveZeroes(int[] nums) {
-    int left = 0;
-    for (int right = 0; right &lt; nums.length; right++) {
-        if (nums[right] != 0) {
-            int temp = nums[left];
-            nums[left] = nums[right];
-            nums[right] = temp;
-            left++;
-        }
-    }
-}
-</code></pre>
-</div>
-
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>nums = [0, 1, 0, 3, 12]</code></p>
-<div id="status" class="status-panel">Click Play to watch the O(N) time, O(1) space two-pointer swap algorithm.</div>
-
-<div id="viz" class="viz-container">
-  <div id="array-track" class="array-track">
-    <!-- Built dynamically by JS -->
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="mz-input">Array (comma-separated)</label>
+      <input id="mz-input" class="lab-input" type="text" value="0, 1, 0, 3, 12" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
   </div>
-</div>
 
-<button id="play" class="btn">▶ Play Animation</button>
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="swap">Swap with write pointer &amp; advance</button>
+      <button type="button" class="btn" data-ans="skip">Zero → skip (read++ only)</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option><option value="750" selected>1×</option><option value="380">2×</option>
+      </select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" /> Predict Next Step
+    </label>
+  </div>
+
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">write = 0</div>
+      <div class="code-line" data-line="1">for read in range(len(nums)):</div>
+      <div class="code-line" data-line="2">    if nums[read] != 0:</div>
+      <div class="code-line" data-line="3">        nums[write], nums[read] = nums[read], nums[write]</div>
+      <div class="code-line" data-line="4">        write += 1</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">write (L)</span><span class="var-val" id="v-w">0</span></div>
+      <div class="var-row"><span class="var-name">read (R)</span><span class="var-val" id="v-r">-</span></div>
+      <div class="var-row"><span class="var-name">swaps</span><span class="var-val" id="v-sw">0</span></div>
+      <div class="var-row"><span class="var-name">array</span><span class="var-val" id="v-arr">[]</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Extra Array vs In-Place Two Pointers</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Extra Array · O(n) space</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-sp">0 slots</div>
+    <div style="font-size:13px;color:var(--muted);">Creates a second array and copies non-zeros then zeros.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Two Pointers · O(1) space</div>
+    <div class="compare-stat" style="color:var(--state-done);">0 extra</div>
+    <div style="font-size:13px;color:var(--muted);">Swaps non-zeros forward in a single pass.</div>
+  </div>
+</section>
 
 <script>
 (function () {
-  const initialVals = [0, 1, 0, 3, 12];
-  const stepWidth = 75;
-  const track = document.getElementById("array-track");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
+  const input = document.getElementById("mz-input");
+  const vizEl = document.getElementById("viz");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-  const delay = ms => new Promise(res => setTimeout(res, ms));
+  let nums = [0, 1, 0, 3, 12], steps = [], idx = 0, timer = 0, waiting = false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("nums")) input.value = params.get("nums");
 
-  let nums = [];
-  let cellEls = [];
-  let ptrLeft, ptrRight;
-
-  function initUI() {
-    track.innerHTML = "";
-    nums = [...initialVals];
-    cellEls = [];
-
-    // Static index labels
-    nums.forEach((_, i) => {
-      const idx = document.createElement("div");
-      idx.className = "index-label";
-      idx.textContent = i;
-      idx.style.left = `${i * stepWidth}px`;
-      track.appendChild(idx);
-    });
-
-    // Animated array cells
-    nums.forEach((v, i) => {
-      const cell = document.createElement("div");
-      cell.className = "array-cell" + (v === 0 ? " is-zero" : "");
-      cell.textContent = v;
-      cell.style.left = `${i * stepWidth}px`;
-      track.appendChild(cell);
-      cellEls.push(cell);
-    });
-
-    // Pointers
-    ptrLeft = document.createElement("div");
-    ptrLeft.className = "ptr ptr-left";
-    ptrLeft.innerHTML = "L<br>↓";
-    ptrLeft.style.opacity = "0";
-    track.appendChild(ptrLeft);
-
-    ptrRight = document.createElement("div");
-    ptrRight.className = "ptr ptr-right";
-    ptrRight.innerHTML = "↑<br>R";
-    ptrRight.style.opacity = "0";
-    track.appendChild(ptrRight);
+  function parse() {
+    const a = input.value.split(",").map(s => Number(s.trim())).filter(v => !Number.isNaN(v));
+    nums = a.length >= 2 ? a.slice(0, 14) : [0, 1, 0, 3, 12];
+    input.value = nums.join(", ");
   }
 
-  function movePointer(el, index) {
-    el.style.opacity = "1";
-    el.style.left = `${index * stepWidth}px`;
-  }
-
-  initUI();
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    initUI();
-    await delay(400);
-
-    let left = 0;
-    movePointer(ptrLeft, left);
-    status.innerHTML = `Start with <strong>L = 0</strong>. <strong>R</strong> will scan through the array.`;
-    await delay(1200);
-
-    for (let right = 0; right < nums.length; right++) {
-      movePointer(ptrRight, right);
-      status.innerHTML = `Checking <code>nums[${right}] = ${nums[right]}</code>.`;
-      await delay(1000);
-
-      if (nums[right] !== 0) {
-        if (left !== right) {
-          status.innerHTML = `<code>nums[${right}] = ${nums[right]}</code> is non-zero. Swap <code>nums[${left}]</code> and <code>nums[${right}]</code>, then increment <strong>L</strong>.`;
-
-          cellEls[left].classList.add("swapping");
-          cellEls[right].classList.add("swapping");
-          await delay(500);
-
-          // Swap positions visually
-          cellEls[left].style.left = `${right * stepWidth}px`;
-          cellEls[right].style.left = `${left * stepWidth}px`;
-
-          // Swap references in arrays
-          [nums[left], nums[right]] = [nums[right], nums[left]];
-          [cellEls[left], cellEls[right]] = [cellEls[right], cellEls[left]];
-
-          await delay(900);
-          cellEls[left].classList.remove("swapping");
-          cellEls[right].classList.remove("swapping");
-        } else {
-          status.innerHTML = `<code>nums[${right}] = ${nums[right]}</code> is non-zero and already at <strong>L = ${left}</strong>. Increment <strong>L</strong>.`;
-          await delay(800);
-        }
-
-        left++;
-        if (left < nums.length) {
-          movePointer(ptrLeft, left);
-        }
-        await delay(700);
+  function build() {
+    steps = [];
+    const arr = [...nums];
+    let w = 0, swaps = 0;
+    steps.push({ arr: [...arr], w, r: -1, swaps, line: 0, ok: false, msg: "Start with write = 0", ask: null });
+    for (let r = 0; r < arr.length; r++) {
+      if (arr[r] !== 0) {
+        [arr[w], arr[r]] = [arr[r], arr[w]];
+        swaps += 1;
+        steps.push({ arr: [...arr], w, r, swaps, line: 3, ok: false, msg: `nums[${r}] != 0 → swap with write=${w}, then write++`, ask: { ans: "swap", text: `read=${r} (val=${arr[w]}) — swap or skip?` } });
+        w += 1;
       } else {
-        status.innerHTML = `<code>nums[${right}] = 0</code>. Skip it and advance <strong>R</strong>.`;
-        await delay(1000);
+        steps.push({ arr: [...arr], w, r, swaps, line: 2, ok: false, msg: `nums[${r}] == 0 → skip, keep write=${w}`, ask: { ans: "skip", text: `read=${r} (val=0) — swap or skip?` } });
       }
     }
+    steps.push({ arr: [...arr], w, r: -1, swaps, line: 4, ok: true, msg: `Done! Result: [${arr.join(", ")}]`, ask: null });
+    document.getElementById("bf-sp").textContent = `${nums.length} slots`;
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
 
-    cellEls.forEach((cell, i) => {
-      if (nums[i] !== 0) cell.classList.add("done");
+  function render() {
+    const s = steps[idx];
+    vizEl.innerHTML = "";
+    s.arr.forEach((v, i) => {
+      const el = document.createElement("div");
+      el.className = "viz-item";
+      if (s.ok) el.classList.add(v === 0 ? "is-dim" : "found");
+      else if (i === s.w && i === s.r) el.classList.add("found");
+      else if (i === s.w) el.classList.add("is-left");
+      else if (i === s.r) el.classList.add("is-right");
+      const tag = s.ok ? `[${i}]` : (i === s.w && i === s.r ? "W/R" : i === s.w ? "W" : i === s.r ? "R" : `[${i}]`);
+      el.innerHTML = `<div>${v}</div><div style="font-size:10px;color:var(--muted);font-weight:500;">${tag}</div>`;
+      vizEl.appendChild(el);
     });
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.ok ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-w").textContent = String(s.w);
+    document.getElementById("v-r").textContent = s.r >= 0 ? String(s.r) : "-";
+    document.getElementById("v-sw").textContent = String(s.swaps);
+    document.getElementById("v-arr").textContent = `[${s.arr.join(", ")}]`;
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+    if (predictToggle.checked && s.ask) {
+      waiting = true; stop(); predictQ.textContent = s.ask.text; predictFb.textContent = ""; predictBox.classList.add("is-visible");
+    } else { waiting = false; predictBox.classList.remove("is-visible"); }
+  }
 
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Complete!</strong> Result: <code>[${nums.join(", ")}]</code>. All zeroes moved to the end in-place.`;
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() { if (timer || waiting) return; if (idx >= steps.length - 1) idx = 0; playBtn.textContent = "Pause"; timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value)); }
 
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
+  document.querySelectorAll("[data-ans]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation(); const s = steps[idx]; if (!s || !s.ask) return;
+    predictFb.textContent = btn.dataset.ans === s.ask.ans ? "Correct!" : "Not quite — advancing.";
+    predictFb.style.color = btn.dataset.ans === s.ask.ans ? "var(--state-done)" : "var(--state-error)";
+    waiting = false; setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 450);
+  }));
+  document.getElementById("run-btn").addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  document.getElementById("share-btn").addEventListener("click", async e => {
+    e.stopPropagation(); parse(); const url = new URL(window.location.href); url.searchParams.set("nums", nums.join(",")); window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); e.target.textContent = "Link Copied!"; setTimeout(() => { e.target.textContent = "Copy Share Link"; }, 1400); } catch (err) {}
   });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+  parse(); build(); render();
 })();
 </script>
 {% endblock %}

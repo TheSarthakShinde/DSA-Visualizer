@@ -1,321 +1,169 @@
-<!-- difficulty: Easy | tags: math,dynamic-programming,memoization | category: Dynamic Programming -->
+<!-- difficulty: Easy | tags: dp | category: Dynamic Programming -->
 {% extends "problems/base.html" %}
 {% block title %}Climbing Stairs{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s;
-  }
-  .status-panel.info { background: #fef9c3; border-left-color: #eab308; color: #713f12; }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 30px 20px;
-    margin-bottom: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    overflow-x: auto;
-  }
-  
-  .equation-box {
-    font-size: 20px;
-    font-family: monospace;
-    font-weight: bold;
-    color: #334155;
-    background: white;
-    padding: 12px 24px;
-    border: 2px dashed #94a3b8;
-    border-radius: 8px;
-    margin-bottom: 30px;
-    min-width: 250px;
-    text-align: center;
-  }
-
-  .stairs-wrapper {
-    display: flex;
-    align-items: flex-end;
-    height: 250px;
-    gap: 2px;
-    padding-bottom: 20px;
-    border-bottom: 4px solid #94a3b8;
-  }
-
-  .step-column {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    width: 60px;
-    position: relative;
-  }
-
-  .step-block {
-    width: 100%;
-    background: #cbd5e1;
-    border-top: 4px solid #64748b;
-    border-left: 2px solid #94a3b8;
-    border-right: 2px solid #94a3b8;
-    transition: all 0.4s ease;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding-top: 10px;
-  }
-
-  .dp-value {
-    font-size: 22px;
-    font-weight: bold;
-    font-family: monospace;
-    color: #334155;
-    opacity: 0; /* Hidden initially */
-    transition: opacity 0.4s ease;
-  }
-
-  .step-label {
-    position: absolute;
-    bottom: -25px;
-    font-size: 13px;
-    font-weight: bold;
-    color: #64748b;
-  }
-
-  /* DP Animation States */
-  .step-block.known { background: #e2e8f0; }
-  .step-block.known .dp-value { opacity: 1; }
-  
-  .step-block.calc-1 { 
-    background: #dbeafe; border-top-color: #3b82f6; 
-  }
-  .step-block.calc-1 .dp-value { opacity: 1; color: #1d4ed8; }
-  
-  .step-block.calc-2 { 
-    background: #f3e8ff; border-top-color: #a855f7; 
-  }
-  .step-block.calc-2 .dp-value { opacity: 1; color: #7e22ce; }
-  
-  .step-block.target { 
-    background: #ecfdf5; border-top-color: #10b981; 
-    transform: translateY(-5px);
-    box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
-  }
-  .step-block.target .dp-value { opacity: 1; color: #047857; animation: pop 0.4s ease-out; }
-
-  @keyframes pop {
-    0% { transform: scale(0.5); }
-    70% { transform: scale(1.3); }
-    100% { transform: scale(1); }
-  }
-</style>
+{% include "problems/partials/study_lab_css.html" %}
 
 <h1>Climbing Stairs</h1>
-<p>You are climbing a staircase. It takes <code>n</code> steps to reach the top.</p>
-<p>Each time you can either climb <code>1</code> or <code>2</code> steps. In how many distinct ways can you climb to the top?</p>
+<p class="sub">You can climb 1 or 2 steps at a time. Count how many distinct ways reach step <code>n</code> using dynamic programming.</p>
 
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group input-group--sm">
+      <label for="n-input">Stairs (n)</label>
+      <input id="n-input" class="lab-input" type="number" min="1" max="15" value="6" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
 
-<div class="tab-panel" id="tab-py">
-<pre><code>def climbStairs(n: int) -> int:
-    if n <= 2:
-        return n
-        
-    prev2 = 1 # ways to reach step 1
-    prev1 = 2 # ways to reach step 2
-    
-    for i in range(3, n + 1):
-        curr = prev1 + prev2
-        prev2 = prev1
-        prev1 = curr
-        
-    return prev1
-</code></pre>
-</div>
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
 
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>int climbStairs(int n) {
-    if (n <= 2) return n;
-    
-    int prev2 = 1;
-    int prev1 = 2;
-    
-    for (int i = 3; i <= n; i++) {
-        int curr = prev1 + prev2;
-        prev2 = prev1;
-        prev1 = curr;
-    }
-    
-    return prev1;
-}
-</code></pre>
-</div>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option><option value="750" selected>1×</option><option value="380">2×</option>
+      </select>
+    </label>
+  </div>
 
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public int climbStairs(int n) {
-    if (n <= 2) return n;
-    
-    int prev2 = 1;
-    int prev1 = 2;
-    
-    for (int i = 3; i <= n; i++) {
-        int curr = prev1 + prev2;
-        prev2 = prev1;
-        prev1 = curr;
-    }
-    
-    return prev1;
-}
-</code></pre>
-</div>
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
 
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">dp = [0] * (n + 1)</div>
+      <div class="code-line" data-line="1">dp[0], dp[1] = 1, 1</div>
+      <div class="code-line" data-line="2">for i in range(2, n + 1):</div>
+      <div class="code-line" data-line="3">    dp[i] = dp[i - 1] + dp[i - 2]</div>
+      <div class="code-line" data-line="4">return dp[n]</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">current step (i)</span><span class="var-val" id="v-i">-</span></div>
+      <div class="var-row"><span class="var-name">dp[i-1] + dp[i-2]</span><span class="var-val" id="v-sum">-</span></div>
+      <div class="var-row"><span class="var-name">answer dp[n]</span><span class="var-val" id="v-ans">-</span></div>
+    </div>
+  </div>
+</section>
 
-<h2>Visualization</h2>
-<p class="sub"><code>n = 6</code></p>
-<div id="status" class="status-panel">Click Play to start the DP tabulation.</div>
-
-<div id="viz" class="viz-container">
-  <div class="equation-box" id="eq-box">dp[i] = dp[i-1] + dp[i-2]</div>
-  <div class="stairs-wrapper" id="stairs-viz"></div>
-</div>
-
-<button id="play" class="btn">▶ Play DP Animation</button>
+<h2>Naive Recursion vs Dynamic Programming</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Recursion · O(2ⁿ) calls</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-ops">0 calls</div>
+    <div style="font-size:13px;color:var(--muted);">Recomputes the same subproblems repeatedly.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Bottom-Up DP · O(n) ops</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="opt-ops">0 ops</div>
+    <div style="font-size:13px;color:var(--muted);">Computes each stair value exactly once.</div>
+  </div>
+</section>
 
 <script>
 (function () {
-  const n = 6;
-  const stairsBox = document.getElementById("stairs-viz");
-  const eqBox = document.getElementById("eq-box");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
+  const nIn = document.getElementById("n-input");
+  const vizEl = document.getElementById("viz");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  let dp = new Array(n + 1).fill(0);
+  let n = 6, steps = [], idx = 0, timer = 0;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("n")) nIn.value = params.get("n");
 
-  function initUI() {
-    stairsBox.innerHTML = "";
-    eqBox.innerHTML = "dp[i] = dp[i-1] + dp[i-2]";
-    
-    // Create base floor (step 0)
-    createStep(0, 30);
-    // Create steps 1 to n
-    for (let i = 1; i <= n; i++) {
-      createStep(i, 30 + (i * 30));
-    }
+  function parse() {
+    let val = parseInt(nIn.value, 10);
+    if (Number.isNaN(val) || val < 1) val = 1;
+    if (val > 15) val = 15;
+    n = val; nIn.value = String(n);
   }
 
-  function createStep(index, heightPx) {
-    const col = document.createElement("div");
-    col.className = "step-column";
-    
-    const block = document.createElement("div");
-    block.className = "step-block";
-    block.id = `step-${index}`;
-    block.style.height = `${heightPx}px`;
-    
-    const dpVal = document.createElement("div");
-    dpVal.className = "dp-value";
-    dpVal.id = `val-${index}`;
-    dpVal.textContent = "?";
-    
-    const label = document.createElement("div");
-    label.className = "step-label";
-    label.textContent = index === 0 ? "GND" : `i=${index}`;
-    
-    block.appendChild(dpVal);
-    col.appendChild(block);
-    col.appendChild(label);
-    stairsBox.appendChild(col);
+  function recCalls(k) {
+    if (k <= 1) return 1;
+    const c = [1, 1];
+    for (let i = 2; i <= k; i++) c.push(1 + c[i - 1] + c[i - 2]);
+    return c[k];
   }
 
-  initUI();
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    initUI();
-    
-    // Base cases
-    status.innerHTML = `<strong>Base Cases:</strong> There is 1 way to stay at ground (0), and 1 way to reach step 1.`;
+  function build() {
+    steps = [];
+    const dp = Array(n + 1).fill(null);
     dp[0] = 1;
-    dp[1] = 1;
-    
-    const step0 = document.getElementById("step-0");
-    const val0 = document.getElementById("val-0");
-    val0.textContent = dp[0];
-    step0.classList.add("known");
-    
-    const step1 = document.getElementById("step-1");
-    const val1 = document.getElementById("val-1");
-    val1.textContent = dp[1];
-    step1.classList.add("known");
-    
-    await delay(2000);
-    
+    if (n >= 1) dp[1] = 1;
+    steps.push({ dp: [...dp], i: -1, sum: "-", line: 1, done: false, msg: "Base cases: dp[0] = 1, dp[1] = 1" });
     for (let i = 2; i <= n; i++) {
-      const stepM1 = document.getElementById(`step-${i-1}`);
-      const stepM2 = document.getElementById(`step-${i-2}`);
-      const stepTarget = document.getElementById(`step-${i}`);
-      const valTarget = document.getElementById(`val-${i}`);
-      
-      // Highlight dependencies
-      stepM1.classList.replace("known", "calc-1");
-      stepM2.classList.replace("known", "calc-2");
-      
-      status.className = "status-panel info";
-      status.innerHTML = `Calculating <strong>step ${i}</strong>. We can arrive here from step <strong>${i-1}</strong> (by taking 1 step) OR from step <strong>${i-2}</strong> (by taking 2 steps).`;
-      eqBox.innerHTML = `dp[${i}] = <span style="color:#1d4ed8">dp[${i-1}]</span> + <span style="color:#7e22ce">dp[${i-2}]</span><br>= <span style="color:#1d4ed8">${dp[i-1]}</span> + <span style="color:#7e22ce">${dp[i-2]}</span>`;
-      
-      await delay(2000);
-      
-      // Calculate and update target
-      dp[i] = dp[i-1] + dp[i-2];
-      valTarget.textContent = dp[i];
-      stepTarget.classList.add("target");
-      
-      eqBox.innerHTML = `dp[${i}] = <span style="color:#10b981">${dp[i]}</span>`;
-      
-      await delay(1500);
-      
-      // Reset highlights
-      stepM1.classList.replace("calc-1", "known");
-      stepM2.classList.replace("calc-2", "known");
-      stepTarget.classList.replace("target", "known");
+      dp[i] = dp[i - 1] + dp[i - 2];
+      steps.push({ dp: [...dp], i, sum: `${dp[i - 1]} + ${dp[i - 2]} = ${dp[i]}`, line: 3, done: false, msg: `dp[${i}] = dp[${i - 1}] + dp[${i - 2}] = ${dp[i]}` });
     }
-    
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Finished!</strong> There are <strong>${dp[n]}</strong> distinct ways to climb to the top of a ${n}-step staircase.`;
-    eqBox.innerHTML = `Result = ${dp[n]}`;
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
+    steps.push({ dp: [...dp], i: n, sum: String(dp[n]), line: 4, done: true, msg: `Done! ${dp[n]} distinct ways to climb ${n} stairs.` });
+    document.getElementById("bf-ops").textContent = `${recCalls(n)} calls`;
+    document.getElementById("opt-ops").textContent = `${Math.max(1, n)} ops`;
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
+
+  function render() {
+    const s = steps[idx];
+    vizEl.innerHTML = "";
+    s.dp.forEach((v, i) => {
+      const el = document.createElement("div");
+      el.className = "viz-item";
+      if (s.done && i === n) el.classList.add("found");
+      else if (i === s.i) el.classList.add("active");
+      else if (s.i >= 2 && (i === s.i - 1 || i === s.i - 2)) el.classList.add("is-left");
+      el.innerHTML = `<div>${v === null ? "?" : v}</div><div style="font-size:10px;color:var(--muted);">dp[${i}]</div>`;
+      vizEl.appendChild(el);
+    });
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.done ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-i").textContent = s.i >= 0 ? String(s.i) : "-";
+    document.getElementById("v-sum").textContent = s.sum;
+    document.getElementById("v-ans").textContent = s.dp[n] !== null ? String(s.dp[n]) : "?";
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() { if (timer) return; if (idx >= steps.length - 1) idx = 0; playBtn.textContent = "Pause"; timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value)); }
+
+  document.getElementById("run-btn").addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  document.getElementById("share-btn").addEventListener("click", async e => {
+    e.stopPropagation(); parse(); const url = new URL(window.location.href); url.searchParams.set("n", String(n)); window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); e.target.textContent = "Link Copied!"; setTimeout(() => { e.target.textContent = "Copy Share Link"; }, 1400); } catch (err) {}
   });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+  parse(); build(); render();
 })();
 </script>
 {% endblock %}
