@@ -14,6 +14,25 @@ ALLOWED_HOSTS = [
     h.strip() for h in os.environ.get("ALLOWED_HOSTS", "*").split(",") if h.strip()
 ]
 
+# Render / HTTPS proxy support so CSRF and redirects recognize https://
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+
+_trusted_origins = [
+    o.strip() for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()
+]
+CSRF_TRUSTED_ORIGINS = list(
+    dict.fromkeys(
+        _trusted_origins
+        + [
+            "https://*.onrender.com",
+            "https://algosketch-vvfe.onrender.com",
+            "http://127.0.0.1:8000",
+            "http://localhost:8000",
+        ]
+    )
+)
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -53,13 +72,20 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "dsa_visualizer.wsgi.application"
 
-# PostgreSQL via DATABASE_URL in .env / host env, falling back to SQLite for local dev
+# PostgreSQL via DATABASE_URL (Supabase / Render / local Postgres), SQLite fallback
+_db_url = os.environ.get("DATABASE_URL", "")
+_is_remote_pg = _db_url.startswith(("postgres://", "postgresql://")) and not any(
+    host in _db_url for host in ("@localhost", "@127.0.0.1")
+)
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
+        conn_max_age=0 if _is_remote_pg else 600,
+        ssl_require=_is_remote_pg,
     )
 }
+if _is_remote_pg:
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 6}},

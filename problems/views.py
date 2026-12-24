@@ -8,9 +8,11 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.db import IntegrityError
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .models import DailyActivity, UserProblemProgress
@@ -417,6 +419,17 @@ def dashboard(request):
     )
 
 
+def _safe_next_url(request, default_name: str = "dashboard") -> str:
+    candidate = request.POST.get("next") or request.GET.get("next") or ""
+    if candidate and url_has_allowed_host_and_scheme(
+        url=candidate,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return candidate
+    return default_name
+
+
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
@@ -426,16 +439,20 @@ def login_view(request):
     if request.method == "POST":
         identifier = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
-        user = authenticate(request, username=identifier, password=password)
-        if user is None and "@" in identifier:
-            matched = User.objects.filter(email__iexact=identifier).first()
-            if matched:
-                user = authenticate(request, username=matched.username, password=password)
-        if user is not None:
-            login(request, user)
-            next_url = request.GET.get("next") or "dashboard"
-            return redirect(next_url)
-        error = "Invalid email/username or password."
+        if not identifier or not password:
+            error = "Please enter both your email/username and password."
+        else:
+            user = authenticate(request, username=identifier, password=password)
+            if user is None:
+                user = authenticate(request, username=identifier.lower(), password=password)
+            if user is None and "@" in identifier:
+                matched = User.objects.filter(email__iexact=identifier).first()
+                if matched:
+                    user = authenticate(request, username=matched.username, password=password)
+            if user is not None:
+                login(request, user)
+                return redirect(_safe_next_url(request, "dashboard"))
+            error = "Invalid email/username or password."
 
     return render(request, "problems/login.html", {"error": error, "mode": mode})
 
@@ -453,22 +470,29 @@ def signup_view(request):
 
         if not email or not password:
             error = "Email and password are required."
+        elif "@" not in email or "." not in email.split("@")[-1]:
+            error = "Please enter a valid email address."
         elif len(password) < 6:
             error = "Password must be at least 6 characters."
         elif User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
-            error = "An account with this email already exists."
+            error = "An account with this email already exists. Please sign in."
         else:
-            first_name = name.split()[0] if name else ""
-            last_name = " ".join(name.split()[1:]) if len(name.split()) > 1 else ""
-            user = User.objects.create_user(
-                username=email,
-                email=email,
-                password=password,
-                first_name=first_name,
-                last_name=last_name,
-            )
-            login(request, user)
-            return redirect("dashboard")
+            parts = name.split()
+            first_name = parts[0] if parts else ""
+            last_name = " ".join(parts[1:]) if len(parts) > 1 else ""
+            try:
+                user = User.objects.create_user(
+                    username=email,
+                    email=email,
+                    password=password,
+                    first_name=first_name,
+                    last_name=last_name,
+                )
+            except IntegrityError:
+                error = "An account with this email already exists. Please sign in."
+            else:
+                login(request, user)
+                return redirect(_safe_next_url(request, "dashboard"))
 
     return render(request, "problems/login.html", {"error": error, "mode": mode})
 
