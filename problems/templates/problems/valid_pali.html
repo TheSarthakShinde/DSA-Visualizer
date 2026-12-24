@@ -1,366 +1,217 @@
-<!-- difficulty: Easy | tags: two-pointers,string | category: Two Pointers -->
+<!-- difficulty: Easy | tags: string,two-pointers | category: Two Pointers -->
 {% extends "problems/base.html" %}
 {% block title %}Valid Palindrome{% endblock %}
 {% block content %}
-
-<style>
-  /* Custom visualization styles only - core UI handled by site CSS */
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-  }
-  .status-panel.success {
-    background: #dcfce7;
-    border-left-color: #16a34a;
-    color: #14532d;
-  }
-  .status-panel.error {
-    background: #fef2f2;
-    border-left-color: #ef4444;
-    color: #991b1b;
-  }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 24px;
-    margin-bottom: 20px;
-    display: flex;
-    justify-content: center;
-  }
-  
-  .string-track {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .char-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .char-box {
-    width: 44px;
-    height: 44px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: white;
-    border: 2px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 20px;
-    font-weight: bold;
-    font-family: monospace;
-    color: #334155;
-    transition: all 0.3s ease;
-  }
-
-  /* Pointer States */
-  .char-box.left-ptr {
-    border-color: #3b82f6;
-    background: #eff6ff;
-    color: #1d4ed8;
-    transform: translateY(-4px);
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
-  }
-  
-  .char-box.right-ptr {
-    border-color: #a855f7;
-    background: #faf5ff;
-    color: #7e22ce;
-    transform: translateY(-4px);
-    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.2);
-  }
-  
-  .char-box.both-ptr {
-    border-color: #06b6d4;
-    background: #ecfeff;
-    color: #0891b2;
-    transform: translateY(-4px);
-    box-shadow: 0 4px 12px rgba(6, 182, 212, 0.2);
-  }
-
-  .char-box.match {
-    border-color: #10b981;
-    background: #ecfdf5;
-    color: #047857;
-  }
-
-  .char-box.mismatch {
-    border-color: #ef4444;
-    background: #fef2f2;
-    color: #b91c1c;
-    animation: shake 0.4s ease-in-out;
-  }
-
-  .char-box.skip {
-    border-color: #e2e8f0;
-    background: #f1f5f9;
-    color: #94a3b8;
-    opacity: 0.6;
-  }
-
-  .ptr-label {
-    font-size: 14px;
-    font-weight: bold;
-    margin-top: 8px;
-    height: 20px;
-  }
-  .ptr-label.left { color: #3b82f6; }
-  .ptr-label.right { color: #a855f7; }
-  .ptr-label.both { color: #06b6d4; }
-
-  @keyframes shake {
-    0%, 100% { transform: translateX(0) translateY(-4px); }
-    25% { transform: translateX(-4px) translateY(-4px); }
-    75% { transform: translateX(4px) translateY(-4px); }
-  }
-</style>
+{% include "problems/partials/study_lab_css.html" %}
 
 <h1>Valid Palindrome</h1>
-<p>A phrase is a palindrome if, after converting all uppercase letters into lowercase letters and removing all non-alphanumeric characters, it reads the same forward and backward.</p>
+<p class="sub">Check if a string reads the same forward and backward using two pointers in O(1) extra space.</p>
 
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="pal-input">Custom String (alphanumeric checked, case-insensitive)</label>
+      <input id="pal-input" class="lab-input" type="text" value="racecar" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
 
-<div class="tab-panel" id="tab-py">
-<pre><code>def isPalindrome(s: str) -> bool:
-    l, r = 0, len(s) - 1
-    
-    while l < r:
-        while l < r and not s[l].isalnum():
-            l += 1
-        while l < r and not s[r].isalnum():
-            r -= 1
-            
-        if s[l].lower() != s[r].lower():
-            return False
-            
-        l += 1
-        r -= 1
-        
-    return True
-</code></pre>
-</div>
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
 
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>bool isPalindrome(string s) {
-    int l = 0, r = s.length() - 1;
-    
-    while (l < r) {
-        while (l < r && !isalnum(s[l])) l++;
-        while (l < r && !isalnum(s[r])) r--;
-        
-        if (tolower(s[l]) != tolower(s[r])) {
-            return false;
-        }
-        
-        l++; 
-        r--;
-    }
-    
-    return true;
-}
-</code></pre>
-</div>
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="match">Match → move L &amp; R inward</button>
+      <button type="button" class="btn" data-ans="mismatch">Mismatch → return False</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
 
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public boolean isPalindrome(String s) {
-    int l = 0, r = s.length() - 1;
-    
-    while (l < r) {
-        while (l < r && !Character.isLetterOrDigit(s.charAt(l))) l++;
-        while (l < r && !Character.isLetterOrDigit(s.charAt(r))) r--;
-        
-        if (Character.toLowerCase(s.charAt(l)) != Character.toLowerCase(s.charAt(r))) {
-            return false;
-        }
-        
-        l++;
-        r--;
-    }
-    
-    return true;
-}
-</code></pre>
-</div>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option>
+        <option value="750" selected>1×</option>
+        <option value="380">2×</option>
+      </select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" />
+      Predict Next Step
+    </label>
+  </div>
 
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
 
-<h2>Visualization</h2>
-<p class="sub"><code>s = "Race car!"</code></p>
-<div id="status" class="status-panel">Click Play to start the Two Pointers algorithm.</div>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">l, r = 0, len(s) - 1</div>
+      <div class="code-line" data-line="1">while l &lt; r:</div>
+      <div class="code-line" data-line="2">    if s[l] != s[r]:</div>
+      <div class="code-line" data-line="3">        return False</div>
+      <div class="code-line" data-line="4">    l += 1; r -= 1</div>
+      <div class="code-line" data-line="5">return True</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">L, R</span><span class="var-val" id="v-lr">-</span></div>
+      <div class="var-row"><span class="var-name">s[L], s[R]</span><span class="var-val" id="v-ch">-</span></div>
+      <div class="var-row"><span class="var-name">comparisons</span><span class="var-val" id="v-ops">0</span></div>
+    </div>
+  </div>
+</section>
 
-<div id="viz" class="viz-container">
-  <div id="string-track" class="string-track"></div>
-</div>
-
-<button id="play" class="btn">▶ Play Animation</button>
+<h2>Reverse Copy vs Two Pointers</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Reverse String · O(n) space</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-space">0 chars</div>
+    <div style="font-size:13px;color:var(--muted);">Allocates a full reversed copy in memory.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Two Pointers · O(1) space</div>
+    <div class="compare-stat" style="color:var(--state-done);">0 extra</div>
+    <div style="font-size:13px;color:var(--muted);">Compares symmetrically in place and stops on first mismatch.</div>
+  </div>
+</section>
 
 <script>
 (function () {
-  const str = "Race car!";
-  const data = str.split("");
-  const track = document.getElementById("string-track");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
+  const input = document.getElementById("pal-input");
+  const runBtn = document.getElementById("run-btn");
+  const shareBtn = document.getElementById("share-btn");
+  const vizEl = document.getElementById("viz");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-  // Helper to check if alphanumeric
-  function isAlnum(char) {
-    return /^[a-z0-9]+$/i.test(char);
+  let s = "racecar", steps = [], idx = 0, timer = 0, waiting = false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("s")) input.value = params.get("s");
+
+  function parse() {
+    const clean = (input.value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    s = clean.length ? clean.slice(0, 18) : "racecar";
+    input.value = s;
   }
 
-  // Helper for delays
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-
-  function render(l, r, matchedIndices = [], skippedIndices = [], isMismatch = false) {
-    track.innerHTML = "";
-    data.forEach((char, i) => {
-      const container = document.createElement("div");
-      container.className = "char-container";
-      
-      const box = document.createElement("div");
-      box.className = "char-box";
-      // Render spaces as actual visual spaces
-      box.innerHTML = char === ' ' ? '&nbsp;' : char;
-      
-      let labelText = "";
-      let labelClass = "";
-
-      if (skippedIndices.includes(i)) {
-        box.classList.add("skip");
-      } else if (matchedIndices.includes(i)) {
-        box.classList.add("match");
-      }
-
-      if (i === l && i === r) {
-        box.classList.add("both-ptr");
-        if (isMismatch) box.classList.add("mismatch");
-        labelText = "L/R";
-        labelClass = "both";
-      } else if (i === l) {
-        box.classList.add("left-ptr");
-        if (isMismatch) box.classList.add("mismatch");
-        labelText = "L";
-        labelClass = "left";
-      } else if (i === r) {
-        box.classList.add("right-ptr");
-        if (isMismatch) box.classList.add("mismatch");
-        labelText = "R";
-        labelClass = "right";
-      }
-
-      const label = document.createElement("div");
-      label.className = `ptr-label ${labelClass}`;
-      label.textContent = labelText;
-      
-      container.appendChild(box);
-      container.appendChild(label);
-      track.appendChild(container);
-    });
-  }
-
-  // Initial render
-  render(-1, -1);
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    
-    let l = 0;
-    let r = data.length - 1;
-    let matchedIndices = [];
-    let skippedIndices = [];
-    
-    render(l, r, matchedIndices, skippedIndices);
-
+  function build() {
+    steps = [];
+    let l = 0, r = s.length - 1, ops = 0, ok = true;
+    steps.push({ l, r, ops, line: 0, state: "norm", msg: `Start L=${l}, R=${r}`, ask: null });
     while (l < r) {
-      status.innerHTML = `Comparing pointers: L at index ${l}, R at index ${r}.`;
-      await delay(1200);
-
-      // Advance L if not alphanumeric
-      while (l < r && !isAlnum(data[l])) {
-        skippedIndices.push(l);
-        status.innerHTML = `Character '${data[l]}' is not alphanumeric. Moving L right.`;
-        l++;
-        render(l, r, matchedIndices, skippedIndices);
-        await delay(1000);
-      }
-
-      // Advance R if not alphanumeric
-      while (l < r && !isAlnum(data[r])) {
-        skippedIndices.push(r);
-        status.innerHTML = `Character '${data[r]}' is not alphanumeric. Moving R left.`;
-        r--;
-        render(l, r, matchedIndices, skippedIndices);
-        await delay(1000);
-      }
-
-      if (l >= r) break;
-
-      // Compare characters
-      let leftChar = data[l].toLowerCase();
-      let rightChar = data[r].toLowerCase();
-
-      status.innerHTML = `Comparing lowercase '${leftChar}' == '${rightChar}'...`;
-      await delay(1000);
-
-      if (leftChar !== rightChar) {
-        status.className = "status-panel error";
-        status.innerHTML = `<strong>Mismatch!</strong> '${leftChar}' != '${rightChar}'. String is not a palindrome.`;
-        render(l, r, matchedIndices, skippedIndices, true);
-        btn.disabled = false;
-        btn.textContent = "↻ Replay";
-        return;
-      } else {
-        status.innerHTML = `<strong>Match!</strong> Moving both pointers inward.`;
-        matchedIndices.push(l, r);
-        render(l, r, matchedIndices, skippedIndices);
-        await delay(1000);
-        l++;
-        r--;
-        render(l, r, matchedIndices, skippedIndices);
-      }
+      ops += 1;
+      const same = s[l] === s[r];
+      steps.push({
+        l, r, ops, line: same ? 4 : 3, state: same ? "ok" : "err",
+        msg: same ? `'${s[l]}' == '${s[r]}' → move L and R inward` : `'${s[l]}' != '${s[r]}' → Not a palindrome!`,
+        ask: { ans: same ? "match" : "mismatch", text: `Compare s[${l}]='${s[l]}' and s[${r}]='${s[r]}' — match or mismatch?` }
+      });
+      if (!same) { ok = false; break; }
+      l += 1; r -= 1;
     }
+    if (ok) steps.push({ l, r, ops, line: 5, state: "ok", msg: `All pairs matched — '${s}' is a palindrome!`, ask: null });
+    document.getElementById("bf-space").textContent = `${s.length} chars`;
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
 
-    // Finished loop successfully
-    if (l === r) {
-      if (!isAlnum(data[l])) skippedIndices.push(l);
-      else matchedIndices.push(l);
+  function render() {
+    const st = steps[idx];
+    vizEl.innerHTML = "";
+    for (let i = 0; i < s.length; i++) {
+      const el = document.createElement("div");
+      el.className = "viz-item";
+      if (i === st.l || i === st.r) {
+        if (st.state === "err") el.classList.add("is-error");
+        else if (st.state === "ok") el.classList.add("found");
+        else el.classList.add(i === st.l ? "is-left" : "is-right");
+      }
+      el.innerHTML = `<div>${s[i]}</div><div style="font-size:10px;color:var(--muted);">${i === st.l ? "L" : i === st.r ? "R" : i}</div>`;
+      vizEl.appendChild(el);
     }
+    statusEl.textContent = st.msg;
+    statusEl.style.color = st.state === "err" ? "var(--state-error)" : st.state === "ok" ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === st.line));
+    document.getElementById("v-lr").textContent = `${st.l}, ${st.r}`;
+    document.getElementById("v-ch").textContent = `${s[st.l] ?? "-"}, ${s[st.r] ?? "-"}`;
+    document.getElementById("v-ops").textContent = String(st.ops);
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+    if (predictToggle.checked && st.ask) {
+      waiting = true; stop();
+      predictQ.textContent = st.ask.text;
+      predictFb.textContent = "";
+      predictBox.classList.add("is-visible");
+    } else { waiting = false; predictBox.classList.remove("is-visible"); }
+  }
 
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Finished!</strong> Pointers crossed (L >= R). It is a valid palindrome!`;
-    render(-1, -1, matchedIndices, skippedIndices);
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer || waiting) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-ans]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const st = steps[idx]; if (!st || !st.ask) return;
+      const ok = btn.dataset.ans === st.ask.ans;
+      predictFb.textContent = ok ? "Correct!" : "Not quite — advancing.";
+      predictFb.style.color = ok ? "var(--state-done)" : "var(--state-error)";
+      waiting = false;
+      setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 480);
+    });
   });
+
+  runBtn.addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  shareBtn.addEventListener("click", async e => {
+    e.stopPropagation(); parse();
+    const url = new URL(window.location.href); url.searchParams.set("s", s);
+    window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); shareBtn.textContent = "Link Copied!"; setTimeout(() => { shareBtn.textContent = "Copy Share Link"; }, 1400); } catch (err) { shareBtn.textContent = "URL Updated"; }
+  });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  parse(); build(); render();
 })();
 </script>
-
 {% endblock %}

@@ -1,391 +1,239 @@
-<!-- difficulty: Medium | tags: array,two-pointers | category: Two Pointers -->
+<!-- difficulty: Medium | tags: array,two-pointers,greedy | category: Two Pointers -->
 {% extends "problems/base.html" %}
 {% block title %}Container With Most Water{% endblock %}
 {% block content %}
-
-<style>
-  /* Custom visualization styles only - core UI handled by site CSS */
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s ease;
-  }
-  .status-panel.success {
-    background: #dcfce7;
-    border-left-color: #16a34a;
-    color: #14532d;
-  }
-  .status-panel.info {
-    background: #fef9c3;
-    border-left-color: #eab308;
-    color: #713f12;
-  }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 24px 24px 40px 24px;
-    margin-bottom: 20px;
-  }
-  
-  .stats-bar {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 20px;
-    font-family: monospace;
-    font-size: 16px;
-  }
-  
-  .stat-box {
-    background: #fff;
-    border: 2px solid #cbd5e1;
-    padding: 10px 20px;
-    border-radius: 6px;
-    font-weight: bold;
-    color: #334155;
-  }
-  .stat-box.highlight {
-    border-color: #10b981;
-    background: #ecfdf5;
-    color: #047857;
-    animation: pop 0.4s ease-out;
-  }
-
-  .chart-container {
-    position: relative;
-    height: 250px;
-    width: 100%;
-    border-bottom: 3px solid #94a3b8;
-    border-left: 3px solid #94a3b8;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    padding-top: 20px;
-  }
-
-  .line-wrapper {
-    position: relative;
-    height: 100%;
-    width: 10px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    z-index: 2;
-  }
-
-  .line-bar {
-    width: 6px;
-    background-color: #94a3b8;
-    border-radius: 4px 4px 0 0;
-    transition: all 0.3s ease;
-  }
-  
-  .line-val {
-    position: absolute;
-    top: -25px;
-    font-size: 13px;
-    font-weight: bold;
-    color: #64748b;
-  }
-
-  .line-idx {
-    position: absolute;
-    bottom: -25px;
-    font-size: 12px;
-    color: #94a3b8;
-    font-family: monospace;
-  }
-
-  /* Pointer States */
-  .line-wrapper.ptr-left .line-bar {
-    background-color: #3b82f6;
-    width: 10px;
-    box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
-  }
-  .line-wrapper.ptr-left .line-val { color: #1d4ed8; font-size: 15px; }
-  .line-wrapper.ptr-left .line-idx { color: #3b82f6; font-weight: bold; }
-  
-  .line-wrapper.ptr-right .line-bar {
-    background-color: #a855f7;
-    width: 10px;
-    box-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
-  }
-  .line-wrapper.ptr-right .line-val { color: #7e22ce; font-size: 15px; }
-  .line-wrapper.ptr-right .line-idx { color: #a855f7; font-weight: bold; }
-
-  /* Water Visualization */
-  .water-overlay {
-    position: absolute;
-    bottom: 0;
-    background: rgba(14, 165, 233, 0.25);
-    border-top: 3px dashed #0ea5e9;
-    transition: all 0.5s ease-in-out;
-    z-index: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    opacity: 0;
-  }
-  .water-overlay.active {
-    opacity: 1;
-  }
-  
-  .water-text {
-    background: rgba(255, 255, 255, 0.9);
-    padding: 4px 10px;
-    border-radius: 4px;
-    font-weight: bold;
-    color: #0369a1;
-    font-family: monospace;
-    font-size: 14px;
-    border: 1px solid #7dd3fc;
-  }
-
-  @keyframes pop {
-    0% { transform: scale(0.9); }
-    50% { transform: scale(1.05); }
-    100% { transform: scale(1); }
-  }
-</style>
+{% include "problems/partials/study_lab_css.html" %}
 
 <h1>Container With Most Water</h1>
-<p>You are given an integer array <code>height</code> of length <code>n</code>. There are <code>n</code> vertical lines drawn such that the two endpoints of the <code>i<sup>th</sup></code> line are <code>(i, 0)</code> and <code>(i, height[i])</code>.</p>
-<p>Find two lines that together with the x-axis form a container, such that the container contains the most water. Return the maximum amount of water a container can store.</p>
+<p class="sub">Given vertical line heights, find two lines that form a container holding the maximum amount of water.</p>
 
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def maxArea(height: List[int]) -> int:
-    l, r = 0, len(height) - 1
-    max_area = 0
-    
-    while l < r:
-        area = min(height[l], height[r]) * (r - l)
-        max_area = max(max_area, area)
-        
-        if height[l] < height[r]:
-            l += 1
-        else:
-            r -= 1
-            
-    return max_area
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>int maxArea(vector&lt;int&gt;&amp; height) {
-    int l = 0;
-    int r = height.size() - 1;
-    int max_area = 0;
-    
-    while (l < r) {
-        int area = min(height[l], height[r]) * (r - l);
-        max_area = max(max_area, area);
-        
-        if (height[l] < height[r]) {
-            l++;
-        } else {
-            r--;
-        }
-    }
-    
-    return max_area;
-}
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public int maxArea(int[] height) {
-    int l = 0;
-    int r = height.length - 1;
-    int maxArea = 0;
-    
-    while (l < r) {
-        int area = Math.min(height[l], height[r]) * (r - l);
-        maxArea = Math.max(maxArea, area);
-        
-        if (height[l] < height[r]) {
-            l++;
-        } else {
-            r--;
-        }
-    }
-    
-    return maxArea;
-}
-</code></pre>
-</div>
-
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>height = [1, 8, 6, 2, 5, 4, 8, 3, 7]</code></p>
-
-<div id="viz" class="viz-container">
-  <div class="stats-bar">
-    <div id="current-calc" class="stat-box">Current Area: 0</div>
-    <div id="max-area-box" class="stat-box">Max Area: 0</div>
+<section class="lab-panel" aria-label="Container With Most Water visualizer">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="h-input">Heights (comma-separated, non-negative)</label>
+      <input id="h-input" class="lab-input" type="text" value="1, 8, 6, 2, 5, 4, 8, 3, 7" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
   </div>
-  
-  <div id="status" class="status-panel">Click Play to start the Two Pointers algorithm.</div>
-  
-  <div id="chart-viz" class="chart-container">
-    <div id="water-viz" class="water-overlay">
-      <div id="water-text" class="water-text"></div>
+
+  <div id="bars" class="bars-wrap" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="left">Move L → (left)</button>
+      <button type="button" class="btn" data-ans="right">Move R ← (right)</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
     </div>
   </div>
-</div>
 
-<button id="play" class="btn">▶ Play Animation</button>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option>
+        <option value="750" selected>1×</option>
+        <option value="380">2×</option>
+      </select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" />
+      Predict Next Step
+    </label>
+  </div>
+
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">l, r, best = 0, len(h) - 1, 0</div>
+      <div class="code-line" data-line="1">while l &lt; r:</div>
+      <div class="code-line" data-line="2">    area = min(h[l], h[r]) * (r - l)</div>
+      <div class="code-line" data-line="3">    best = max(best, area)</div>
+      <div class="code-line" data-line="4">    if h[l] &lt; h[r]: l += 1</div>
+      <div class="code-line" data-line="5">    else:           r -= 1</div>
+      <div class="code-line" data-line="6">return best</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">L, R</span><span class="var-val" id="v-lr">-</span></div>
+      <div class="var-row"><span class="var-name">h[L], h[R]</span><span class="var-val" id="v-hlr">-</span></div>
+      <div class="var-row"><span class="var-name">area</span><span class="var-val" id="v-area">-</span></div>
+      <div class="var-row"><span class="var-name">best</span><span class="var-val" id="v-best">0</span></div>
+      <div class="var-row"><span class="var-name">ops</span><span class="var-val" id="v-ops">0</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Brute Force vs Optimal</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Brute Force · O(n²)</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-ops">0 ops</div>
+    <div style="font-size:13px;color:var(--muted);">Checks every pair (i, j).</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Two Pointers · O(n)</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="opt-ops">0 ops</div>
+    <div style="font-size:13px;color:var(--muted);" id="opt-ratio">Always moves the shorter wall inward.</div>
+  </div>
+</section>
 
 <script>
 (function () {
-  const data = [1, 8, 6, 2, 5, 4, 8, 3, 7];
-  const maxVal = Math.max(...data);
-  const chartBox = document.getElementById("chart-viz");
-  const waterBox = document.getElementById("water-viz");
-  const waterText = document.getElementById("water-text");
-  const status = document.getElementById("status");
-  const currentCalcBox = document.getElementById("current-calc");
-  const maxAreaBox = document.getElementById("max-area-box");
-  const btn = document.getElementById("play");
+  const input = document.getElementById("h-input");
+  const runBtn = document.getElementById("run-btn");
+  const shareBtn = document.getElementById("share-btn");
+  const barsEl = document.getElementById("bars");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-  const delay = ms => new Promise(res => setTimeout(res, ms));
+  let h = [1, 8, 6, 2, 5, 4, 8, 3, 7];
+  let steps = [], idx = 0, timer = 0, waiting = false;
 
-  // Initialize bars
-  const lineWrappers = [];
-  data.forEach((val, i) => {
-    const wrapper = document.createElement("div");
-    wrapper.className = "line-wrapper";
-    
-    const valLabel = document.createElement("div");
-    valLabel.className = "line-val";
-    valLabel.textContent = val;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("h")) input.value = params.get("h");
 
-    const bar = document.createElement("div");
-    bar.className = "line-bar";
-    bar.style.height = `${(val / maxVal) * 100}%`;
+  function parse() {
+    const arr = input.value.split(",").map(s => Math.max(0, Number(s.trim()))).filter(v => !Number.isNaN(v));
+    h = arr.length >= 2 ? arr.slice(0, 14) : [1, 8, 6, 2, 5, 4, 8, 3, 7];
+    input.value = h.join(", ");
+  }
 
-    const idxLabel = document.createElement("div");
-    idxLabel.className = "line-idx";
-    idxLabel.textContent = i;
+  function build() {
+    steps = [];
+    let l = 0, r = h.length - 1, best = 0, bestPair = [0, 0], ops = 0;
+    steps.push({ l, r, area: 0, best, bestPair: null, line: 0, ops, msg: "Start with L at 0 and R at end.", ask: null });
+    while (l < r) {
+      ops += 1;
+      const area = Math.min(h[l], h[r]) * (r - l);
+      const improved = area > best;
+      if (improved) { best = area; bestPair = [l, r]; }
+      const move = h[l] < h[r] ? "left" : "right";
+      steps.push({
+        l, r, area, best, bestPair: [...bestPair], line: improved ? 3 : 2, ops,
+        msg: `area = min(${h[l]}, ${h[r]}) × ${r - l} = ${area}${improved ? " (new best!)" : ""}`,
+        ask: { ans: move, text: `h[L]=${h[l]} and h[R]=${h[r]} — which pointer moves?` }
+      });
+      if (h[l] < h[r]) l += 1; else r -= 1;
+    }
+    steps.push({ l, r, area: 0, best, bestPair: [...bestPair], line: 6, ops, msg: `Done! Maximum water = ${best}`, ask: null });
 
-    wrapper.appendChild(valLabel);
-    wrapper.appendChild(bar);
-    wrapper.appendChild(idxLabel);
-    chartBox.appendChild(wrapper);
-    lineWrappers.push(wrapper);
-  });
+    const bf = (h.length * (h.length - 1)) / 2;
+    document.getElementById("bf-ops").textContent = `${bf} ops`;
+    document.getElementById("opt-ops").textContent = `${ops} ops`;
+    document.getElementById("opt-ratio").textContent = `${(bf / Math.max(1, ops)).toFixed(1)}× fewer checks than brute force.`;
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
 
-  function render(l, r, maxArea, currentArea, isNewMax) {
-    // Reset all pointers
-    lineWrappers.forEach((w, i) => {
-      w.classList.remove("ptr-left", "ptr-right");
-      if (i === l) w.classList.add("ptr-left");
-      if (i === r) w.classList.add("ptr-right");
+  function render() {
+    const s = steps[idx];
+    const maxH = Math.max(1, ...h);
+    barsEl.innerHTML = "";
+    h.forEach((val, i) => {
+      const col = document.createElement("div");
+      col.className = "bar-col";
+      if (s.line === 6 && s.bestPair && (i === s.bestPair[0] || i === s.bestPair[1])) col.classList.add("is-best");
+      else if (i === s.l) col.classList.add("is-left");
+      else if (i === s.r) col.classList.add("is-right");
+      const px = Math.max(6, Math.round((val / maxH) * 112));
+      col.innerHTML = `<span style="font-size:11px;color:var(--text);">${val}</span><div class="bar-fill-v" style="height:${px}px;"></div><span style="font-size:10px;color:var(--muted);">${i === s.l ? "L" : i === s.r ? "R" : i}</span>`;
+      barsEl.appendChild(col);
     });
 
-    if (l !== -1 && r !== -1) {
-      const w = r - l;
-      const h = Math.min(data[l], data[r]);
-      
-      // Calculate CSS percentages for water block
-      // The chart uses flex with space-between. Left offset is exactly l / (len - 1)
-      const leftPercent = (l / (data.length - 1)) * 100;
-      const widthPercent = (w / (data.length - 1)) * 100;
-      const heightPercent = (h / maxVal) * 100;
-      
-      waterBox.style.left = `calc(${leftPercent}% + 5px)`; // slight offset for bar width center
-      waterBox.style.width = `calc(${widthPercent}% - 10px)`;
-      waterBox.style.height = `${heightPercent}%`;
-      waterBox.classList.add("active");
-      
-      waterText.innerHTML = `${w} &times; ${h} = <strong>${currentArea}</strong>`;
-      
-      currentCalcBox.innerHTML = `Current Area: min(${data[l]}, ${data[r]}) &times; ${w} = ${currentArea}`;
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.line === 6 ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-lr").textContent = `${s.l}, ${s.r}`;
+    document.getElementById("v-hlr").textContent = `${h[s.l] ?? "-"}, ${h[s.r] ?? "-"}`;
+    document.getElementById("v-area").textContent = String(s.area);
+    document.getElementById("v-best").textContent = String(s.best);
+    document.getElementById("v-ops").textContent = String(s.ops);
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+
+    if (predictToggle.checked && s.ask) {
+      waiting = true; stop();
+      predictQ.textContent = s.ask.text;
+      predictFb.textContent = "";
+      predictBox.classList.add("is-visible");
     } else {
-      waterBox.classList.remove("active");
-      currentCalcBox.innerHTML = `Current Area: 0`;
-    }
-    
-    maxAreaBox.innerHTML = `Max Area: ${maxArea}`;
-    if (isNewMax) {
-      maxAreaBox.classList.remove("highlight");
-      void maxAreaBox.offsetWidth; // trigger reflow
-      maxAreaBox.classList.add("highlight");
+      waiting = false;
+      predictBox.classList.remove("is-visible");
     }
   }
 
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    maxAreaBox.classList.remove("highlight");
-    
-    let l = 0;
-    let r = data.length - 1;
-    let maxArea = 0;
-    
-    while (l < r) {
-      let currentArea = Math.min(data[l], data[r]) * (r - l);
-      let isNewMax = currentArea > maxArea;
-      if (isNewMax) maxArea = currentArea;
-      
-      render(l, r, maxArea, currentArea, isNewMax);
-      
-      if (isNewMax) {
-        status.className = "status-panel success";
-        status.innerHTML = `<strong>New Max Area found!</strong> Area = ${currentArea}.`;
-      } else {
-        status.className = "status-panel";
-        status.innerHTML = `Area is ${currentArea}. Max remains ${maxArea}.`;
-      }
-      
-      await delay(1800); // Wait so user can read
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer || waiting) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx >= steps.length - 1) { stop(); return; }
+      idx += 1; render();
+    }, Number(speedSel.value));
+  }
 
-      if (data[l] < data[r]) {
-        status.className = "status-panel info";
-        status.innerHTML = `Left line (height ${data[l]}) < Right line (height ${data[r]}).<br>To find a potentially larger area, we must move the <strong>shorter</strong> line. Moving Left pointer right (L++).`;
-        await delay(2000);
-        l++;
-      } else {
-        status.className = "status-panel info";
-        status.innerHTML = `Right line (height ${data[r]}) &le; Left line (height ${data[l]}).<br>To find a potentially larger area, we must move the <strong>shorter</strong> line. Moving Right pointer left (R--).`;
-        await delay(2000);
-        r--;
-      }
-    }
-    
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Algorithm Complete!</strong> Pointers met. The maximum area is <strong>${maxArea}</strong>.`;
-    render(-1, -1, maxArea, 0, false);
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
+  document.querySelectorAll("[data-ans]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const s = steps[idx];
+      if (!s || !s.ask) return;
+      const ok = btn.dataset.ans === s.ask.ans;
+      predictFb.textContent = ok ? "Correct! Shorter wall limits the area." : `Move ${s.ask.ans.toUpperCase()} — the shorter line limits height.`;
+      predictFb.style.color = ok ? "var(--state-done)" : "var(--state-error)";
+      waiting = false;
+      setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 500);
+    });
   });
+
+  runBtn.addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  shareBtn.addEventListener("click", async e => {
+    e.stopPropagation(); parse();
+    const url = new URL(window.location.href); url.searchParams.set("h", h.join(","));
+    window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); shareBtn.textContent = "Link Copied!"; setTimeout(() => { shareBtn.textContent = "Copy Share Link"; }, 1400); } catch (err) { shareBtn.textContent = "URL Updated"; }
+  });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  parse(); build(); render();
 })();
 </script>
-
 {% endblock %}

@@ -2,288 +2,213 @@
 {% extends "problems/base.html" %}
 {% block title %}Valid Parentheses{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-  }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-  .status-panel.error { background: #fef2f2; border-left-color: #ef4444; color: #991b1b; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 24px;
-    margin-bottom: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 30px;
-  }
-  
-  .string-track {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding: 10px;
-    background: white;
-    border-radius: 8px;
-    border: 1px solid #cbd5e1;
-  }
-
-  .char-box {
-    width: 40px;
-    height: 40px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: #f1f5f9;
-    border: 2px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 20px;
-    font-weight: bold;
-    font-family: monospace;
-    color: #334155;
-    transition: all 0.3s ease;
-  }
-  .char-box.active {
-    border-color: #3b82f6;
-    background: #eff6ff;
-    color: #1d4ed8;
-    transform: translateY(-4px);
-    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
-  }
-  .char-box.done { opacity: 0.4; }
-
-  .stack-container {
-    display: flex;
-    flex-direction: column-reverse; /* Stacks from bottom up */
-    align-items: center;
-    width: 120px;
-    height: 250px;
-    border: 4px solid #64748b;
-    border-top: none;
-    border-radius: 0 0 8px 8px;
-    background: #f8fafc;
-    padding: 10px;
-    gap: 8px;
-    box-shadow: inset 0 -10px 20px rgba(0,0,0,0.05);
-  }
-  
-  .stack-item {
-    width: 100%;
-    height: 40px;
-    background: #3b82f6;
-    color: white;
-    font-size: 20px;
-    font-weight: bold;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border-radius: 4px;
-    animation: dropIn 0.3s ease-out;
-  }
-  .stack-item.pop { background: #ef4444; animation: popOut 0.3s ease-in forwards; }
-  .stack-item.match { background: #10b981; animation: matchOut 0.5s ease-in forwards; }
-
-  @keyframes dropIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-  @keyframes popOut { to { transform: translateY(-30px) scale(1.1); opacity: 0; } }
-  @keyframes matchOut { 50% { transform: scale(1.2); } 100% { transform: scale(0); opacity: 0; } }
-</style>
+{% include "problems/partials/study_lab_css.html" %}
 
 <h1>Valid Parentheses</h1>
-<p>Given a string <code>s</code> containing just the characters <code>'('</code>, <code>')'</code>, <code>'{'</code>, <code>'}'</code>, <code>'['</code> and <code>']'</code>, determine if the input string is valid.</p>
+<p class="sub">Determine if a string of brackets <code>()[]{}</code> closes in the correct LIFO order using a stack.</p>
 
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="str-input">Bracket String</label>
+      <input id="str-input" class="lab-input" type="text" value="({[]})" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
 
-<div class="tab-panel" id="tab-py">
-<pre><code>def isValid(s: str) -> bool:
-    stack = []
-    mapping = {")": "(", "}": "{", "]": "["}
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <div style="font-size:12px;color:var(--muted);margin-top:10px;">Stack (bottom → top):</div>
+  <div id="stack-viz" class="viz-box" style="min-height:46px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:10px;"></div>
+  <p id="status" class="lab-status"></p>
 
-    for char in s:
-        if char in mapping:
-            top_element = stack.pop() if stack else '#'
-            if mapping[char] != top_element:
-                return False
-        else:
-            stack.append(char)
-            
-    return not stack
-</code></pre>
-</div>
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="push">Push onto stack</button>
+      <button type="button" class="btn" data-ans="pop">Pop matching open</button>
+      <button type="button" class="btn" data-ans="fail">Mismatch → False</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
 
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>bool isValid(string s) {
-    stack&lt;char&gt; st;
-    for (char c : s) {
-        if (c == '(' || c == '{' || c == '[') {
-            st.push(c);
-        } else {
-            if (st.empty()) return false;
-            char top = st.top();
-            if ((c == ')' && top != '(') || 
-                (c == '}' && top != '{') || 
-                (c == ']' && top != '[')) {
-                return false;
-            }
-            st.pop();
-        }
-    }
-    return st.empty();
-}
-</code></pre>
-</div>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option>
+        <option value="750" selected>1×</option>
+        <option value="380">2×</option>
+      </select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" />
+      Predict Next Step
+    </label>
+  </div>
 
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public boolean isValid(String s) {
-    Stack&lt;Character&gt; stack = new Stack&lt;&gt;();
-    for (char c : s.toCharArray()) {
-        if (c == '(') stack.push(')');
-        else if (c == '{') stack.push('}');
-        else if (c == '[') stack.push(']');
-        else if (stack.isEmpty() || stack.pop() != c) return false;
-    }
-    return stack.isEmpty();
-}
-</code></pre>
-</div>
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
 
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>s = "{ [ ( ) ] }"</code></p>
-<div id="status" class="status-panel">Click Play to start the Stack algorithm.</div>
-
-<div id="viz" class="viz-container">
-  <div id="string-track" class="string-track"></div>
-  <div style="text-align: center; font-weight: bold; color: #64748b; font-size: 14px; text-transform: uppercase;">Stack</div>
-  <div id="stack-viz" class="stack-container"></div>
-</div>
-
-<button id="play" class="btn">▶ Play Animation</button>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">pairs = {')':'(', ']':'[', '}':'{'}</div>
+      <div class="code-line" data-line="1">stack = []</div>
+      <div class="code-line" data-line="2">for ch in s:</div>
+      <div class="code-line" data-line="3">    if ch in pairs:</div>
+      <div class="code-line" data-line="4">        if not stack or stack[-1] != pairs[ch]: return False</div>
+      <div class="code-line" data-line="5">        stack.pop()</div>
+      <div class="code-line" data-line="6">    else: stack.append(ch)</div>
+      <div class="code-line" data-line="7">return not stack</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">index (i)</span><span class="var-val" id="v-i">-</span></div>
+      <div class="var-row"><span class="var-name">char (ch)</span><span class="var-val" id="v-ch">-</span></div>
+      <div class="var-row"><span class="var-name">stack</span><span class="var-val" id="v-st">[]</span></div>
+      <div class="var-row"><span class="var-name">complexity</span><span class="var-val">O(n) time / O(n) space</span></div>
+    </div>
+  </div>
+</section>
 
 <script>
 (function () {
-  const str = "{[()]}";
-  const data = str.split("");
-  const track = document.getElementById("string-track");
-  const stackBox = document.getElementById("stack-viz");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
+  const input = document.getElementById("str-input");
+  const runBtn = document.getElementById("run-btn");
+  const shareBtn = document.getElementById("share-btn");
+  const vizEl = document.getElementById("viz");
+  const stackEl = document.getElementById("stack-viz");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+  const pairs = { ")": "(", "]": "[", "}": "{" };
 
-  const pairs = { ')': '(', '}': '{', ']': '[' };
-  const delay = ms => new Promise(res => setTimeout(res, ms));
+  let str = "({[]})", steps = [], idx = 0, timer = 0, waiting = false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("s")) input.value = params.get("s");
 
-  function renderString(activeIndex, doneIndices) {
-    track.innerHTML = "";
-    data.forEach((char, i) => {
-      const box = document.createElement("div");
-      box.className = "char-box";
-      box.textContent = char;
-      if (i === activeIndex) box.classList.add("active");
-      if (doneIndices.includes(i)) box.classList.add("done");
-      track.appendChild(box);
-    });
+  function parse() {
+    const clean = (input.value || "").replace(/[^()[\]{}]/g, "");
+    str = clean.length ? clean.slice(0, 20) : "({[]})";
+    input.value = str;
   }
 
-  renderString(-1, []);
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    stackBox.innerHTML = "";
-    
-    let stack = [];
-    let doneIndices = [];
-    
-    for (let i = 0; i < data.length; i++) {
-      let char = data[i];
-      renderString(i, doneIndices);
-      
-      if (!pairs[char]) {
-        // Open bracket -> push
-        status.innerHTML = `<strong>'${char}'</strong> is an opening bracket. <strong>Pushing</strong> to stack.`;
-        await delay(1000);
-        
-        stack.push(char);
-        const item = document.createElement("div");
-        item.className = "stack-item";
-        item.textContent = char;
-        item.id = `stack-${stack.length - 1}`;
-        stackBox.appendChild(item);
-        
+  function build() {
+    steps = [];
+    const stack = [];
+    let failed = false;
+    steps.push({ i: -1, ch: "-", stack: [], line: 1, state: "norm", msg: "Initialize empty stack []", ask: null });
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (pairs[ch]) {
+        if (!stack.length || stack[stack.length - 1] !== pairs[ch]) {
+          steps.push({ i, ch, stack: [...stack], line: 4, state: "err", msg: `Mismatch at '${ch}'! Return False`, ask: { ans: "fail", text: `Current '${ch}', top is '${stack[stack.length - 1] || "empty"}' — what happens?` } });
+          failed = true; break;
+        }
+        const popped = stack.pop();
+        steps.push({ i, ch, stack: [...stack], line: 5, state: "ok", msg: `Matched '${popped}${ch}' — popped stack`, ask: { ans: "pop", text: `Current '${ch}', top is '${popped}' — what happens?` } });
       } else {
-        // Close bracket -> pop and check
-        status.innerHTML = `<strong>'${char}'</strong> is a closing bracket. Checking top of stack...`;
-        await delay(1000);
-        
-        if (stack.length === 0) {
-          status.className = "status-panel error";
-          status.innerHTML = `Stack is empty! Nothing to match <strong>'${char}'</strong>. String is <strong>Invalid</strong>.`;
-          btn.disabled = false;
-          btn.textContent = "↻ Replay";
-          return;
-        }
-        
-        let topChar = stack.pop();
-        let topEl = document.getElementById(`stack-${stack.length}`);
-        
-        if (pairs[char] === topChar) {
-          status.innerHTML = `<strong>Match!</strong> '${topChar}' matches '${char}'. <strong>Popping</strong> from stack.`;
-          topEl.classList.add("match");
-          await delay(600);
-          topEl.remove();
-        } else {
-          status.className = "status-panel error";
-          status.innerHTML = `<strong>Mismatch!</strong> Top of stack is '${topChar}', but we need '${pairs[char]}' to match '${char}'. String is <strong>Invalid</strong>.`;
-          topEl.classList.add("pop");
-          btn.disabled = false;
-          btn.textContent = "↻ Replay";
-          return;
-        }
+        stack.push(ch);
+        steps.push({ i, ch, stack: [...stack], line: 6, state: "norm", msg: `Opening '${ch}' — push onto stack`, ask: { ans: "push", text: `Current '${ch}' — what happens?` } });
       }
-      
-      doneIndices.push(i);
-      await delay(500);
     }
-    
-    renderString(-1, doneIndices);
-    if (stack.length === 0) {
-      status.className = "status-panel success";
-      status.innerHTML = `<strong>Finished!</strong> Stack is empty. All parentheses matched. String is <strong>Valid</strong>.`;
-    } else {
-      status.className = "status-panel error";
-      status.innerHTML = `<strong>Finished!</strong> Stack is NOT empty. Unmatched opening brackets left. String is <strong>Invalid</strong>.`;
+    if (!failed) {
+      const valid = stack.length === 0;
+      steps.push({ i: -1, ch: "-", stack: [...stack], line: 7, state: valid ? "ok" : "err", msg: valid ? "Stack empty — Valid (True)!" : "Unclosed brackets remain — Invalid (False)", ask: null });
     }
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
+
+  function render() {
+    const s = steps[idx];
+    vizEl.innerHTML = "";
+    for (let i = 0; i < str.length; i++) {
+      const el = document.createElement("div");
+      el.className = "viz-item";
+      if (i === s.i) el.classList.add(s.state === "err" ? "is-error" : s.state === "ok" ? "found" : "active");
+      el.textContent = str[i];
+      vizEl.appendChild(el);
+    }
+    stackEl.innerHTML = s.stack.length ? s.stack.map(c => `<div class="viz-item is-left" style="padding:6px 12px;">${c}</div>`).join("") : `<span style="color:var(--muted);font-size:12.5px;align-self:center;padding:0 6px;">empty</span>`;
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.state === "err" ? "var(--state-error)" : s.state === "ok" ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-i").textContent = s.i >= 0 ? String(s.i) : "-";
+    document.getElementById("v-ch").textContent = s.ch;
+    document.getElementById("v-st").textContent = JSON.stringify(s.stack);
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+    if (predictToggle.checked && s.ask) {
+      waiting = true; stop();
+      predictQ.textContent = s.ask.text;
+      predictFb.textContent = "";
+      predictBox.classList.add("is-visible");
+    } else { waiting = false; predictBox.classList.remove("is-visible"); }
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer || waiting) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-ans]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const s = steps[idx]; if (!s || !s.ask) return;
+      const ok = btn.dataset.ans === s.ask.ans;
+      predictFb.textContent = ok ? "Correct!" : `Expected: ${s.ask.ans.toUpperCase()}.`;
+      predictFb.style.color = ok ? "var(--state-done)" : "var(--state-error)";
+      waiting = false;
+      setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 480);
+    });
   });
+
+  runBtn.addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  shareBtn.addEventListener("click", async e => {
+    e.stopPropagation(); parse();
+    const url = new URL(window.location.href); url.searchParams.set("s", str);
+    window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); shareBtn.textContent = "Link Copied!"; setTimeout(() => { shareBtn.textContent = "Copy Share Link"; }, 1400); } catch (err) { shareBtn.textContent = "URL Updated"; }
+  });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  parse(); build(); render();
 })();
 </script>
 {% endblock %}

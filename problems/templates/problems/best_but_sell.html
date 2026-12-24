@@ -1,237 +1,229 @@
-<!-- difficulty: Easy | tags: array,dynamic-programming | category: Arrays & Strings -->
+<!-- difficulty: Easy | tags: array,sliding-window,greedy | category: Arrays & Strings -->
 {% extends "problems/base.html" %}
 {% block title %}Best Time to Buy and Sell Stock{% endblock %}
 {% block content %}
-
-<style>
-  
-  
-  /* Bar Chart Visualization UI */
-  .stock-viz-container {
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    height: 200px;
-    background: #f9f9f9;
-    padding: 20px;
-    border-radius: 8px;
-    border: 1px solid #ddd;
-    margin: 20px 0;
-  }
-  .stock-bar-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    height: 100%;
-    flex: 1;
-  }
-  .stock-bar {
-    width: 100%;
-    background: #cbd5e1;
-    border-radius: 4px 4px 0 0;
-    transition: all 0.3s ease;
-    position: relative;
-  }
-  .stock-val {
-    margin-bottom: 5px;
-    font-weight: bold;
-    color: #333;
-  }
-  .stock-day {
-    margin-top: 8px;
-    font-size: 12px;
-    color: #666;
-  }
-  /* Animation States */
-  .stock-bar.min-price { background: #22c55e !important; box-shadow: 0 0 10px rgba(34, 197, 94, 0.5); }
-  .stock-bar.active { background: #3b82f6; }
-  .stock-bar.buy-target { background: #22c55e; }
-  .stock-bar.sell-target { background: #f59e0b; }
-  
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin-bottom: 15px;
-    min-height: 44px;
-  }
-  
-</style>
+{% include "problems/partials/study_lab_css.html" %}
 
 <h1>Best Time to Buy and Sell Stock</h1>
-<p>You are given an array <code>prices</code> where <code>prices[i]</code> is the price of a given stock on the <code>i<sup>th</sup></code> day.</p>
-<p>You want to maximize your profit by choosing a single day to buy one stock and choosing a different day in the future to sell that stock. Return the maximum profit you can achieve. If you cannot achieve any profit, return <code>0</code>.</p>
+<p class="sub">Pick one day to buy and a later day to sell to maximize profit. Track the lowest price seen so far in one pass.</p>
 
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="p-input">Stock Prices (comma-separated)</label>
+      <input id="p-input" class="lab-input" type="text" value="7, 1, 5, 3, 6, 4" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
 
-<div class="tab-panel" id="tab-py">
-<pre><code>def maxProfit(prices):
-    min_price = float('inf')
-    max_profit = 0
-    
-    for price in prices:
-        if price < min_price:
-            min_price = price
-        elif price - min_price > max_profit:
-            max_profit = price - min_price
-            
-    return max_profit
-</code></pre>
-</div>
+  <div id="bars" class="bars-wrap" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
 
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>int maxProfit(vector&lt;int&gt;&amp; prices) {
-    int min_price = INT_MAX;
-    int max_profit = 0;
-    
-    for (int price : prices) {
-        if (price < min_price) {
-            min_price = price;
-        } else if (price - min_price > max_profit) {
-            max_profit = price - min_price;
-        }
-    }
-    
-    return max_profit;
-}
-</code></pre>
-</div>
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="buy">Update min_price (new low)</button>
+      <button type="button" class="btn" data-ans="sell">Check profit (price - min)</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
 
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public int maxProfit(int[] prices) {
-    int minPrice = Integer.MAX_VALUE;
-    int maxProfit = 0;
-    
-    for (int price : prices) {
-        if (price < minPrice) {
-            minPrice = price;
-        } else if (price - minPrice > maxProfit) {
-            maxProfit = price - minPrice;
-        }
-    }
-    
-    return maxProfit;
-}
-</code></pre>
-</div>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option>
+        <option value="750" selected>1×</option>
+        <option value="380">2×</option>
+      </select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" />
+      Predict Next Step
+    </label>
+  </div>
 
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
 
-<h2>Visualization</h2>
-<p class="sub"><code>prices = [7, 1, 5, 3, 6, 4]</code></p>
-<div id="status" class="status-panel">Click Play to start the algorithm.</div>
-<div id="viz" class="stock-viz-container"></div>
-<button id="play" class="btn">▶ Play Animation</button>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">min_price, best = float('inf'), 0</div>
+      <div class="code-line" data-line="1">for i, price in enumerate(prices):</div>
+      <div class="code-line" data-line="2">    if price &lt; min_price:</div>
+      <div class="code-line" data-line="3">        min_price = price</div>
+      <div class="code-line" data-line="4">    else:</div>
+      <div class="code-line" data-line="5">        best = max(best, price - min_price)</div>
+      <div class="code-line" data-line="6">return best</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">day (i)</span><span class="var-val" id="v-i">-</span></div>
+      <div class="var-row"><span class="var-name">price</span><span class="var-val" id="v-p">-</span></div>
+      <div class="var-row"><span class="var-name">min_price</span><span class="var-val" id="v-min">-</span></div>
+      <div class="var-row"><span class="var-name">best profit</span><span class="var-val" id="v-best">0</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Brute Force vs Optimal</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Brute Force · O(n²)</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-ops">0 ops</div>
+    <div style="font-size:13px;color:var(--muted);">Tests every (buy, sell) day pair.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Single Pass · O(n)</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="opt-ops">0 ops</div>
+    <div style="font-size:13px;color:var(--muted);" id="opt-ratio">Tracks running min price in O(1) space.</div>
+  </div>
+</section>
 
 <script>
 (function () {
-  const prices = [7, 1, 5, 3, 6, 4];
-  const maxVal = Math.max(...prices);
-  const box = document.getElementById("viz");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
+  const input = document.getElementById("p-input");
+  const runBtn = document.getElementById("run-btn");
+  const shareBtn = document.getElementById("share-btn");
+  const barsEl = document.getElementById("bars");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-  function render(currentIndex, minIndex, finalBuyDay, finalSellDay) {
-    box.innerHTML = "";
-    prices.forEach((val, i) => {
-      const wrapper = document.createElement("div");
-      wrapper.className = "stock-bar-wrapper";
+  let prices = [7, 1, 5, 3, 6, 4], steps = [], idx = 0, timer = 0, waiting = false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("prices")) input.value = params.get("prices");
 
-      const valLabel = document.createElement("div");
-      valLabel.className = "stock-val";
-      valLabel.textContent = val;
-
-      const bar = document.createElement("div");
-      bar.className = "stock-bar";
-      bar.style.height = `${(val / maxVal) * 100}%`;
-
-      // Apply animation classes
-      if (finalBuyDay !== null && finalSellDay !== null) {
-        if (i === finalBuyDay) bar.classList.add("buy-target");
-        else if (i === finalSellDay) bar.classList.add("sell-target");
-      } else {
-        if (i === minIndex) bar.classList.add("min-price");
-        if (i === currentIndex && i !== minIndex) bar.classList.add("active");
-      }
-
-      const dayLabel = document.createElement("div");
-      dayLabel.className = "stock-day";
-      dayLabel.textContent = `Day ${i}`;
-
-      wrapper.appendChild(valLabel);
-      wrapper.appendChild(bar);
-      wrapper.appendChild(dayLabel);
-      box.appendChild(wrapper);
-    });
+  function parse() {
+    const a = input.value.split(",").map(s => Math.max(0, Number(s.trim()))).filter(v => !Number.isNaN(v));
+    prices = a.length >= 2 ? a.slice(0, 14) : [7, 1, 5, 3, 6, 4];
+    input.value = prices.join(", ");
   }
 
-  // Initial render
-  render(-1, -1, null, null);
-
-  btn.addEventListener("click", () => {
-    btn.disabled = true;
-    let i = 0;
-    let minPrice = Infinity;
-    let minIndex = -1;
-    let maxProfit = 0;
-    
-    let bestBuy = -1;
-    let bestSell = -1;
-
-    const step = setInterval(() => {
-      if (i >= prices.length) {
-        clearInterval(step);
-        btn.disabled = false;
-        btn.textContent = "↻ Replay";
-        status.innerHTML = `<strong>Finished!</strong> Max Profit is <strong>${maxProfit}</strong> (Buy on Day ${bestBuy} at ${prices[bestBuy]}, Sell on Day ${bestSell} at ${prices[bestSell]})`;
-        render(-1, -1, bestBuy, bestSell);
-        return;
-      }
-      
-      const price = prices[i];
-      let msg = `Day ${i}: Price = ${price}. `;
-
-      if (price < minPrice) {
-        minPrice = price;
-        minIndex = i;
-        msg += `<strong>New minimum price found!</strong> Min = ${minPrice}.`;
+  function build() {
+    steps = [];
+    let minP = Infinity, minIdx = -1, best = 0, bestSell = -1, bestBuy = -1;
+    steps.push({ i: -1, minIdx, bestBuy, bestSell, minP: "∞", best: 0, line: 0, msg: "Initialize min_price = ∞, best = 0", ask: null });
+    for (let i = 0; i < prices.length; i++) {
+      const p = prices[i];
+      if (p < minP) {
+        const ask = i > 0 ? { ans: "buy", text: `price=${p} vs min_price=${minP} — what do we do?` } : null;
+        minP = p; minIdx = i;
+        steps.push({ i, minIdx, bestBuy, bestSell, minP, best, line: 3, msg: `Day ${i}: new minimum buy price = ${p}`, ask });
       } else {
-        const currentProfit = price - minPrice;
-        msg += `Min price is ${minPrice}. Potential profit = ${price} - ${minPrice} = ${currentProfit}. `;
-        if (currentProfit > maxProfit) {
-          maxProfit = currentProfit;
-          bestBuy = minIndex;
-          bestSell = i;
-          msg += `<strong>New Max Profit: ${maxProfit}!</strong>`;
-        } else {
-          msg += `Max Profit remains ${maxProfit}.`;
-        }
+        const prof = p - minP;
+        const win = prof > best;
+        if (win) { best = prof; bestBuy = minIdx; bestSell = i; }
+        steps.push({
+          i, minIdx, bestBuy, bestSell, minP, best, line: 5,
+          msg: `Day ${i}: sell at ${p} → profit ${p} - ${minP} = ${prof}${win ? " (new best!)" : ""}`,
+          ask: { ans: "sell", text: `price=${p} vs min_price=${minP} — what do we do?` }
+        });
       }
+    }
+    steps.push({ i: -1, minIdx, bestBuy, bestSell, minP, best, line: 6, msg: `Done! Max profit = ${best}`, ask: null });
+    const bf = (prices.length * (prices.length - 1)) / 2;
+    document.getElementById("bf-ops").textContent = `${bf} ops`;
+    document.getElementById("opt-ops").textContent = `${prices.length} ops`;
+    document.getElementById("opt-ratio").textContent = `${(bf / Math.max(1, prices.length)).toFixed(1)}× fewer ops.`;
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
 
-      status.innerHTML = msg;
-      render(i, minIndex, null, null);
-      i++;
-    }, 1200); // 1.2 seconds per step so the user can read the text
+  function render() {
+    const s = steps[idx];
+    const maxP = Math.max(1, ...prices);
+    barsEl.innerHTML = "";
+    prices.forEach((p, i) => {
+      const col = document.createElement("div");
+      col.className = "bar-col";
+      if (s.line === 6 && s.best > 0 && (i === s.bestBuy || i === s.bestSell)) col.classList.add("is-best");
+      else if (i === s.minIdx) col.classList.add("is-left");
+      else if (i === s.i) col.classList.add("is-right");
+      const px = Math.max(8, Math.round((p / maxP) * 112));
+      col.innerHTML = `<span style="font-size:11px;">${p}</span><div class="bar-fill-v" style="height:${px}px;"></div><span style="font-size:10px;color:var(--muted);">${i === s.minIdx ? "min" : `d${i}`}</span>`;
+      barsEl.appendChild(col);
+    });
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.line === 6 ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-i").textContent = s.i >= 0 ? String(s.i) : "-";
+    document.getElementById("v-p").textContent = s.i >= 0 ? String(prices[s.i]) : "-";
+    document.getElementById("v-min").textContent = String(s.minP);
+    document.getElementById("v-best").textContent = String(s.best);
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+    if (predictToggle.checked && s.ask) {
+      waiting = true; stop();
+      predictQ.textContent = s.ask.text;
+      predictFb.textContent = "";
+      predictBox.classList.add("is-visible");
+    } else { waiting = false; predictBox.classList.remove("is-visible"); }
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer || waiting) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-ans]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const s = steps[idx]; if (!s || !s.ask) return;
+      const ok = btn.dataset.ans === s.ask.ans;
+      predictFb.textContent = ok ? "Correct!" : "Not quite — advancing.";
+      predictFb.style.color = ok ? "var(--state-done)" : "var(--state-error)";
+      waiting = false;
+      setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 480);
+    });
   });
+
+  runBtn.addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  shareBtn.addEventListener("click", async e => {
+    e.stopPropagation(); parse();
+    const url = new URL(window.location.href); url.searchParams.set("prices", prices.join(","));
+    window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); shareBtn.textContent = "Link Copied!"; setTimeout(() => { shareBtn.textContent = "Copy Share Link"; }, 1400); } catch (err) { shareBtn.textContent = "URL Updated"; }
+  });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  parse(); build(); render();
 })();
 </script>
-
 {% endblock %}
