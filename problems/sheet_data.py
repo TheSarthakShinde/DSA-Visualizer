@@ -34,7 +34,7 @@ PLACEMENT_SHEET = [
         "description": "Track running extrema, min/max profit, and dynamic contiguous subarrays.",
         "problems": [
             {"title": "Best Time to Buy and Sell Stock", "difficulty": "Easy", "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/", "slug": "best_but_sell"},
-            {"title": "Maximum Subarray (Kadane's)", "difficulty": "Medium", "url": "https://leetcode.com/problems/maximum-subarray/", "slug": ""},
+            {"title": "Maximum Subarray (Kadane's)", "difficulty": "Medium", "url": "https://leetcode.com/problems/maximum-subarray/", "slug": "kadanes_algorithm"},
             {"title": "Longest Substring Without Repeating Characters", "difficulty": "Medium", "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/", "slug": ""},
             {"title": "Minimum Window Substring", "difficulty": "Hard", "url": "https://leetcode.com/problems/minimum-window-substring/", "slug": ""},
         ],

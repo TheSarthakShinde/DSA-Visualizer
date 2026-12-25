@@ -1,0 +1,312 @@
+<!-- difficulty: Medium | tags: array,two-pointers | category: Two Pointers -->
+{% extends "problems/base.html" %}
+{% block title %}4Sum{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .lab-error { display:none; margin-top:8px; padding:8px 12px; border-radius:8px; border:1px solid rgba(248,113,113,0.45); background:rgba(248,113,113,0.12); color:var(--state-error); font-size:13px; }
+  .lab-error.is-visible { display:block; }
+</style>
+
+<h1>4Sum</h1>
+<p class="sub">Find all unique quadruplets <code>[a, b, c, d]</code> that sum to <code>target</code> using sorting, two fixed indices, and two inward pointers.</p>
+
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="arr-input">Array (comma-separated integers)</label>
+      <input id="arr-input" class="lab-input" type="text" value="1, 0, -1, 0, -2, 2" />
+    </div>
+    <div class="input-group input-group--sm">
+      <label for="tgt-input">Target</label>
+      <input id="tgt-input" class="lab-input" type="number" value="0" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="left">Sum &lt; target → L++</button>
+      <button type="button" class="btn" data-ans="right">Sum &gt; target → R--</button>
+      <button type="button" class="btn" data-ans="found">Equal → Save quadruplet</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="380">2×</option></select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" /> Predict Next Step
+    </label>
+  </div>
+
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">nums.sort(); res = []</div>
+      <div class="code-line" data-line="1">for i in range(n - 3):</div>
+      <div class="code-line" data-line="2">    for j in range(i + 1, n - 2):</div>
+      <div class="code-line" data-line="3">        l, r = j + 1, n - 1</div>
+      <div class="code-line" data-line="4">        while l &lt; r:</div>
+      <div class="code-line" data-line="5">            s = nums[i] + nums[j] + nums[l] + nums[r]</div>
+      <div class="code-line" data-line="6">            if s &lt; target: l += 1</div>
+      <div class="code-line" data-line="7">            elif s &gt; target: r -= 1</div>
+      <div class="code-line" data-line="8">            else: res.append([nums[i], nums[j], nums[l], nums[r]]); l += 1; r -= 1</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">i, j, L, R</span><span class="var-val" id="v-idx">-</span></div>
+      <div class="var-row"><span class="var-name">sum / target</span><span class="var-val" id="v-sum">-</span></div>
+      <div class="var-row"><span class="var-name">quadruplets</span><span class="var-val" id="v-res">[]</span></div>
+      <div class="var-row"><span class="var-name">checks</span><span class="var-val" id="v-ops">0</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Brute Force vs Two Pointers</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">4 Nested Loops · O(n⁴)</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-ops">0 checks</div>
+    <div style="font-size:13px;color:var(--muted);">Enumerates every 4-tuple (i, j, k, m).</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Sort + Two Pointers · O(n³)</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="opt-ops">0 checks</div>
+    <div style="font-size:13px;color:var(--muted);" id="opt-note">Reduces 4 loops to 3 using sorted inward pointers.</div>
+  </div>
+</section>
+
+<h2>Solution</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="py">Python</button>
+  <button class="tab-btn" data-tab="cpp">C++</button>
+  <button class="tab-btn" data-tab="java">Java</button>
+</div>
+<div class="tab-panel" id="tab-py"><pre><code>def fourSum(nums, target):
+    nums.sort()
+    n, res = len(nums), []
+    for i in range(n - 3):
+        if i &gt; 0 and nums[i] == nums[i - 1]: continue
+        for j in range(i + 1, n - 2):
+            if j &gt; i + 1 and nums[j] == nums[j - 1]: continue
+            l, r = j + 1, n - 1
+            while l &lt; r:
+                s = nums[i] + nums[j] + nums[l] + nums[r]
+                if s &lt; target: l += 1
+                elif s &gt; target: r -= 1
+                else:
+                    res.append([nums[i], nums[j], nums[l], nums[r]])
+                    l += 1; r -= 1
+                    while l &lt; r and nums[l] == nums[l - 1]: l += 1
+    return res</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>vector&lt;vector&lt;int&gt;&gt; fourSum(vector&lt;int&gt;&amp; nums, int target) {
+    sort(nums.begin(), nums.end());
+    int n = nums.size();
+    vector&lt;vector&lt;int&gt;&gt; res;
+    for (int i = 0; i &lt; n - 3; i++) {
+        if (i &gt; 0 &amp;&amp; nums[i] == nums[i - 1]) continue;
+        for (int j = i + 1; j &lt; n - 2; j++) {
+            if (j &gt; i + 1 &amp;&amp; nums[j] == nums[j - 1]) continue;
+            int l = j + 1, r = n - 1;
+            while (l &lt; r) {
+                long long s = 1LL*nums[i]+nums[j]+nums[l]+nums[r];
+                if (s &lt; target) l++;
+                else if (s &gt; target) r--;
+                else {
+                    res.push_back({nums[i], nums[j], nums[l++], nums[r--]});
+                    while (l &lt; r &amp;&amp; nums[l] == nums[l - 1]) l++;
+                }
+            }
+        }
+    }
+    return res;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public List&lt;List&lt;Integer&gt;&gt; fourSum(int[] nums, int target) {
+    Arrays.sort(nums);
+    int n = nums.length;
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    for (int i = 0; i &lt; n - 3; i++) {
+        if (i &gt; 0 &amp;&amp; nums[i] == nums[i - 1]) continue;
+        for (int j = i + 1; j &lt; n - 2; j++) {
+            if (j &gt; i + 1 &amp;&amp; nums[j] == nums[j - 1]) continue;
+            int l = j + 1, r = n - 1;
+            while (l &lt; r) {
+                long s = (long)nums[i]+nums[j]+nums[l]+nums[r];
+                if (s &lt; target) l++;
+                else if (s &gt; target) r--;
+                else {
+                    res.add(Arrays.asList(nums[i], nums[j], nums[l++], nums[r--]));
+                    while (l &lt; r &amp;&amp; nums[l] == nums[l - 1]) l++;
+                }
+            }
+        }
+    }
+    return res;
+}</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(p => { p.style.display = "none"; });
+  btn.classList.add("active");
+  document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+}));
+(function () {
+  const arrIn = document.getElementById("arr-input");
+  const tgtIn = document.getElementById("tgt-input");
+  const errEl = document.getElementById("input-error");
+  const vizEl = document.getElementById("viz");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+  const INT_RE = /^-?\d+$/;
+
+  let nums = [-2, -1, 0, 0, 1, 2], target = 0, steps = [], idx = 0, timer = 0, waiting = false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("nums")) arrIn.value = params.get("nums");
+  if (params.get("target") !== null && params.get("target") !== "") tgtIn.value = params.get("target");
+
+  function showErr(m) { errEl.textContent = m; errEl.classList.toggle("is-visible", Boolean(m)); }
+  function parse() {
+    const raw = arrIn.value.trim();
+    if (!raw) { showErr("Please enter at least 4 comma-separated integers."); return false; }
+    const out = [];
+    for (const t of raw.split(",")) {
+      const tok = t.trim();
+      if (!tok) { showErr("Remove empty values between commas."); return false; }
+      if (!INT_RE.test(tok)) { showErr(`Enter only comma-separated integers. Invalid value: ${tok}`); return false; }
+      out.push(parseInt(tok, 10));
+    }
+    if (out.length < 4) { showErr("Please enter at least 4 integers."); return false; }
+    if (out.length > 10) { showErr("Please enter at most 10 integers."); return false; }
+    const rt = tgtIn.value.trim();
+    if (!rt) { showErr("Target is required."); return false; }
+    if (!INT_RE.test(rt)) { showErr(`Target must be an integer. Invalid value: ${rt}`); return false; }
+    showErr(""); nums = out.sort((a, b) => a - b); target = parseInt(rt, 10); return true;
+  }
+
+  function build() {
+    steps = [];
+    const n = nums.length, res = [];
+    let ops = 0;
+    steps.push({ i:-1, j:-1, l:-1, r:-1, sum:"-", res:[], ops:0, line:0, found:false, done:false, msg:`Sorted: [${nums.join(", ")}], target=${target}`, ask:null });
+    for (let i = 0; i < n - 3; i++) {
+      if (i > 0 && nums[i] === nums[i - 1]) continue;
+      for (let j = i + 1; j < n - 2; j++) {
+        if (j > i + 1 && nums[j] === nums[j - 1]) continue;
+        let l = j + 1, r = n - 1;
+        while (l < r) {
+          ops += 1;
+          const s = nums[i] + nums[j] + nums[l] + nums[r];
+          const ans = s < target ? "left" : s > target ? "right" : "found";
+          if (ans === "found") {
+            res.push([nums[i], nums[j], nums[l], nums[r]]);
+            steps.push({ i, j, l, r, sum:s, res:res.map(x=>[...x]), ops, line:8, found:true, done:false, msg:`Match! [${nums[i]}, ${nums[j]}, ${nums[l]}, ${nums[r]}] == ${target}`, ask:{ ans, text:`Sum = ${s} vs target ${target} — what next?` } });
+            l += 1; r -= 1;
+            while (l < r && nums[l] === nums[l - 1]) l += 1;
+          } else {
+            steps.push({ i, j, l, r, sum:s, res:res.map(x=>[...x]), ops, line:ans==="left"?6:7, found:false, done:false, msg:`Sum = ${s} ${s<target?"<":">"} ${target} → ${ans==="left"?"L++":"R--"}`, ask:{ ans, text:`Sum = ${s} vs target ${target} — which pointer moves?` } });
+            if (ans === "left") l += 1; else r -= 1;
+          }
+        }
+      }
+    }
+    steps.push({ i:-1, j:-1, l:-1, r:-1, sum:"-", res:res.map(x=>[...x]), ops, line:8, found:false, done:true, msg:`Done! Found ${res.length} unique quadruplet(s).`, ask:null });
+    const bf = Math.floor((n * (n - 1) * (n - 2) * (n - 3)) / 24);
+    document.getElementById("bf-ops").textContent = `${bf} check${bf===1?"":"s"}`;
+    document.getElementById("opt-ops").textContent = `${ops} check${ops===1?"":"s"}`;
+    const diff = bf - ops;
+    document.getElementById("opt-note").textContent = diff > 0
+      ? `Two pointers skipped ${diff} quadruplet check(s).`
+      : diff < 0
+        ? `Used ${Math.abs(diff)} extra check(s) on this small input, but scales as O(n³) vs O(n⁴).`
+        : `Same check count on this tiny array — two pointers wins as n grows.`;
+    slider.max = String(steps.length - 1); idx = 0;
+  }
+
+  function render() {
+    const s = steps[idx];
+    vizEl.innerHTML = "";
+    nums.forEach((v, k) => {
+      const el = document.createElement("div"); el.className = "viz-item";
+      if (s.found && [s.i, s.j, s.l, s.r].includes(k)) el.classList.add("found");
+      else if (k === s.i || k === s.j) el.classList.add("is-mid");
+      else if (k === s.l) el.classList.add("is-left");
+      else if (k === s.r) el.classList.add("is-right");
+      const tag = k === s.i ? "i" : k === s.j ? "j" : k === s.l ? "L" : k === s.r ? "R" : `[${k}]`;
+      el.innerHTML = `<div>${v}</div><div style="font-size:10px;color:var(--muted);">${tag}</div>`;
+      vizEl.appendChild(el);
+    });
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.found || s.done ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-idx").textContent = s.i >= 0 ? `${s.i}, ${s.j}, ${s.l}, ${s.r}` : "-";
+    document.getElementById("v-sum").textContent = `${s.sum} / ${target}`;
+    document.getElementById("v-res").textContent = JSON.stringify(s.res);
+    document.getElementById("v-ops").textContent = String(s.ops);
+    slider.value = String(idx); stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0; nextBtn.disabled = idx >= steps.length - 1;
+    if (predictToggle.checked && s.ask) { waiting = true; stop(); predictQ.textContent = s.ask.text; predictFb.textContent = ""; predictBox.classList.add("is-visible"); }
+    else { waiting = false; predictBox.classList.remove("is-visible"); }
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() { if (timer || waiting) return; if (idx >= steps.length - 1) idx = 0; playBtn.textContent = "Pause"; timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value)); }
+  document.querySelectorAll("[data-ans]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation(); const s = steps[idx]; if (!s || !s.ask) return;
+    predictFb.textContent = btn.dataset.ans === s.ask.ans ? "Correct!" : "Not quite — advancing.";
+    predictFb.style.color = btn.dataset.ans === s.ask.ans ? "var(--state-done)" : "var(--state-error)";
+    waiting = false; setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 450);
+  }));
+  document.getElementById("run-btn").addEventListener("click", e => { e.stopPropagation(); stop(); if (parse()) { build(); render(); } });
+  document.getElementById("share-btn").addEventListener("click", async e => {
+    e.stopPropagation(); if (!parse()) return;
+    const url = new URL(window.location.href); url.searchParams.set("nums", arrIn.value.trim()); url.searchParams.set("target", String(target)); window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); e.target.textContent = "Link Copied!"; setTimeout(() => { e.target.textContent = "Copy Share Link"; }, 1400); } catch (err) { e.target.textContent = "URL Updated"; }
+  });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+  if (parse()) { build(); render(); } else { nums = [-2, -1, 0, 0, 1, 2]; target = 0; build(); render(); }
+})();
+</script>
+{% endblock %}

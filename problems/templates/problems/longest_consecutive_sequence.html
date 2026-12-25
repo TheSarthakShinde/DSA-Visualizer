@@ -1,0 +1,267 @@
+<!-- difficulty: Medium | tags: array,hashmap | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Longest Consecutive Sequence{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .lab-error { display:none; margin-top:8px; padding:8px 12px; border-radius:8px; border:1px solid rgba(248,113,113,0.45); background:rgba(248,113,113,0.12); color:var(--state-error); font-size:13px; }
+  .lab-error.is-visible { display:block; }
+</style>
+
+<h1>Longest Consecutive Sequence</h1>
+<p class="sub">Find the length of the longest consecutive elements sequence in O(n) time by only starting counts when <code>num - 1</code> is not in the hash set.</p>
+
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="arr-input">Array (comma-separated integers)</label>
+      <input id="arr-input" class="lab-input" type="text" value="100, 4, 200, 1, 3, 2" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="start">Start sequence (n-1 not in set)</button>
+      <button type="button" class="btn" data-ans="skip">Skip (n-1 exists in set)</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="380">2×</option></select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" /> Predict Next Step
+    </label>
+  </div>
+
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">s = set(nums); best = 0</div>
+      <div class="code-line" data-line="1">for n in s:</div>
+      <div class="code-line" data-line="2">    if n - 1 not in s:</div>
+      <div class="code-line" data-line="3">        cur = n</div>
+      <div class="code-line" data-line="4">        while cur + 1 in s: cur += 1</div>
+      <div class="code-line" data-line="5">        best = max(best, cur - n + 1)</div>
+      <div class="code-line" data-line="6">return best</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">current start (n)</span><span class="var-val" id="v-n">-</span></div>
+      <div class="var-row"><span class="var-name">active sequence</span><span class="var-val" id="v-seq">[]</span></div>
+      <div class="var-row"><span class="var-name">best length</span><span class="var-val" id="v-best">0</span></div>
+      <div class="var-row"><span class="var-name">hash lookups</span><span class="var-val" id="v-ops">0</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Sorting vs Hash Set</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Sort + Scan · O(n log n)</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-ops">0 ops</div>
+    <div style="font-size:13px;color:var(--muted);">Sorts the whole array first, then counts consecutive runs.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Hash Set · O(n)</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="opt-ops">0 lookups</div>
+    <div style="font-size:13px;color:var(--muted);" id="opt-note">Each element is visited as part of a run at most once.</div>
+  </div>
+</section>
+
+<h2>Solution</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="py">Python</button>
+  <button class="tab-btn" data-tab="cpp">C++</button>
+  <button class="tab-btn" data-tab="java">Java</button>
+</div>
+<div class="tab-panel" id="tab-py"><pre><code>def longestConsecutive(nums):
+    s = set(nums)
+    best = 0
+    for n in s:
+        if n - 1 not in s:
+            cur = n
+            while cur + 1 in s:
+                cur += 1
+            best = max(best, cur - n + 1)
+    return best</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>int longestConsecutive(vector&lt;int&gt;&amp; nums) {
+    unordered_set&lt;int&gt; s(nums.begin(), nums.end());
+    int best = 0;
+    for (int n : s) {
+        if (!s.count(n - 1)) {
+            int cur = n;
+            while (s.count(cur + 1)) cur++;
+            best = max(best, cur - n + 1);
+        }
+    }
+    return best;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public int longestConsecutive(int[] nums) {
+    Set&lt;Integer&gt; s = new HashSet&lt;&gt;();
+    for (int x : nums) s.add(x);
+    int best = 0;
+    for (int n : s) {
+        if (!s.contains(n - 1)) {
+            int cur = n;
+            while (s.contains(cur + 1)) cur++;
+            best = Math.max(best, cur - n + 1);
+        }
+    }
+    return best;
+}</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(p => { p.style.display = "none"; });
+  btn.classList.add("active");
+  document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+}));
+(function () {
+  const arrIn = document.getElementById("arr-input");
+  const errEl = document.getElementById("input-error");
+  const vizEl = document.getElementById("viz");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+  const INT_RE = /^-?\d+$/;
+
+  let nums = [100, 4, 200, 1, 3, 2], uniq = [], steps = [], idx = 0, timer = 0, waiting = false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("nums")) arrIn.value = params.get("nums");
+
+  function showErr(m) { errEl.textContent = m; errEl.classList.toggle("is-visible", Boolean(m)); }
+  function parse() {
+    const raw = arrIn.value.trim();
+    if (!raw) { showErr("Please enter at least 1 comma-separated integer."); return false; }
+    const out = [];
+    for (const t of raw.split(",")) {
+      const tok = t.trim();
+      if (!tok) { showErr("Remove empty values between commas."); return false; }
+      if (!INT_RE.test(tok)) { showErr(`Enter only comma-separated integers. Invalid value: ${tok}`); return false; }
+      out.push(parseInt(tok, 10));
+    }
+    if (out.length > 16) { showErr("Please enter at most 16 integers."); return false; }
+    showErr(""); nums = out; return true;
+  }
+
+  function build() {
+    const set = new Set(nums);
+    uniq = [...set];
+    steps = [];
+    let best = 0, bestSeq = [], ops = 0;
+    steps.push({ active: null, seq: [], best: 0, bestSeq: [], ops: 0, line: 0, done: false, msg: `Built hash set with ${uniq.length} unique value(s).`, ask: null });
+    for (const n of uniq) {
+      ops += 1;
+      const isStart = !set.has(n - 1);
+      if (!isStart) {
+        steps.push({ active: n, seq: [], best, bestSeq: [...bestSeq], ops, line: 2, done: false, msg: `${n - 1} exists in set → skip ${n} (not a sequence start).`, ask: { ans: "skip", text: `Checking n=${n}: is ${n - 1} missing from the set?` } });
+        continue;
+      }
+      const seq = [n];
+      let cur = n;
+      while (set.has(cur + 1)) { ops += 1; cur += 1; seq.push(cur); }
+      ops += 1;
+      if (seq.length > best) { best = seq.length; bestSeq = [...seq]; }
+      steps.push({ active: n, seq: [...seq], best, bestSeq: [...bestSeq], ops, line: 5, done: false, msg: `Start at ${n} → sequence [${seq.join(", ")}] (length ${seq.length}), best = ${best}.`, ask: { ans: "start", text: `Checking n=${n}: start a sequence or skip?` } });
+    }
+    steps.push({ active: null, seq: [...bestSeq], best, bestSeq: [...bestSeq], ops, line: 6, done: true, msg: `Done! Longest consecutive sequence is [${bestSeq.join(", ")}] (length ${best}).`, ask: null });
+
+    const sortOps = Math.ceil(nums.length * Math.max(1, Math.log2(nums.length)));
+    document.getElementById("bf-ops").textContent = `~${sortOps} ops`;
+    document.getElementById("opt-ops").textContent = `${ops} lookup${ops === 1 ? "" : "s"}`;
+    const diff = sortOps - ops;
+    document.getElementById("opt-note").textContent = diff > 0
+      ? `${diff} fewer approximate ops than sorting on this input.`
+      : diff < 0
+        ? `Hash set did ${Math.abs(diff)} extra lookup(s) on this small input, but stays O(n) as n grows.`
+        : `Similar work on this small input — hash set wins as n grows (O(n) vs O(n log n)).`;
+    slider.max = String(steps.length - 1); idx = 0;
+  }
+
+  function render() {
+    const s = steps[idx];
+    vizEl.innerHTML = "";
+    uniq.forEach(v => {
+      const el = document.createElement("div");
+      el.className = "viz-item";
+      if (s.done && s.bestSeq.includes(v)) el.classList.add("found");
+      else if (s.seq.includes(v)) el.classList.add("is-left");
+      else if (v === s.active) el.classList.add("active");
+      el.textContent = String(v);
+      vizEl.appendChild(el);
+    });
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.done ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-n").textContent = s.active !== null ? String(s.active) : "-";
+    document.getElementById("v-seq").textContent = `[${s.seq.join(", ")}]`;
+    document.getElementById("v-best").textContent = String(s.best);
+    document.getElementById("v-ops").textContent = String(s.ops);
+    slider.value = String(idx); stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0; nextBtn.disabled = idx >= steps.length - 1;
+    if (predictToggle.checked && s.ask) { waiting = true; stop(); predictQ.textContent = s.ask.text; predictFb.textContent = ""; predictBox.classList.add("is-visible"); }
+    else { waiting = false; predictBox.classList.remove("is-visible"); }
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() { if (timer || waiting) return; if (idx >= steps.length - 1) idx = 0; playBtn.textContent = "Pause"; timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value)); }
+  document.querySelectorAll("[data-ans]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation(); const s = steps[idx]; if (!s || !s.ask) return;
+    predictFb.textContent = btn.dataset.ans === s.ask.ans ? "Correct!" : "Not quite — advancing.";
+    predictFb.style.color = btn.dataset.ans === s.ask.ans ? "var(--state-done)" : "var(--state-error)";
+    waiting = false; setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 450);
+  }));
+  document.getElementById("run-btn").addEventListener("click", e => { e.stopPropagation(); stop(); if (parse()) { build(); render(); } });
+  document.getElementById("share-btn").addEventListener("click", async e => {
+    e.stopPropagation(); if (!parse()) return;
+    const url = new URL(window.location.href); url.searchParams.set("nums", nums.join(",")); window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); e.target.textContent = "Link Copied!"; setTimeout(() => { e.target.textContent = "Copy Share Link"; }, 1400); } catch (err) { e.target.textContent = "URL Updated"; }
+  });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+  if (parse()) { build(); render(); } else { nums = [100, 4, 200, 1, 3, 2]; build(); render(); }
+})();
+</script>
+{% endblock %}

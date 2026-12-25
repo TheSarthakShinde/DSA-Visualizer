@@ -1,167 +1,93 @@
-<!-- difficulty: Medium | tags: array,two-pointers,sorting | category: Arrays & Strings -->
+<!-- difficulty: Medium | tags: array,two-pointers | category: Two Pointers -->
 {% extends "problems/base.html" %}
-{% block title %}Sort Colors{% endblock %}
+{% block title %}Sort Colors (0's, 1's and 2's){% endblock %}
 {% block content %}
+{% include "problems/partials/study_lab_css.html" %}
 
 <style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 18px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s ease;
-  }
-  .status-panel.success {
-    background: #dcfce7;
-    border-left-color: #16a34a;
-    color: #166534;
-  }
-
-  .controls-bar {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: 16px;
-  }
-
-  .step-counter {
-    font-family: monospace;
-    font-size: 13px;
-    color: #475569;
-    margin-left: 6px;
-  }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 54px 20px 58px;
-    margin-bottom: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 24px;
-    overflow-x: auto;
-  }
-
-  .legend-row {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-    justify-content: center;
-    font-family: monospace;
-    font-size: 12px;
-    color: #475569;
-  }
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    display: inline-block;
-  }
-
-  .array-track {
-    position: relative;
-    width: 446px;
-    height: 58px;
-    margin-top: 12px;
-  }
-
-  .array-cell {
-    position: absolute;
-    top: 0;
-    width: 52px;
-    height: 52px;
-    border: 2px solid #64748b;
-    border-radius: 10px;
-    background: white;
-    font-family: monospace;
-    font-size: 20px;
-    font-weight: bold;
-    color: #1e293b;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 2;
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .array-cell.val-0 {
-    border-color: #dc2626;
-    background: #fee2e2;
-    color: #991b1b;
-  }
-  .array-cell.val-1 {
-    border-color: #d97706;
-    background: #fef3c7;
-    color: #92400e;
-  }
-  .array-cell.val-2 {
-    border-color: #2563eb;
-    background: #dbeafe;
-    color: #1e40af;
-  }
-
-  .array-cell.swapping {
-    transform: translateY(-10px) scale(1.1);
-    box-shadow: 0 8px 16px rgba(15, 23, 42, 0.18);
-    z-index: 6;
-  }
-
-  .array-cell.done {
-    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.35);
-  }
-
-  .index-label {
-    position: absolute;
-    bottom: -24px;
-    width: 52px;
-    text-align: center;
-    font-family: monospace;
-    font-size: 12px;
-    color: #64748b;
-  }
-
-  .ptr {
-    position: absolute;
-    width: 52px;
-    text-align: center;
-    font-family: monospace;
-    font-size: 12px;
-    font-weight: bold;
-    transition: all 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 10;
-  }
-  .ptr-low { top: -38px; color: #dc2626; }
-  .ptr-mid { bottom: -48px; color: #0284c7; }
-  .ptr-high { top: -38px; color: #2563eb; }
-
-  .complexity-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 16px 20px;
-    margin-top: 24px;
-    font-size: 14px;
-    color: #334155;
-  }
-  .complexity-box ul { margin: 8px 0 0 0; padding-left: 20px; }
-  .complexity-box li { margin-bottom: 6px; }
+  .lab-error { display:none; margin-top:8px; padding:8px 12px; border-radius:8px; border:1px solid rgba(248,113,113,0.45); background:rgba(248,113,113,0.12); color:var(--state-error); font-size:13px; }
+  .lab-error.is-visible { display:block; }
+  .c0 { border-color: var(--state-error) !important; color: var(--state-error); }
+  .c1 { border-color: var(--state-pointer) !important; color: var(--state-pointer); }
+  .c2 { border-color: var(--state-compare) !important; color: var(--state-compare); }
 </style>
 
-<h1>Sort Colors</h1>
-<p>Given an array <code>nums</code> with <code>n</code> objects colored red (<code>0</code>), white (<code>1</code>), or blue (<code>2</code>), sort them <strong>in-place</strong> in a single pass using the Dutch National Flag three-pointer partition.</p>
+<h1>Sort Colors (0's, 1's and 2's)</h1>
+<p class="sub">Sort an array containing only <code>0</code>, <code>1</code>, and <code>2</code> in one pass and O(1) space using the Dutch National Flag algorithm (<code>low</code>, <code>mid</code>, <code>high</code>).</p>
+
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="arr-input">Array of 0, 1, 2 only (comma-separated)</label>
+      <input id="arr-input" class="lab-input" type="text" value="2, 0, 2, 1, 1, 0" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="0">0 → swap(low, mid), low++, mid++</button>
+      <button type="button" class="btn" data-ans="1">1 → mid++</button>
+      <button type="button" class="btn" data-ans="2">2 → swap(mid, high), high--</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="380">2×</option></select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" /> Predict Next Step
+    </label>
+  </div>
+
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">low, mid, high = 0, 0, len(nums) - 1</div>
+      <div class="code-line" data-line="1">while mid &lt;= high:</div>
+      <div class="code-line" data-line="2">    if nums[mid] == 0: swap(low, mid); low += 1; mid += 1</div>
+      <div class="code-line" data-line="3">    elif nums[mid] == 1: mid += 1</div>
+      <div class="code-line" data-line="4">    else: swap(mid, high); high -= 1</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">low, mid, high</span><span class="var-val" id="v-lmh">-</span></div>
+      <div class="var-row"><span class="var-name">nums[mid]</span><span class="var-val" id="v-val">-</span></div>
+      <div class="var-row"><span class="var-name">swaps</span><span class="var-val" id="v-sw">0</span></div>
+      <div class="var-row"><span class="var-name">iterations</span><span class="var-val" id="v-ops">0</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Two-Pass Count vs Dutch National Flag</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">General Sort · O(n log n)</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-ops">0 ops</div>
+    <div style="font-size:13px;color:var(--muted);">Ignores that values are limited to 0, 1, and 2.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Dutch National Flag · O(n), O(1) space</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="opt-ops">0 ops</div>
+    <div style="font-size:13px;color:var(--muted);">Single pass partitioning into 0s | 1s | unknown | 2s.</div>
+  </div>
+</section>
 
 <h2>Solution</h2>
 <div class="tabs">
@@ -169,291 +95,168 @@
   <button class="tab-btn" data-tab="cpp">C++</button>
   <button class="tab-btn" data-tab="java">Java</button>
 </div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>class Solution:
-    def sortColors(self, nums: list[int]) -> None:
-        low, mid, high = 0, 0, len(nums) - 1
-
-        while mid &lt;= high:
-            if nums[mid] == 0:
-                nums[low], nums[mid] = nums[mid], nums[low]
-                low += 1
-                mid += 1
-            elif nums[mid] == 1:
-                mid += 1
-            else:
-                nums[mid], nums[high] = nums[high], nums[mid]
-                high -= 1
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>class Solution {
-public:
-    void sortColors(vector&lt;int&gt;&amp; nums) {
-        int low = 0, mid = 0, high = static_cast&lt;int&gt;(nums.size()) - 1;
-
-        while (mid &lt;= high) {
-            if (nums[mid] == 0) {
-                swap(nums[low], nums[mid]);
-                low++;
-                mid++;
-            } else if (nums[mid] == 1) {
-                mid++;
-            } else {
-                swap(nums[mid], nums[high]);
-                high--;
-            }
+<div class="tab-panel" id="tab-py"><pre><code>def sortColors(nums):
+    low, mid, high = 0, 0, len(nums) - 1
+    while mid &lt;= high:
+        if nums[mid] == 0:
+            nums[low], nums[mid] = nums[mid], nums[low]
+            low += 1; mid += 1
+        elif nums[mid] == 1:
+            mid += 1
+        else:
+            nums[mid], nums[high] = nums[high], nums[mid]
+            high -= 1</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>void sortColors(vector&lt;int&gt;&amp; nums) {
+    int low = 0, mid = 0, high = (int)nums.size() - 1;
+    while (mid &lt;= high) {
+        if (nums[mid] == 0) swap(nums[low++], nums[mid++]);
+        else if (nums[mid] == 1) mid++;
+        else swap(nums[mid], nums[high--]);
+    }
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public void sortColors(int[] nums) {
+    int low = 0, mid = 0, high = nums.length - 1;
+    while (mid &lt;= high) {
+        if (nums[mid] == 0) {
+            int t = nums[low]; nums[low++] = nums[mid]; nums[mid++] = t;
+        } else if (nums[mid] == 1) {
+            mid++;
+        } else {
+            int t = nums[mid]; nums[mid] = nums[high]; nums[high--] = t;
         }
     }
-};
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>class Solution {
-    public void sortColors(int[] nums) {
-        int low = 0, mid = 0, high = nums.length - 1;
-
-        while (mid &lt;= high) {
-            if (nums[mid] == 0) {
-                int tmp = nums[low];
-                nums[low] = nums[mid];
-                nums[mid] = tmp;
-                low++;
-                mid++;
-            } else if (nums[mid] == 1) {
-                mid++;
-            } else {
-                int tmp = nums[mid];
-                nums[mid] = nums[high];
-                nums[high] = tmp;
-                high--;
-            }
-        }
-    }
-}
-</code></pre>
-</div>
+}</code></pre></div>
 
 <script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>nums = [2, 0, 2, 1, 1, 0]</code></p>
-<div id="status" class="status-panel">Click <strong>Next Step</strong> to walk through the Dutch National Flag swaps, or <strong>Auto Play</strong>.</div>
-
-<div id="viz" class="viz-container">
-  <div class="legend-row">
-    <div class="legend-item"><span class="swatch" style="background:#fee2e2;border:1px solid #dc2626;"></span>0 (Red)</div>
-    <div class="legend-item"><span class="swatch" style="background:#fef3c7;border:1px solid #d97706;"></span>1 (White)</div>
-    <div class="legend-item"><span class="swatch" style="background:#dbeafe;border:1px solid #2563eb;"></span>2 (Blue)</div>
-  </div>
-
-  <div id="array-track" class="array-track"></div>
-</div>
-
-<div class="controls-bar">
-  <button id="next-step" class="btn">Next Step →</button>
-  <button id="auto-play" class="btn">▶ Auto Play</button>
-  <button id="reset-viz" class="btn">↻ Reset</button>
-  <span id="step-counter" class="step-counter">Step 0 / 0</span>
-</div>
-
-<div class="complexity-box">
-  <strong>Complexity Analysis</strong>
-  <ul>
-    <li><strong>Time Complexity:</strong> <code>O(n)</code> — single pass where each element is inspected and swapped at most a constant number of times.</li>
-    <li><strong>Space Complexity:</strong> <code>O(1)</code> — in-place partitioning using only three pointers (<code>low</code>, <code>mid</code>, <code>high</code>).</li>
-  </ul>
-</div>
-
-<script>
+document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(p => { p.style.display = "none"; });
+  btn.classList.add("active");
+  document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+}));
 (function () {
-  const initialNums = [2, 0, 2, 1, 1, 0];
-  const stepWidth = 76;
+  const arrIn = document.getElementById("arr-input");
+  const errEl = document.getElementById("input-error");
+  const vizEl = document.getElementById("viz");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-  const track = document.getElementById("array-track");
-  const status = document.getElementById("status");
-  const nextBtn = document.getElementById("next-step");
-  const autoBtn = document.getElementById("auto-play");
-  const resetBtn = document.getElementById("reset-viz");
-  const stepCounter = document.getElementById("step-counter");
+  let nums = [2, 0, 2, 1, 1, 0], steps = [], idx = 0, timer = 0, waiting = false;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("nums")) arrIn.value = params.get("nums");
 
-  let cellEls = [];
-  let ptrLow, ptrMid, ptrHigh;
-  let steps = [];
-  let stepIndex = 0;
-  let timer = null;
+  function showErr(m) { errEl.textContent = m; errEl.classList.toggle("is-visible", Boolean(m)); }
+  function parse() {
+    const raw = arrIn.value.trim();
+    if (!raw) { showErr("Please enter at least 1 value (0, 1, or 2)."); return false; }
+    const out = [];
+    for (const t of raw.split(",")) {
+      const tok = t.trim();
+      if (!tok) { showErr("Remove empty values between commas."); return false; }
+      if (!/^[012]$/.test(tok)) { showErr(`Only 0, 1, or 2 are allowed. Invalid value: ${tok}`); return false; }
+      out.push(parseInt(tok, 10));
+    }
+    if (out.length > 16) { showErr("Please enter at most 16 elements."); return false; }
+    showErr(""); nums = out; return true;
+  }
 
-  function buildSteps() {
-    const arr = [...initialNums];
-    const frames = [];
-    let low = 0, mid = 0, high = arr.length - 1;
-
-    frames.push({
-      arr: [...arr],
-      low, mid, high,
-      swapPair: null,
-      done: false,
-      msg: `Start with <code>low = 0</code>, <code>mid = 0</code>, <code>high = ${high}</code>.`
-    });
-
+  function build() {
+    steps = [];
+    const arr = [...nums];
+    let low = 0, mid = 0, high = arr.length - 1, swaps = 0, ops = 0;
+    steps.push({ arr:[...arr], low, mid, high, swaps:0, ops:0, line:0, done:false, msg:"Initialize low=0, mid=0, high=n-1.", ask:null });
     while (mid <= high) {
-      if (arr[mid] === 0) {
-        const pair = low !== mid ? [low, mid] : null;
+      ops += 1;
+      const val = arr[mid];
+      if (val === 0) {
         [arr[low], arr[mid]] = [arr[mid], arr[low]];
-        frames.push({
-          arr: [...arr],
-          low, mid, high,
-          swapPair: pair,
-          done: false,
-          msg: `<code>nums[mid] == 0</code> → swap indices <code>${low}</code> and <code>${mid}</code>, then advance <code>low</code> and <code>mid</code>.`
-        });
-        low++;
-        mid++;
-      } else if (arr[mid] === 1) {
-        frames.push({
-          arr: [...arr],
-          low, mid, high,
-          swapPair: null,
-          done: false,
-          msg: `<code>nums[mid] == 1</code> → already in middle region, advance <code>mid</code> to <strong>${mid + 1}</strong>.`
-        });
-        mid++;
+        swaps += 1;
+        steps.push({ arr:[...arr], low, mid, high, swaps, ops, line:2, done:false, msg:`val=0 → swap(low=${low}, mid=${mid}), low++, mid++`, ask:{ ans:"0", text:`nums[mid]=0 — which action runs?` } });
+        low += 1; mid += 1;
+      } else if (val === 1) {
+        steps.push({ arr:[...arr], low, mid, high, swaps, ops, line:3, done:false, msg:`val=1 → already in middle zone, mid++`, ask:{ ans:"1", text:`nums[mid]=1 — which action runs?` } });
+        mid += 1;
       } else {
-        const pair = mid !== high ? [mid, high] : null;
         [arr[mid], arr[high]] = [arr[high], arr[mid]];
-        frames.push({
-          arr: [...arr],
-          low, mid, high,
-          swapPair: pair,
-          done: false,
-          msg: `<code>nums[mid] == 2</code> → swap indices <code>${mid}</code> and <code>${high}</code>, then decrement <code>high</code> (keep <code>mid</code> to inspect swapped value).`
-        });
-        high--;
+        swaps += 1;
+        steps.push({ arr:[...arr], low, mid, high, swaps, ops, line:4, done:false, msg:`val=2 → swap(mid=${mid}, high=${high}), high-- (recheck mid!)`, ask:{ ans:"2", text:`nums[mid]=2 — which action runs?` } });
+        high -= 1;
       }
     }
-
-    frames.push({
-      arr: [...arr],
-      low, mid, high,
-      swapPair: null,
-      done: true,
-      msg: `<strong>Complete!</strong> Sorted in-place: <code>[${arr.join(", ")}]</code>.`
-    });
-
-    return frames;
+    steps.push({ arr:[...arr], low, mid, high, swaps, ops, line:4, done:true, msg:`Done! Sorted: [${arr.join(", ")}]`, ask:null });
+    document.getElementById("bf-ops").textContent = `~${Math.ceil(nums.length * Math.max(1, Math.log2(nums.length)))} ops`;
+    document.getElementById("opt-ops").textContent = `${ops} iteration${ops===1?"":"s"}`;
+    slider.max = String(steps.length - 1); idx = 0;
   }
 
-  function initUI() {
-    track.innerHTML = "";
-    cellEls = [];
-
-    initialNums.forEach((_, i) => {
-      const idx = document.createElement("div");
-      idx.className = "index-label";
-      idx.textContent = i;
-      idx.style.left = `${i * stepWidth}px`;
-      track.appendChild(idx);
-
-      const cell = document.createElement("div");
-      cell.className = "array-cell";
-      cell.style.left = `${i * stepWidth}px`;
-      track.appendChild(cell);
-      cellEls.push(cell);
-    });
-
-    ptrLow = document.createElement("div");
-    ptrLow.className = "ptr ptr-low";
-    ptrLow.innerHTML = "low<br>↓";
-    track.appendChild(ptrLow);
-
-    ptrHigh = document.createElement("div");
-    ptrHigh.className = "ptr ptr-high";
-    ptrHigh.innerHTML = "high<br>↓";
-    track.appendChild(ptrHigh);
-
-    ptrMid = document.createElement("div");
-    ptrMid.className = "ptr ptr-mid";
-    ptrMid.innerHTML = "↑<br>mid";
-    track.appendChild(ptrMid);
-  }
-
-  function renderFrame(index) {
-    const f = steps[index];
-    const swapSet = new Set(f.swapPair || []);
-
-    f.arr.forEach((val, i) => {
-      const cell = cellEls[i];
-      cell.textContent = val;
-      cell.className = `array-cell val-${val}`;
-      if (swapSet.has(i)) cell.classList.add("swapping");
-      if (f.done) cell.classList.add("done");
-    });
-
-    ptrLow.style.left = `${Math.min(f.low, initialNums.length - 1) * stepWidth}px`;
-    ptrMid.style.left = `${Math.min(f.mid, initialNums.length - 1) * stepWidth}px`;
-    ptrHigh.style.left = `${Math.max(f.high, 0) * stepWidth}px`;
-    ptrHigh.style.opacity = f.high < 0 ? "0" : "1";
-
-    status.className = f.done ? "status-panel success" : "status-panel";
-    status.innerHTML = f.msg;
-    stepCounter.textContent = `Step ${index} / ${steps.length - 1}`;
-    nextBtn.disabled = index >= steps.length - 1;
-  }
-
-  function stopAutoPlay() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-    autoBtn.textContent = "▶ Auto Play";
-  }
-
-  initUI();
-  steps = buildSteps();
-  renderFrame(0);
-
-  nextBtn.addEventListener("click", () => {
-    stopAutoPlay();
-    if (stepIndex < steps.length - 1) {
-      stepIndex++;
-      renderFrame(stepIndex);
-    }
-  });
-
-  autoBtn.addEventListener("click", () => {
-    if (timer) {
-      stopAutoPlay();
-      return;
-    }
-    if (stepIndex >= steps.length - 1) stepIndex = 0;
-    autoBtn.textContent = "⏸ Pause";
-    timer = setInterval(() => {
-      if (stepIndex < steps.length - 1) {
-        stepIndex++;
-        renderFrame(stepIndex);
-      } else {
-        stopAutoPlay();
+  function render() {
+    const s = steps[idx];
+    vizEl.innerHTML = "";
+    s.arr.forEach((v, k) => {
+      const el = document.createElement("div");
+      el.className = `viz-item c${v}`;
+      const tags = [];
+      if (!s.done) {
+        if (k === s.low) tags.push("L");
+        if (k === s.mid) tags.push("M");
+        if (k === s.high) tags.push("H");
       }
-    }, 850);
-  });
+      el.innerHTML = `<div>${v}</div><div style="font-size:10px;color:var(--muted);">${tags.length ? tags.join("/") : `[${k}]`}</div>`;
+      vizEl.appendChild(el);
+    });
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.done ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-lmh").textContent = `${s.low}, ${s.mid}, ${s.high}`;
+    document.getElementById("v-val").textContent = s.mid <= s.high && s.mid < s.arr.length ? String(s.arr[s.mid]) : "-";
+    document.getElementById("v-sw").textContent = String(s.swaps);
+    document.getElementById("v-ops").textContent = String(s.ops);
+    slider.value = String(idx); stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0; nextBtn.disabled = idx >= steps.length - 1;
+    if (predictToggle.checked && s.ask) { waiting = true; stop(); predictQ.textContent = s.ask.text; predictFb.textContent = ""; predictBox.classList.add("is-visible"); }
+    else { waiting = false; predictBox.classList.remove("is-visible"); }
+  }
 
-  resetBtn.addEventListener("click", () => {
-    stopAutoPlay();
-    stepIndex = 0;
-    renderFrame(0);
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() { if (timer || waiting) return; if (idx >= steps.length - 1) idx = 0; playBtn.textContent = "Pause"; timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value)); }
+  document.querySelectorAll("[data-ans]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation(); const s = steps[idx]; if (!s || !s.ask) return;
+    predictFb.textContent = btn.dataset.ans === s.ask.ans ? "Correct!" : "Not quite — advancing.";
+    predictFb.style.color = btn.dataset.ans === s.ask.ans ? "var(--state-done)" : "var(--state-error)";
+    waiting = false; setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 450);
+  }));
+  document.getElementById("run-btn").addEventListener("click", e => { e.stopPropagation(); stop(); if (parse()) { build(); render(); } });
+  document.getElementById("share-btn").addEventListener("click", async e => {
+    e.stopPropagation(); if (!parse()) return;
+    const url = new URL(window.location.href); url.searchParams.set("nums", nums.join(",")); window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); e.target.textContent = "Link Copied!"; setTimeout(() => { e.target.textContent = "Copy Share Link"; }, 1400); } catch (err) { e.target.textContent = "URL Updated"; }
   });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+  if (parse()) { build(); render(); } else { nums = [2, 0, 2, 1, 1, 0]; build(); render(); }
 })();
 </script>
 {% endblock %}
