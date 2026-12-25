@@ -1,579 +1,129 @@
-<!-- difficulty: Medium | tags: array,matrix,hash-table | category: Arrays & Strings -->
+<!-- difficulty: Medium | tags: array,matrix | category: Arrays & Strings -->
 {% extends "problems/base.html" %}
 {% block title %}Set Matrix Zeroes{% endblock %}
 {% block content %}
-
+{% include "problems/partials/study_lab_css.html" %}
 <style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 18px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s ease;
-  }
-  .status-panel.success {
-    background: #dcfce7;
-    border-left-color: #16a34a;
-    color: #166534;
-  }
-
-  .controls-bar {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: 16px;
-  }
-
-  .step-counter {
-    font-family: monospace;
-    font-size: 13px;
-    color: #475569;
-    margin-left: 6px;
-  }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 28px 20px;
-    margin-bottom: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-    overflow-x: auto;
-  }
-
-  .hud-row {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    font-family: monospace;
-    font-size: 13px;
-  }
-
-  .flag-card {
-    background: white;
-    border: 2px solid #cbd5e1;
-    border-radius: 8px;
-    padding: 8px 14px;
-    text-align: center;
-    transition: all 0.35s ease;
-  }
-  .flag-card.active {
-    border-color: #d97706;
-    background: #fef3c7;
-    color: #92400e;
-    transform: translateY(-3px);
-  }
-  .flag-label { font-size: 11px; color: #64748b; }
-  .flag-value { font-size: 17px; font-weight: bold; color: #1e293b; }
-
-  .matrix-stage {
-    position: relative;
-    width: 246px;
-    height: 246px;
-    padding: 14px;
-    box-sizing: border-box;
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-  }
-
-  .matrix-cell {
-    position: absolute;
-    width: 58px;
-    height: 58px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border: 2px solid #64748b;
-    border-radius: 8px;
-    background: white;
-    font-family: monospace;
-    font-size: 18px;
-    font-weight: bold;
-    color: #334155;
-    z-index: 2;
-    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .matrix-cell.marker-axis {
-    border-color: #d97706;
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  .matrix-cell.zero-source {
-    border-color: #dc2626;
-    background: #fee2e2;
-    color: #991b1b;
-    transform: scale(1.08);
-    z-index: 4;
-  }
-
-  .matrix-cell.scan-active {
-    border-color: #0284c7;
-    background: #e0f2fe;
-    color: #0c4a6e;
-    transform: scale(1.1);
-    box-shadow: 0 0 12px rgba(2, 132, 199, 0.35);
-    z-index: 4;
-  }
-
-  .matrix-cell.zeroed {
-    border-color: #16a34a;
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  .algo-box,
-  .complexity-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 16px 20px;
-    margin-top: 20px;
-    font-size: 14px;
-    color: #334155;
-  }
-  .algo-box ol,
-  .complexity-box ul {
-    margin: 8px 0 0 0;
-    padding-left: 20px;
-  }
-  .algo-box li,
-  .complexity-box li {
-    margin-bottom: 6px;
-  }
+  .lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}
+  .mat-grid{display:inline-grid;gap:6px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;}
+  .mat-cell{width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-weight:700;}
+  .mat-cell.is-zero{border-color:var(--state-error);color:var(--state-error);background:rgba(248,113,113,0.14);}
+  .mat-cell.is-mark{border-color:var(--state-pointer);color:var(--state-pointer);background:rgba(245,181,68,0.12);}
 </style>
 
 <h1>Set Matrix Zeroes</h1>
-<p>Given an <code>m x n</code> integer matrix, if an element is <code>0</code>, set its entire row and column to <code>0</code> in place.</p>
+<p class="sub">If an element is <code>0</code>, set its entire row and column to <code>0</code> in place using the first row and first column as markers (O(1) extra space).</p>
 
-<h2>Algorithm</h2>
-<div class="algo-box">
-  <strong>In-Place First Row/Column Marker Approach</strong>
-  <ol>
-    <li>Track whether row <code>0</code> originally contains a <code>0</code> using <code>first_row_zero</code>, and whether column <code>0</code> originally contains a <code>0</code> using <code>first_col_zero</code>.</li>
-    <li>Scan the interior matrix <code>[1..m-1][1..n-1]</code>. Whenever <code>matrix[r][c] == 0</code>, mark <code>matrix[r][0] = 0</code> and <code>matrix[0][c] = 0</code>.</li>
-    <li>Second pass over <code>[1..m-1][1..n-1]</code>: if <code>matrix[r][0] == 0</code> or <code>matrix[0][c] == 0</code>, set <code>matrix[r][c] = 0</code>.</li>
-    <li>Finally, if <code>first_row_zero</code> is true, zero out row <code>0</code>; if <code>first_col_zero</code> is true, zero out column <code>0</code>.</li>
-  </ol>
-</div>
-
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>class Solution:
-    def setZeroes(self, matrix: list[list[int]]) -> None:
-        rows, cols = len(matrix), len(matrix[0])
-        first_row_zero = any(matrix[0][c] == 0 for c in range(cols))
-        first_col_zero = any(matrix[r][0] == 0 for r in range(rows))
-
-        for r in range(1, rows):
-            for c in range(1, cols):
-                if matrix[r][c] == 0:
-                    matrix[r][0] = 0
-                    matrix[0][c] = 0
-
-        for r in range(1, rows):
-            for c in range(1, cols):
-                if matrix[r][0] == 0 or matrix[0][c] == 0:
-                    matrix[r][c] = 0
-
-        if first_row_zero:
-            for c in range(cols):
-                matrix[0][c] = 0
-
-        if first_col_zero:
-            for r in range(rows):
-                matrix[r][0] = 0
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>class Solution {
-public:
-    void setZeroes(vector&lt;vector&lt;int&gt;&gt;&amp; matrix) {
-        int rows = matrix.size(), cols = matrix[0].size();
-        bool firstRowZero = false, firstColZero = false;
-
-        for (int c = 0; c &lt; cols; c++) {
-            if (matrix[0][c] == 0) firstRowZero = true;
-        }
-        for (int r = 0; r &lt; rows; r++) {
-            if (matrix[r][0] == 0) firstColZero = true;
-        }
-
-        for (int r = 1; r &lt; rows; r++) {
-            for (int c = 1; c &lt; cols; c++) {
-                if (matrix[r][c] == 0) {
-                    matrix[r][0] = 0;
-                    matrix[0][c] = 0;
-                }
-            }
-        }
-
-        for (int r = 1; r &lt; rows; r++) {
-            for (int c = 1; c &lt; cols; c++) {
-                if (matrix[r][0] == 0 || matrix[0][c] == 0) {
-                    matrix[r][c] = 0;
-                }
-            }
-        }
-
-        if (firstRowZero) {
-            for (int c = 0; c &lt; cols; c++) matrix[0][c] = 0;
-        }
-        if (firstColZero) {
-            for (int r = 0; r &lt; rows; r++) matrix[r][0] = 0;
-        }
-    }
-};
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>class Solution {
-    public void setZeroes(int[][] matrix) {
-        int rows = matrix.length, cols = matrix[0].length;
-        boolean firstRowZero = false, firstColZero = false;
-
-        for (int c = 0; c &lt; cols; c++) {
-            if (matrix[0][c] == 0) firstRowZero = true;
-        }
-        for (int r = 0; r &lt; rows; r++) {
-            if (matrix[r][0] == 0) firstColZero = true;
-        }
-
-        for (int r = 1; r &lt; rows; r++) {
-            for (int c = 1; c &lt; cols; c++) {
-                if (matrix[r][c] == 0) {
-                    matrix[r][0] = 0;
-                    matrix[0][c] = 0;
-                }
-            }
-        }
-
-        for (int r = 1; r &lt; rows; r++) {
-            for (int c = 1; c &lt; cols; c++) {
-                if (matrix[r][0] == 0 || matrix[0][c] == 0) {
-                    matrix[r][c] = 0;
-                }
-            }
-        }
-
-        if (firstRowZero) {
-            for (int c = 0; c &lt; cols; c++) matrix[0][c] = 0;
-        }
-        if (firstColZero) {
-            for (int r = 0; r &lt; rows; r++) matrix[r][0] = 0;
-        }
-    }
-}
-</code></pre>
-</div>
-
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Step-by-Step Visualization</h2>
-<p class="sub"><code>matrix = [[1, 1, 1], [1, 0, 1], [1, 1, 1]]</code></p>
-<div id="status" class="status-panel">Click <strong>Next Step</strong> to walk through marker recording and zeroing one cell at a time.</div>
-
-<div id="viz" class="viz-container">
-  <div class="hud-row">
-    <div id="card-row0" class="flag-card">
-      <div class="flag-label">first_row_zero</div>
-      <div id="val-row0" class="flag-value">false</div>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="mat-input">Matrix rows separated by semicolons (;)</label><input id="mat-input" class="lab-input" type="text" value="1,1,1; 1,0,1; 1,1,1" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div style="margin-top:16px;overflow-x:auto;"><div id="mat-viz" class="mat-grid"></div></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="350">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">zero_r = {r}; zero_c = {c} where m[r][c] == 0</div>
+      <div class="code-line" data-line="1">for r in zero_r: set row r to 0</div>
+      <div class="code-line" data-line="2">for c in zero_c: set col c to 0</div>
+      <div class="code-line" data-line="3">return matrix (O(1) using first row/col markers)</div>
     </div>
-    <div id="card-col0" class="flag-card">
-      <div class="flag-label">first_col_zero</div>
-      <div id="val-col0" class="flag-value">false</div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">marked rows</span><span class="var-val" id="v-rows">{}</span></div>
+      <div class="var-row"><span class="var-name">marked cols</span><span class="var-val" id="v-cols">{}</span></div>
+      <div class="var-row"><span class="var-name">complexity</span><span class="var-val">O(m·n) time / O(1) space</span></div>
     </div>
   </div>
+</section>
 
-  <div id="matrix-stage" class="matrix-stage"></div>
-</div>
-
-<div class="controls-bar">
-  <button id="next-step" class="btn">Next Step →</button>
-  <button id="auto-play" class="btn">▶ Auto Play</button>
-  <button id="reset-viz" class="btn">↻ Reset</button>
-  <span id="step-counter" class="step-counter">Step 0 / 0</span>
-</div>
-
-<div class="complexity-box">
-  <strong>Complexity Analysis</strong>
-  <ul>
-    <li><strong>Time Complexity:</strong> <code>O(m * n)</code> — two passes over the interior plus linear passes for row 0 and column 0.</li>
-    <li><strong>Space Complexity:</strong> <code>O(1)</code> — reuses the first row and first column as markers instead of extra row/column sets.</li>
-  </ul>
-</div>
+<h2>Solution</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def setZeroes(matrix):
+    m, n = len(matrix), len(matrix[0])
+    row0 = any(matrix[0][c] == 0 for c in range(n))
+    col0 = any(matrix[r][0] == 0 for r in range(m))
+    for r in range(1, m):
+        for c in range(1, n):
+            if matrix[r][c] == 0:
+                matrix[r][0] = matrix[0][c] = 0
+    for r in range(1, m):
+        for c in range(1, n):
+            if matrix[r][0] == 0 or matrix[0][c] == 0:
+                matrix[r][c] = 0
+    if row0:
+        for c in range(n): matrix[0][c] = 0
+    if col0:
+        for r in range(m): matrix[r][0] = 0</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>void setZeroes(vector&lt;vector&lt;int&gt;&gt;&amp; a) {
+    int m=a.size(), n=a[0].size(); bool r0=false, c0=false;
+    for (int c=0;c&lt;n;c++) if (a[0][c]==0) r0=true;
+    for (int r=0;r&lt;m;r++) if (a[r][0]==0) c0=true;
+    for (int r=1;r&lt;m;r++) for (int c=1;c&lt;n;c++) if (a[r][c]==0) a[r][0]=a[0][c]=0;
+    for (int r=1;r&lt;m;r++) for (int c=1;c&lt;n;c++) if (a[r][0]==0||a[0][c]==0) a[r][c]=0;
+    if (r0) for (int c=0;c&lt;n;c++) a[0][c]=0;
+    if (c0) for (int r=0;r&lt;m;r++) a[r][0]=0;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public void setZeroes(int[][] a) {
+    int m=a.length, n=a[0].length; boolean r0=false, c0=false;
+    for (int c=0;c&lt;n;c++) if (a[0][c]==0) r0=true;
+    for (int r=0;r&lt;m;r++) if (a[r][0]==0) c0=true;
+    for (int r=1;r&lt;m;r++) for (int c=1;c&lt;n;c++) if (a[r][c]==0) a[r][0]=a[0][c]=0;
+    for (int r=1;r&lt;m;r++) for (int c=1;c&lt;n;c++) if (a[r][0]==0||a[0][c]==0) a[r][c]=0;
+    if (r0) for (int c=0;c&lt;n;c++) a[0][c]=0;
+    if (c0) for (int r=0;r&lt;m;r++) a[r][0]=0;
+}</code></pre></div>
 
 <script>
-(function () {
-  const initialMatrix = [
-    [1, 1, 1],
-    [1, 0, 1],
-    [1, 1, 1]
-  ];
-  const rows = initialMatrix.length;
-  const cols = initialMatrix[0].length;
-  const cellSize = 58;
-  const stepGap = 72;
-  const pad = 14;
-
-  const stage = document.getElementById("matrix-stage");
-  const status = document.getElementById("status");
-  const nextBtn = document.getElementById("next-step");
-  const autoBtn = document.getElementById("auto-play");
-  const resetBtn = document.getElementById("reset-viz");
-  const stepCounter = document.getElementById("step-counter");
-  const cardRow0 = document.getElementById("card-row0");
-  const cardCol0 = document.getElementById("card-col0");
-  const valRow0 = document.getElementById("val-row0");
-  const valCol0 = document.getElementById("val-col0");
-
-  let cellEls = [];
-  let steps = [];
-  let stepIndex = 0;
-  let timer = null;
-
-  function cloneGrid(g) {
-    return g.map(r => [...r]);
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("mat-input"),errEl=document.getElementById("input-error"),gridEl=document.getElementById("mat-viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  const INT_RE=/^-?\d+$/;
+  let mat=[[1,1,1],[1,0,1],[1,1,1]],steps=[],idx=0,timer=0;
+  const p=new URLSearchParams(window.location.search);if(p.get("m"))inp.value=p.get("m");
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){
+    const raw=inp.value.trim();if(!raw){showErr("Enter rows separated by semicolons.");return false;}
+    const rows=raw.split(";").map(r=>r.trim()).filter(Boolean);if(!rows.length||rows.length>6){showErr("Use 1 to 6 rows.");return false;}
+    const out=[];let cols=0;for(const r of rows){const row=[];for(const t of r.split(",")){const tok=t.trim();if(!tok||!INT_RE.test(tok)){showErr(`Invalid integer: "${tok}"`);return false;}row.push(parseInt(tok,10));}if(row.length>6){showErr("Max 6 columns.");return false;}if(!cols)cols=row.length;else if(row.length!==cols){showErr("All rows must have equal columns.");return false;}out.push(row);}
+    showErr("");mat=out;return true;
   }
-
-  function buildSteps() {
-    const grid = cloneGrid(initialMatrix);
-    const frames = [];
-    const firstRowZero = grid[0].some(v => v === 0);
-    const firstColZero = grid.some(r => r[0] === 0);
-
-    frames.push({
-      grid: cloneGrid(grid),
-      firstRowZero,
-      firstColZero,
-      active: null,
-      markers: [],
-      zeroed: [],
-      done: false,
-      msg: `Recorded <code>first_row_zero = ${firstRowZero}</code> and <code>first_col_zero = ${firstColZero}</code>.`
-    });
-
-    const markers = [];
-    for (let r = 1; r < rows; r++) {
-      for (let c = 1; c < cols; c++) {
-        if (grid[r][c] === 0) {
-          grid[r][0] = 0;
-          grid[0][c] = 0;
-          markers.push([r, 0], [0, c]);
-          frames.push({
-            grid: cloneGrid(grid),
-            firstRowZero,
-            firstColZero,
-            active: [r, c],
-            markers: [...markers],
-            zeroed: [],
-            done: false,
-            msg: `Found <code>0</code> at <code>(${r}, ${c})</code> → mark <code>matrix[${r}][0] = 0</code> and <code>matrix[0][${c}] = 0</code>.`
-          });
-        } else {
-          frames.push({
-            grid: cloneGrid(grid),
-            firstRowZero,
-            firstColZero,
-            active: [r, c],
-            markers: [...markers],
-            zeroed: [],
-            done: false,
-            msg: `Scanning interior <code>(${r}, ${c}) = ${grid[r][c]}</code> (non-zero).`
-          });
-        }
-      }
-    }
-
-    const zeroed = [];
-    for (let r = 1; r < rows; r++) {
-      for (let c = 1; c < cols; c++) {
-        if (grid[r][0] === 0 || grid[0][c] === 0) {
-          grid[r][c] = 0;
-          zeroed.push([r, c]);
-          frames.push({
-            grid: cloneGrid(grid),
-            firstRowZero,
-            firstColZero,
-            active: [r, c],
-            markers: [...markers],
-            zeroed: [...zeroed],
-            done: false,
-            msg: `Marker hit at <code>(${r}, ${c})</code> → set cell to <code>0</code>.`
-          });
-        }
-      }
-    }
-
-    if (firstRowZero) {
-      for (let c = 0; c < cols; c++) {
-        grid[0][c] = 0;
-        zeroed.push([0, c]);
-      }
-      frames.push({
-        grid: cloneGrid(grid),
-        firstRowZero,
-        firstColZero,
-        active: null,
-        markers: [...markers],
-        zeroed: [...zeroed],
-        done: false,
-        msg: `<code>first_row_zero</code> is true → zeroed row <code>0</code>.`
-      });
-    }
-
-    if (firstColZero) {
-      for (let r = 0; r < rows; r++) {
-        grid[r][0] = 0;
-        zeroed.push([r, 0]);
-      }
-      frames.push({
-        grid: cloneGrid(grid),
-        firstRowZero,
-        firstColZero,
-        active: null,
-        markers: [...markers],
-        zeroed: [...zeroed],
-        done: false,
-        msg: `<code>first_col_zero</code> is true → zeroed column <code>0</code>.`
-      });
-    }
-
-    frames.push({
-      grid: cloneGrid(grid),
-      firstRowZero,
-      firstColZero,
-      active: null,
-      markers: [],
-      zeroed: [...zeroed],
-      done: true,
-      msg: `<strong>Complete!</strong> Matrix updated in place with <code>O(1)</code> extra space.`
-    });
-
-    return frames;
+  function clone(m){return m.map(r=>[...r]);}
+  function build(){
+    steps=[];const m=clone(mat),R=m.length,C=m[0].length,zr=new Set(),zc=new Set();
+    steps.push({m:clone(m),rows:[],cols:[],hl:[],line:0,done:false,msg:"Scan matrix to find all 0 positions."});
+    for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(m[r][c]===0){zr.add(r);zc.add(c);steps.push({m:clone(m),rows:[...zr],cols:[...zc],hl:[`${r},${c}`],line:0,done:false,msg:`Found 0 at (${r},${c}) → mark row ${r} and col ${c}.`});}
+    for(const r of zr){for(let c=0;c<C;c++)m[r][c]=0;steps.push({m:clone(m),rows:[...zr],cols:[...zc],hl:Array.from({length:C},(_,c)=>`${r},${c}`),line:1,done:false,msg:`Zeroed row ${r}.`});}
+    for(const c of zc){for(let r=0;r<R;r++)m[r][c]=0;steps.push({m:clone(m),rows:[...zr],cols:[...zc],hl:Array.from({length:R},(_,r)=>`${r},${c}`),line:2,done:false,msg:`Zeroed column ${c}.`});}
+    steps.push({m:clone(m),rows:[...zr],cols:[...zc],hl:[],line:3,done:true,msg:"Done! All marked rows and columns set to 0."});
+    slider.max=String(steps.length-1);idx=0;
   }
-
-  function initGrid() {
-    stage.innerHTML = "";
-    cellEls = Array.from({ length: rows }, () => Array(cols).fill(null));
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const cell = document.createElement("div");
-        cell.className = "matrix-cell";
-        cell.style.left = `${pad + c * stepGap}px`;
-        cell.style.top = `${pad + r * stepGap}px`;
-        stage.appendChild(cell);
-        cellEls[r][c] = cell;
-      }
-    }
+  function render(){
+    const s=steps[idx],hl=new Set(s.hl);gridEl.style.gridTemplateColumns=`repeat(${s.m[0].length}, 46px)`;gridEl.innerHTML="";
+    for(let r=0;r<s.m.length;r++)for(let c=0;c<s.m[0].length;c++){const el=document.createElement("div");el.className="mat-cell";if(s.m[r][c]===0)el.classList.add("is-zero");else if(hl.has(`${r},${c}`))el.classList.add("is-mark");el.textContent=String(s.m[r][c]);gridEl.appendChild(el);}
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-rows").textContent=`{${s.rows.join(", ")}}`;document.getElementById("v-cols").textContent=`{${s.cols.join(", ")}}`;
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
   }
-
-  function renderFrame(index) {
-    const f = steps[index];
-    valRow0.textContent = String(f.firstRowZero);
-    valCol0.textContent = String(f.firstColZero);
-    cardRow0.classList.toggle("active", f.firstRowZero);
-    cardCol0.classList.toggle("active", f.firstColZero);
-
-    const markerSet = new Set(f.markers.map(([r, c]) => `${r},${c}`));
-    const zeroedSet = new Set(f.zeroed.map(([r, c]) => `${r},${c}`));
-    const activeKey = f.active ? `${f.active[0]},${f.active[1]}` : null;
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const key = `${r},${c}`;
-        const cell = cellEls[r][c];
-        cell.textContent = f.grid[r][c];
-        cell.className = "matrix-cell";
-        if (key === activeKey) {
-          cell.classList.add(f.grid[r][c] === 0 ? "zero-source" : "scan-active");
-        } else if (zeroedSet.has(key)) {
-          cell.classList.add("zeroed");
-        } else if (markerSet.has(key)) {
-          cell.classList.add("marker-axis");
-        }
-      }
-    }
-
-    status.className = f.done ? "status-panel success" : "status-panel";
-    status.innerHTML = f.msg;
-    stepCounter.textContent = `Step ${index} / ${steps.length - 1}`;
-    nextBtn.disabled = index >= steps.length - 1;
-  }
-
-  function stopAutoPlay() {
-    if (timer) {
-      clearInterval(timer);
-      timer = null;
-    }
-    autoBtn.textContent = "▶ Auto Play";
-  }
-
-  initGrid();
-  steps = buildSteps();
-  renderFrame(0);
-
-  nextBtn.addEventListener("click", () => {
-    stopAutoPlay();
-    if (stepIndex < steps.length - 1) {
-      stepIndex++;
-      renderFrame(stepIndex);
-    }
-  });
-
-  autoBtn.addEventListener("click", () => {
-    if (timer) {
-      stopAutoPlay();
-      return;
-    }
-    if (stepIndex >= steps.length - 1) stepIndex = 0;
-    autoBtn.textContent = "⏸ Pause";
-    timer = setInterval(() => {
-      if (stepIndex < steps.length - 1) {
-        stepIndex++;
-        renderFrame(stepIndex);
-      } else {
-        stopAutoPlay();
-      }
-    }, 850);
-  });
-
-  resetBtn.addEventListener("click", () => {
-    stopAutoPlay();
-    stepIndex = 0;
-    renderFrame(0);
-  });
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("m",mat.map(r=>r.join(",")).join(";"));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){e.target.textContent="URL Updated";}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}else{mat=[[1,1,1],[1,0,1],[1,1,1]];build();render();}
 })();
 </script>
 {% endblock %}
-

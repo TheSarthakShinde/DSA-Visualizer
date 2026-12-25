@@ -1,0 +1,127 @@
+<!-- difficulty: Easy | tags: array,greedy | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Leaders in an Array{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}</style>
+
+<h1>Leaders in an Array</h1>
+<p class="sub">An element is a <strong>leader</strong> if it is greater than or equal to every element to its right. Scan right-to-left tracking <code>max_right</code> in O(n).</p>
+
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="arr-input">Array (comma-separated integers)</label><input id="arr-input" class="lab-input" type="text" value="16, 17, 4, 3, 5, 2" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="yes">Leader (update max_right)</button>
+      <button type="button" class="btn" data-ans="no">Not a leader</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
+    </div>
+  </div>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="380">2×</option></select></label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;"><input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" /> Predict Next Step</label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">max_r = float('-inf'); leaders = []</div>
+      <div class="code-line" data-line="1">for i in range(len(arr) - 1, -1, -1):</div>
+      <div class="code-line" data-line="2">    if arr[i] &gt;= max_r:</div>
+      <div class="code-line" data-line="3">        max_r = arr[i]; leaders.append(arr[i])</div>
+      <div class="code-line" data-line="4">return leaders[::-1]</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">index (i)</span><span class="var-val" id="v-i">-</span></div>
+      <div class="var-row"><span class="var-name">max_right</span><span class="var-val" id="v-max">-∞</span></div>
+      <div class="var-row"><span class="var-name">leaders (order)</span><span class="var-val" id="v-res">[]</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Brute Force vs Right-to-Left Scan</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card"><div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Nested Loops · O(n²)</div><div class="compare-stat" style="color:var(--state-error);" id="bf-ops">0 checks</div><div style="font-size:13px;color:var(--muted);">Scans the entire right suffix for each index.</div></div>
+  <div class="compare-card compare-card--optimal"><div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Suffix Max Scan · O(n)</div><div class="compare-stat" style="color:var(--state-done);" id="opt-ops">0 checks</div><div style="font-size:13px;color:var(--muted);" id="opt-note">One pass from right to left.</div></div>
+</section>
+
+<h2>Solution</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def leaders(arr):
+    max_r, res = float('-inf'), []
+    for x in reversed(arr):
+        if x &gt;= max_r:
+            max_r = x
+            res.append(x)
+    return res[::-1]</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>vector&lt;int&gt; leaders(vector&lt;int&gt;&amp; arr) {
+    int max_r = INT_MIN; vector&lt;int&gt; res;
+    for (int i = (int)arr.size() - 1; i &gt;= 0; i--)
+        if (arr[i] &gt;= max_r) { max_r = arr[i]; res.push_back(arr[i]); }
+    reverse(res.begin(), res.end());
+    return res;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public List&lt;Integer&gt; leaders(int[] arr) {
+    int maxR = Integer.MIN_VALUE; List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    for (int i = arr.length - 1; i &gt;= 0; i--)
+        if (arr[i] &gt;= maxR) { maxR = arr[i]; res.add(arr[i]); }
+    Collections.reverse(res);
+    return res;
+}</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const arrIn=document.getElementById("arr-input"),errEl=document.getElementById("input-error"),vizEl=document.getElementById("viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label");
+  const predictToggle=document.getElementById("predict-toggle"),predictBox=document.getElementById("predict-box"),predictQ=document.getElementById("predict-q"),predictFb=document.getElementById("predict-fb"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  const INT_RE=/^-?\d+$/;
+  let nums=[16,17,4,3,5,2],steps=[],idx=0,timer=0,waiting=false;
+  const p=new URLSearchParams(window.location.search);if(p.get("nums"))arrIn.value=p.get("nums");
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const raw=arrIn.value.trim();if(!raw){showErr("Please enter at least 1 comma-separated integer.");return false;}const out=[];for(const t of raw.split(",")){const tok=t.trim();if(!tok){showErr("Remove empty values between commas.");return false;}if(!INT_RE.test(tok)){showErr(`Enter only comma-separated integers. Invalid value: ${tok}`);return false;}out.push(parseInt(tok,10));}if(out.length>16){showErr("Please enter at most 16 integers.");return false;}showErr("");nums=out;return true;}
+  function build(){
+    steps=[];let maxR=-Infinity;const leadIdx=[],leadVals=[];
+    steps.push({i:-1,maxR:"-∞",leadIdx:[],leadVals:[],line:0,done:false,msg:"Start scanning from the rightmost element.",ask:null});
+    for(let i=nums.length-1;i>=0;i--){
+      const prevMax=maxR,ok=nums[i]>=maxR;
+      if(ok){maxR=nums[i];leadIdx.push(i);leadVals.unshift(nums[i]);}
+      steps.push({i,maxR,leadIdx:[...leadIdx],leadVals:[...leadVals],line:ok?3:2,done:false,msg:`i=${i} (${nums[i]}): ${ok?`>= ${prevMax===-Infinity?"-∞":prevMax} → LEADER!`:`< ${prevMax} → not a leader.`}`,ask:{ans:ok?"yes":"no",text:`arr[${i}]=${nums[i]} vs max_right=${prevMax===-Infinity?"-∞":prevMax} — leader?`}});
+    }
+    steps.push({i:-1,maxR,leadIdx:[...leadIdx],leadVals:[...leadVals],line:4,done:true,msg:`Done! Leaders: [${leadVals.join(", ")}]`,ask:null});
+    const bf=(nums.length*(nums.length-1))/2;document.getElementById("bf-ops").textContent=`${bf} checks`;document.getElementById("opt-ops").textContent=`${nums.length} checks`;
+    const diff=bf-nums.length;document.getElementById("opt-note").textContent=diff>0?`Saved ${diff} comparison(s) with one backward pass.`:`Same/fewer on tiny array — O(n) wins as n grows.`;
+    slider.max=String(steps.length-1);idx=0;
+  }
+  function render(){
+    const s=steps[idx];vizEl.innerHTML="";
+    nums.forEach((v,k)=>{const el=document.createElement("div");el.className="viz-item";if(s.leadIdx.includes(k))el.classList.add("found");else if(k===s.i)el.classList.add("active");el.innerHTML=`<div>${v}</div><div style="font-size:10px;color:var(--muted);">[${k}]</div>`;vizEl.appendChild(el);});
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-i").textContent=s.i>=0?String(s.i):"-";document.getElementById("v-max").textContent=String(s.maxR);document.getElementById("v-res").textContent=`[${s.leadVals.join(", ")}]`;
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
+    if(predictToggle.checked&&s.ask){waiting=true;stop();predictQ.textContent=s.ask.text;predictFb.textContent="";predictBox.classList.add("is-visible");}else{waiting=false;predictBox.classList.remove("is-visible");}
+  }
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer||waiting)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.querySelectorAll("[data-ans]").forEach(btn=>btn.addEventListener("click",e=>{e.stopPropagation();const s=steps[idx];if(!s||!s.ask)return;predictFb.textContent=btn.dataset.ans===s.ask.ans?"Correct!":"Not quite — advancing.";predictFb.style.color=btn.dataset.ans===s.ask.ans?"var(--state-done)":"var(--state-error)";waiting=false;setTimeout(()=>{if(idx<steps.length-1){idx+=1;render();}},450);}));
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("nums",nums.join(","));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){e.target.textContent="URL Updated";}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});predictToggle.addEventListener("change",render);
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}else{nums=[16,17,4,3,5,2];build();render();}
+})();
+</script>
+{% endblock %}

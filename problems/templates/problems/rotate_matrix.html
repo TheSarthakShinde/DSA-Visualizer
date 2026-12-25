@@ -1,0 +1,119 @@
+<!-- difficulty: Medium | tags: array,matrix | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Rotate Matrix by 90 Degrees{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+<style>
+  .lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}
+  .mat-grid{display:inline-grid;gap:6px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;}
+  .mat-cell{width:46px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-weight:700;}
+  .mat-cell.is-swap{border-color:var(--state-pointer);color:var(--state-pointer);background:rgba(245,181,68,0.14);}
+  .mat-cell.is-done{border-color:var(--state-done);color:var(--state-done);background:rgba(61,214,140,0.1);}
+</style>
+
+<h1>Rotate Matrix by 90 Degrees</h1>
+<p class="sub">Rotate an <code>N × N</code> matrix clockwise in place (O(1) extra space) in two clean steps: <strong>transpose</strong> across the diagonal, then <strong>reverse</strong> each row.</p>
+
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="mat-input">Square N×N Matrix (rows separated by ;)</label><input id="mat-input" class="lab-input" type="text" value="1,2,3; 4,5,6; 7,8,9" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div style="margin-top:16px;overflow-x:auto;"><div id="mat-viz" class="mat-grid"></div></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="350">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">n = len(matrix)</div>
+      <div class="code-line" data-line="1">for i in range(n):</div>
+      <div class="code-line" data-line="2">    for j in range(i + 1, n): swap(m[i][j], m[j][i])</div>
+      <div class="code-line" data-line="3">for row in matrix: row.reverse()</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">phase</span><span class="var-val" id="v-ph">Start</span></div>
+      <div class="var-row"><span class="var-name">swapped pair</span><span class="var-val" id="v-pair">-</span></div>
+      <div class="var-row"><span class="var-name">complexity</span><span class="var-val">O(n²) time / O(1) space</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Solution</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def rotate(matrix):
+    n = len(matrix)
+    for i in range(n):
+        for j in range(i + 1, n):
+            matrix[i][j], matrix[j][i] = matrix[j][i], matrix[i][j]
+    for row in matrix:
+        row.reverse()</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>void rotate(vector&lt;vector&lt;int&gt;&gt;&amp; m) {
+    int n = m.size();
+    for (int i = 0; i &lt; n; i++)
+        for (int j = i + 1; j &lt; n; j++)
+            swap(m[i][j], m[j][i]);
+    for (auto&amp; row : m) reverse(row.begin(), row.end());
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public void rotate(int[][] m) {
+    int n = m.length;
+    for (int i = 0; i &lt; n; i++)
+        for (int j = i + 1; j &lt; n; j++) {
+            int t = m[i][j]; m[i][j] = m[j][i]; m[j][i] = t;
+        }
+    for (int[] row : m)
+        for (int l = 0, r = n - 1; l &lt; r; l++, r--) {
+            int t = row[l]; row[l] = row[r]; row[r] = t;
+        }
+}</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("mat-input"),errEl=document.getElementById("input-error"),gridEl=document.getElementById("mat-viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  const INT_RE=/^-?\d+$/;
+  let mat=[[1,2,3],[4,5,6],[7,8,9]],steps=[],idx=0,timer=0;
+  const p=new URLSearchParams(window.location.search);if(p.get("m"))inp.value=p.get("m");
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){
+    const raw=inp.value.trim();if(!raw){showErr("Enter rows separated by semicolons.");return false;}
+    const rows=raw.split(";").map(r=>r.trim()).filter(Boolean);if(rows.length<2||rows.length>5){showErr("Use a square matrix between 2×2 and 5×5.");return false;}
+    const out=[];for(const r of rows){const row=[];for(const t of r.split(",")){const tok=t.trim();if(!tok||!INT_RE.test(tok)){showErr(`Invalid integer: "${tok}"`);return false;}row.push(parseInt(tok,10));}if(row.length!==rows.length){showErr(`Matrix must be square (got ${row.length} cols for ${rows.length} rows).`);return false;}out.push(row);}
+    showErr("");mat=out;return true;
+  }
+  function clone(m){return m.map(r=>[...r]);}
+  function build(){
+    steps=[];const m=clone(mat),n=m.length;
+    steps.push({m:clone(m),hl:[],ph:"Start",pair:"-",line:0,done:false,msg:`Original ${n}×${n} matrix.`});
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){[m[i][j],m[j][i]]=[m[j][i],m[i][j]];steps.push({m:clone(m),hl:[`${i},${j}`,`${j},${i}`],ph:"Transpose",pair:`(${i},${j}) ↔ (${j},${i})`,line:2,done:false,msg:`Transpose swap (${i},${j}) ↔ (${j},${i})`});}
+    for(let r=0;r<n;r++){m[r].reverse();steps.push({m:clone(m),hl:m[r].map((_,c)=>`${r},${c}`),ph:"Reverse rows",pair:`row ${r}`,line:3,done:false,msg:`Reversed row ${r}`});}
+    steps.push({m:clone(m),hl:[],ph:"Done",pair:"-",line:3,done:true,msg:"Done! Matrix rotated 90° clockwise."});
+    slider.max=String(steps.length-1);idx=0;
+  }
+  function render(){
+    const s=steps[idx],hl=new Set(s.hl);gridEl.style.gridTemplateColumns=`repeat(${s.m.length}, 46px)`;gridEl.innerHTML="";
+    for(let r=0;r<s.m.length;r++)for(let c=0;c<s.m.length;c++){const el=document.createElement("div");el.className="mat-cell";if(s.done)el.classList.add("is-done");else if(hl.has(`${r},${c}`))el.classList.add("is-swap");el.textContent=String(s.m[r][c]);gridEl.appendChild(el);}
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-ph").textContent=s.ph;document.getElementById("v-pair").textContent=s.pair;
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
+  }
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("m",mat.map(r=>r.join(",")).join(";"));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){e.target.textContent="URL Updated";}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}else{mat=[[1,2,3],[4,5,6],[7,8,9]];build();render();}
+})();
+</script>
+{% endblock %}

@@ -1,429 +1,102 @@
-<!-- difficulty: Easy | tags: array,dynamic-programming | category: Arrays & Strings -->
+<!-- difficulty: Easy | tags: array,dp | category: Arrays & Strings -->
 {% extends "problems/base.html" %}
 {% block title %}Pascal's Triangle II{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 16px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s ease;
-  }
-  .status-panel.success {
-    background: #dcfce7;
-    border-left-color: #16a34a;
-    color: #166534;
-  }
-
-  .controls-bar {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-  }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 28px 16px;
-    margin-bottom: 16px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    overflow-x: auto;
-  }
-
-  .triangle-stage {
-    position: relative;
-    min-width: 340px;
-    padding: 8px 0 18px 0;
-  }
-
-  .tri-svg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    overflow: visible;
-    z-index: 1;
-  }
-
-  .tri-rows {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 18px;
-    position: relative;
-    z-index: 2;
-  }
-
-  .tri-row {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    min-height: 46px;
-  }
-
-  .tri-cell {
-    width: 46px;
-    height: 46px;
-    box-sizing: border-box;
-    border: 2px solid #94a3b8;
-    border-radius: 10px;
-    background: white;
-    font-family: monospace;
-    font-size: 16px;
-    font-weight: bold;
-    color: #475569;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-    animation: cellPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .tri-cell.ghost {
-    opacity: 0.42;
-    border-style: dashed;
-  }
-
-  .tri-cell.active-row {
-    opacity: 1;
-    border-style: solid;
-    border-color: #0284c7;
-    background: #e0f2fe;
-    color: #0c4a6e;
-  }
-
-  .tri-cell.edge {
-    border-color: #16a34a;
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  .tri-cell.source {
-    border-color: #d97706;
-    background: #fef3c7;
-    color: #92400e;
-    transform: translateY(-4px) scale(1.08);
-    box-shadow: 0 0 12px rgba(217, 119, 6, 0.35);
-  }
-
-  .tri-cell.updating {
-    border-color: #0284c7;
-    background: #0284c7;
-    color: white;
-    transform: translateY(-5px) scale(1.12);
-    box-shadow: 0 0 14px rgba(2, 132, 199, 0.45);
-  }
-
-  .tri-cell.final-row {
-    border-color: #16a34a;
-    background: #dcfce7;
-    color: #166534;
-    box-shadow: 0 0 10px rgba(22, 163, 74, 0.22);
-  }
-
-  .legend {
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-top: 12px;
-    font-family: monospace;
-    font-size: 12px;
-    color: #475569;
-  }
-
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    display: inline-block;
-  }
-
-  .complexity-box {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 16px 20px;
-    margin-top: 20px;
-    font-size: 14px;
-    color: #334155;
-  }
-  .complexity-box ul {
-    margin: 8px 0 0 0;
-    padding-left: 20px;
-  }
-  .complexity-box li {
-    margin-bottom: 6px;
-  }
-
-  @keyframes cellPop {
-    0% { opacity: 0; transform: scale(0.6); }
-    100% { opacity: 1; transform: scale(1); }
-  }
-</style>
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}</style>
 
 <h1>Pascal's Triangle II</h1>
-<p>Given an integer <code>rowIndex</code>, return the <code>rowIndex<sup>th</sup></code> (0-indexed) row of Pascal's triangle in <strong>O(rowIndex)</strong> space by updating a single 1D <code>row</code> array <strong>right-to-left</strong>.</p>
+<p class="sub">Return the <code>rowIndex</code>-th (0-indexed) row of Pascal's Triangle using only O(k) extra space by updating the row backwards.</p>
+
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group input-group--sm"><label for="k-input">Row Index (0–12)</label><input id="k-input" class="lab-input" type="number" min="0" max="12" value="4" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="700" selected>1×</option><option value="350">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">row = [1] * (k + 1)</div>
+      <div class="code-line" data-line="1">for i in range(2, k + 1):</div>
+      <div class="code-line" data-line="2">    for j in range(i - 1, 0, -1):</div>
+      <div class="code-line" data-line="3">        row[j] += row[j - 1]</div>
+      <div class="code-line" data-line="4">return row</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">row i</span><span class="var-val" id="v-i">-</span></div>
+      <div class="var-row"><span class="var-name">updating j</span><span class="var-val" id="v-j">-</span></div>
+      <div class="var-row"><span class="var-name">current row</span><span class="var-val" id="v-row">[]</span></div>
+    </div>
+  </div>
+</section>
 
 <h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>class Solution:
-    def getRow(self, rowIndex: int) -> list[int]:
-        row = [1] * (rowIndex + 1)
-        for i in range(2, rowIndex + 1):
-            for j in range(i - 1, 0, -1):
-                row[j] += row[j - 1]
-        return row
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>class Solution {
-public:
-    vector&lt;int&gt; getRow(int rowIndex) {
-        vector&lt;int&gt; row(rowIndex + 1, 1);
-        for (int i = 2; i &lt;= rowIndex; i++) {
-            for (int j = i - 1; j &gt;= 1; j--) {
-                row[j] += row[j - 1];
-            }
-        }
-        return row;
-    }
-};
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>class Solution {
-    public List&lt;Integer&gt; getRow(int rowIndex) {
-        Integer[] row = new Integer[rowIndex + 1];
-        Arrays.fill(row, 1);
-        for (int i = 2; i &lt;= rowIndex; i++) {
-            for (int j = i - 1; j &gt;= 1; j--) {
-                row[j] += row[j - 1];
-            }
-        }
-        return Arrays.asList(row);
-    }
-}
-</code></pre>
-</div>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def getRow(rowIndex):
+    row = [1] * (rowIndex + 1)
+    for i in range(2, rowIndex + 1):
+        for j in range(i - 1, 0, -1):
+            row[j] += row[j - 1]
+    return row</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>vector&lt;int&gt; getRow(int k) {
+    vector&lt;int&gt; row(k + 1, 1);
+    for (int i = 2; i &lt;= k; i++)
+        for (int j = i - 1; j &gt;= 1; j--)
+            row[j] += row[j - 1];
+    return row;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public List&lt;Integer&gt; getRow(int k) {
+    Integer[] row = new Integer[k + 1];
+    Arrays.fill(row, 1);
+    for (int i = 2; i &lt;= k; i++)
+        for (int j = i - 1; j &gt;= 1; j--)
+            row[j] += row[j - 1];
+    return Arrays.asList(row);
+}</code></pre></div>
 
 <script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>rowIndex = 4</code> — watch why <code>j</code> iterates backwards so <code>row[j - 1]</code> is never overwritten before use.</p>
-<div id="status" class="status-panel">Click Play to animate the in-place right-to-left DP row update.</div>
-
-<div class="viz-container">
-  <div id="stage" class="triangle-stage">
-    <svg id="svg-lines" class="tri-svg"></svg>
-    <div id="tri-rows" class="tri-rows"></div>
-  </div>
-  <div class="legend">
-    <div class="legend-item"><span class="swatch" style="background:#fef3c7;border:1px solid #d97706;"></span>Source (row[j-1])</div>
-    <div class="legend-item"><span class="swatch" style="background:#0284c7;"></span>Updating row[j]</div>
-    <div class="legend-item"><span class="swatch" style="background:#dcfce7;border:1px solid #16a34a;"></span>Row complete</div>
-  </div>
-</div>
-
-<div class="controls-bar">
-  <button id="play" class="btn">▶ Play Animation</button>
-  <label for="row-select" style="font-family:monospace;font-size:13px;">rowIndex:</label>
-  <select id="row-select" style="padding:6px 10px;border-radius:6px;border:1px solid #cbd5e1;font-family:monospace;">
-    <option value="2">2</option>
-    <option value="3">3</option>
-    <option value="4" selected>4</option>
-    <option value="5">5</option>
-  </select>
-</div>
-
-<div class="complexity-box">
-  <strong>Complexity Analysis</strong>
-  <ul>
-    <li><strong>Time Complexity:</strong> <code>O(k^2)</code> — where <code>k = rowIndex</code>; row <code>i</code> performs <code>i - 1</code> additions, summing to <code>k(k - 1)/2</code> operations.</li>
-    <li><strong>Space Complexity:</strong> <code>O(k)</code> — uses only a single 1D array of length <code>k + 1</code> updated in place (<code>O(1)</code> auxiliary space excluding the output row).</li>
-  </ul>
-</div>
-
-<script>
-(function () {
-  const stage = document.getElementById("stage");
-  const svg = document.getElementById("svg-lines");
-  const rowsContainer = document.getElementById("tri-rows");
-  const status = document.getElementById("status");
-  const playBtn = document.getElementById("play");
-  const rowSelect = document.getElementById("row-select");
-
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  let isAnimating = false;
-  let domRows = [];
-
-  function buildTriangle(rowIndex) {
-    svg.innerHTML = "";
-    rowsContainer.innerHTML = "";
-    domRows = [];
-
-    for (let r = 0; r <= rowIndex; r++) {
-      const rowEl = document.createElement("div");
-      rowEl.className = "tri-row";
-      const cells = [];
-
-      for (let c = 0; c <= r; c++) {
-        const cell = document.createElement("div");
-        cell.className = "tri-cell ghost";
-        cell.textContent = "1";
-        rowEl.appendChild(cell);
-        cells.push(cell);
-      }
-
-      rowsContainer.appendChild(rowEl);
-      domRows.push(cells);
-    }
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("k-input"),errEl=document.getElementById("input-error"),vizEl=document.getElementById("viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let k=4,steps=[],idx=0,timer=0;
+  const p=new URLSearchParams(window.location.search);if(p.get("k")!==null&&p.get("k")!=="")inp.value=p.get("k");
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const raw=inp.value.trim();if(!raw||!/^\d+$/.test(raw)){showErr("Enter an integer between 0 and 12.");return false;}const v=parseInt(raw,10);if(v>12){showErr("Maximum row index is 12.");return false;}showErr("");k=v;return true;}
+  function build(){
+    steps=[];const row=Array(k+1).fill(1);
+    steps.push({row:[...row],i:1,j:-1,line:0,done:false,msg:`Initialize row = [${row.join(", ")}]`});
+    for(let i=2;i<=k;i++){for(let j=i-1;j>=1;j--){const prev=row[j];row[j]+=row[j-1];steps.push({row:[...row],i,j,line:3,done:false,msg:`Row ${i}: row[${j}] = ${prev} + ${row[j-1]} = ${row[j]}`});}}
+    steps.push({row:[...row],i:k,j:-1,line:4,done:true,msg:`Done! Row ${k} is [${row.join(", ")}]`});
+    slider.max=String(steps.length-1);idx=0;
   }
-
-  function drawPairLink(svgEl, stageEl, srcEl, dstEl) {
-    svgEl.innerHTML = "";
-    const sRect = stageEl.getBoundingClientRect();
-    const aRect = srcEl.getBoundingClientRect();
-    const bRect = dstEl.getBoundingClientRect();
-
-    const x1 = aRect.left - sRect.left + aRect.width / 2;
-    const y1 = aRect.top - sRect.top + aRect.height / 2;
-    const x2 = bRect.left - sRect.left + bRect.width / 2;
-    const y2 = bRect.top - sRect.top + bRect.height / 2;
-
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    const midY = Math.min(y1, y2) - 18;
-    path.setAttribute("d", `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${midY} ${x2} ${y2}`);
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "#d97706");
-    path.setAttribute("stroke-width", "2.5");
-    path.setAttribute("stroke-dasharray", "5 4");
-    svgEl.appendChild(path);
+  function render(){
+    const s=steps[idx];vizEl.innerHTML="";
+    s.row.forEach((v,c)=>{const el=document.createElement("div");el.className="viz-item";if(s.done)el.classList.add("found");else if(c===s.j)el.classList.add("active");else if(s.j>=1&&c===s.j-1)el.classList.add("is-left");el.innerHTML=`<div>${v}</div><div style="font-size:10px;color:var(--muted);">[${c}]</div>`;vizEl.appendChild(el);});
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-i").textContent=String(s.i);document.getElementById("v-j").textContent=s.j>=0?String(s.j):"-";document.getElementById("v-row").textContent=`[${s.row.join(", ")}]`;
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
   }
-
-  function syncRowToTriangle(rowIndex, rowValues, activeUpToRow) {
-    for (let r = 0; r <= rowIndex; r++) {
-      for (let c = 0; c <= r; c++) {
-        const cell = domRows[r][c];
-        if (r === activeUpToRow) {
-          cell.textContent = rowValues[c];
-          cell.className = "tri-cell active-row";
-        } else if (r < activeUpToRow) {
-          cell.className = "tri-cell";
-        } else {
-          cell.textContent = "1";
-          cell.className = "tri-cell ghost";
-        }
-      }
-    }
-  }
-
-  buildTriangle(parseInt(rowSelect.value, 10));
-
-  rowSelect.addEventListener("change", () => {
-    if (isAnimating) return;
-    buildTriangle(parseInt(rowSelect.value, 10));
-    status.className = "status-panel";
-    status.innerHTML = `Selected <code>rowIndex = ${rowSelect.value}</code>. Click Play to animate.`;
-  });
-
-  playBtn.addEventListener("click", async () => {
-    if (isAnimating) return;
-    isAnimating = true;
-    playBtn.disabled = true;
-    rowSelect.disabled = true;
-
-    const rowIndex = parseInt(rowSelect.value, 10);
-    const row = new Array(rowIndex + 1).fill(1);
-    buildTriangle(rowIndex);
-
-    status.className = "status-panel";
-    status.innerHTML = `Initialize <code>row = [${row.join(", ")}]</code> of length ${rowIndex + 1}.`;
-    await delay(800);
-
-    for (let i = 2; i <= rowIndex; i++) {
-      syncRowToTriangle(rowIndex, row, i);
-      status.innerHTML = `<strong>Row ${i}:</strong> Updating right-to-left (<code>j</code> from ${i - 1} down to 1).`;
-      await delay(750);
-
-      for (let j = i - 1; j >= 1; j--) {
-        const srcCell = domRows[i][j - 1];
-        const dstCell = domRows[i][j];
-
-        srcCell.classList.add("source");
-        dstCell.classList.add("updating");
-        drawPairLink(svg, stage, srcCell, dstCell);
-
-        const oldVal = row[j];
-        const prevVal = row[j - 1];
-        row[j] = oldVal + prevVal;
-
-        status.innerHTML = `<code>row[${j}] += row[${j - 1}]</code> → <code>${oldVal} + ${prevVal} = ${row[j]}</code>.`;
-        await delay(700);
-
-        dstCell.textContent = row[j];
-        await delay(450);
-
-        srcCell.classList.remove("source");
-        dstCell.classList.remove("updating");
-        svg.innerHTML = "";
-      }
-
-      // Snap completed row values into the triangle display
-      for (let c = 0; c <= i; c++) {
-        domRows[i][c].textContent = row[c];
-        domRows[i][c].className = "tri-cell";
-      }
-      await delay(300);
-    }
-
-    domRows[rowIndex].forEach(cell => cell.classList.add("final-row"));
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Complete!</strong> Row ${rowIndex} = <code>[${row.join(", ")}]</code>.`;
-
-    playBtn.textContent = "↻ Replay";
-    playBtn.disabled = false;
-    rowSelect.disabled = false;
-    isAnimating = false;
-  });
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("k",String(k));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){e.target.textContent="URL Updated";}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}else{k=4;build();render();}
 })();
 </script>
 {% endblock %}

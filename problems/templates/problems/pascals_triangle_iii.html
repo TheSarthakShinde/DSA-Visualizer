@@ -1,0 +1,120 @@
+<!-- difficulty: Easy | tags: array,dp | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Pascal's Triangle III{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+<style>
+  .lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}
+  .tri-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-top:16px;overflow-x:auto;}
+  .tri-row{display:flex;gap:8px;}
+</style>
+
+<h1>Pascal's Triangle III</h1>
+<p class="sub">Generate the first <code>numRows</code> of Pascal's Triangle, where each interior cell equals the sum of the two cells directly above it.</p>
+
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group input-group--sm"><label for="n-input">Rows (1–10)</label><input id="n-input" class="lab-input" type="number" min="1" max="10" value="5" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="tri-viz" class="tri-wrap"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1100">0.5×</option><option value="650" selected>1×</option><option value="320">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">res = []</div>
+      <div class="code-line" data-line="1">for i in range(numRows):</div>
+      <div class="code-line" data-line="2">    row = [1] * (i + 1)</div>
+      <div class="code-line" data-line="3">    for j in range(1, i): row[j] = res[i-1][j-1] + res[i-1][j]</div>
+      <div class="code-line" data-line="4">    res.append(row)</div>
+      <div class="code-line" data-line="5">return res</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">row (i)</span><span class="var-val" id="v-i">-</span></div>
+      <div class="var-row"><span class="var-name">col (j)</span><span class="var-val" id="v-j">-</span></div>
+      <div class="var-row"><span class="var-name">complexity</span><span class="var-val">O(n²) time / O(n²) space</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Solution</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def generate(numRows):
+    res = []
+    for i in range(numRows):
+        row = [1] * (i + 1)
+        for j in range(1, i):
+            row[j] = res[i - 1][j - 1] + res[i - 1][j]
+        res.append(row)
+    return res</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>vector&lt;vector&lt;int&gt;&gt; generate(int n) {
+    vector&lt;vector&lt;int&gt;&gt; res;
+    for (int i = 0; i &lt; n; i++) {
+        vector&lt;int&gt; row(i + 1, 1);
+        for (int j = 1; j &lt; i; j++) row[j] = res[i-1][j-1] + res[i-1][j];
+        res.push_back(row);
+    }
+    return res;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public List&lt;List&lt;Integer&gt;&gt; generate(int n) {
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    for (int i = 0; i &lt; n; i++) {
+        List&lt;Integer&gt; row = new ArrayList&lt;&gt;(Collections.nCopies(i + 1, 1));
+        for (int j = 1; j &lt; i; j++)
+            row.set(j, res.get(i-1).get(j-1) + res.get(i-1).get(j));
+        res.add(row);
+    }
+    return res;
+}</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("n-input"),errEl=document.getElementById("input-error"),vizEl=document.getElementById("tri-viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let n=5,steps=[],idx=0,timer=0;
+  const p=new URLSearchParams(window.location.search);if(p.get("n")!==null&&p.get("n")!=="")inp.value=p.get("n");
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const raw=inp.value.trim();if(!raw||!/^\d+$/.test(raw)){showErr("Enter an integer between 1 and 10.");return false;}const v=parseInt(raw,10);if(v<1||v>10){showErr("Rows must be between 1 and 10.");return false;}showErr("");n=v;return true;}
+  function build(){
+    steps=[];const res=[];
+    for(let i=0;i<n;i++){
+      const row=Array(i+1).fill(1);
+      res.push([...row]);
+      steps.push({res:res.map(r=>[...r]),i,j:-1,line:2,done:false,msg:`Start row ${i} with edge 1s.`});
+      for(let j=1;j<i;j++){
+        res[i][j]=res[i-1][j-1]+res[i-1][j];
+        steps.push({res:res.map(r=>[...r]),i,j,line:3,done:false,msg:`res[${i}][${j}] = ${res[i-1][j-1]} + ${res[i-1][j]} = ${res[i][j]}`});
+      }
+    }
+    steps.push({res:res.map(r=>[...r]),i:-1,j:-1,line:5,done:true,msg:`Done! Generated ${n} rows.`});
+    slider.max=String(steps.length-1);idx=0;
+  }
+  function render(){
+    const s=steps[idx];vizEl.innerHTML="";
+    s.res.forEach((row,ri)=>{const re=document.createElement("div");re.className="tri-row";row.forEach((v,ci)=>{const el=document.createElement("div");el.className="viz-item";el.style.minWidth="38px";el.style.padding="7px 6px";if(s.done)el.classList.add("found");else if(ri===s.i&&ci===s.j)el.classList.add("active");else if(s.j>=1&&ri===s.i-1&&(ci===s.j-1||ci===s.j))el.classList.add("is-left");el.textContent=String(v);re.appendChild(el);});vizEl.appendChild(re);});
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-i").textContent=s.i>=0?String(s.i):"-";document.getElementById("v-j").textContent=s.j>=0?String(s.j):"-";
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
+  }
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("n",String(n));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){e.target.textContent="URL Updated";}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}else{n=5;build();render();}
+})();
+</script>
+{% endblock %}
