@@ -64,12 +64,13 @@ for i, x in enumerate(nums):
     },
     {
         "id": "binary-search",
-        "title": "Binary Search",
-        "when": "Use whenever the array is sorted (or rotated sorted) or the answer space is monotonic (feasible → infeasible).",
-        "clues": ["O(log n)", "sorted", "rotated", "first / last occurrence", "minimum speed / capacity"],
+        "title": "Binary Search — Standard (Sorted Array)",
+        "when": "Use when the entire array is sorted in ascending/descending order and you need an exact target or insertion position.",
+        "clues": ["O(log n)", "sorted", "first / last occurrence", "search insert"],
         "time": "O(log n)",
         "space": "O(1)",
-        "template": """lo, hi = 0, len(nums) - 1
+        "template": """# Example: nums=[2,5,8,12,16], target=12 -> 3
+lo, hi = 0, len(nums) - 1
 while lo <= hi:
     mid = (lo + hi) // 2
     if nums[mid] == target:
@@ -79,6 +80,40 @@ while lo <= hi:
     else:
         hi = mid - 1
 return -1""",
+    },
+    {
+        "id": "binary-search-rotated",
+        "title": "Binary Search — Rotated Sorted Array",
+        "when": "Standard binary search fails on rotated arrays like [4,5,6,7,0,1,2]. Compare nums[mid] with nums[hi] (to find the minimum) or check which half is sorted before discarding the other half.",
+        "clues": ["rotated sorted", "pivot", "find minimum", "shifted array"],
+        "time": "O(log n)",
+        "space": "O(1)",
+        "template": """# Find Minimum: [4,5,6,7,0,1,2] -> 0
+lo, hi = 0, len(nums) - 1
+while lo < hi:
+    mid = (lo + hi) // 2
+    if nums[mid] > nums[hi]:
+        lo = mid + 1   # min is strictly to the right
+    else:
+        hi = mid       # min is at mid or to the left
+return nums[lo]""",
+    },
+    {
+        "id": "binary-search-answer",
+        "title": "Binary Search — On the Answer Space",
+        "when": "Use when the output itself is monotonic (e.g., if speed k works, every speed > k also works) and you want the minimum feasible answer.",
+        "clues": ["minimum capacity", "minimum speed", "koko eating bananas", "split array", "feasible"],
+        "time": "O(n log M)",
+        "space": "O(1)",
+        "template": """# Search lowest k where can_finish(k) is True
+lo, hi = 1, max(piles)
+while lo < hi:
+    mid = (lo + hi) // 2
+    if can_finish(mid):
+        hi = mid       # try smaller answer
+    else:
+        lo = mid + 1   # need larger answer
+return lo""",
     },
     {
         "id": "linked-list",

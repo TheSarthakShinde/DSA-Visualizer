@@ -348,7 +348,7 @@
               data-problem-card
               data-slug="{{ p.slug }}"
               data-difficulty="{{ p.difficulty|lower }}"
-              data-search="{{ p.title|lower }} {{ p.slug|lower }} {{ p.tags|lower }} {{ category|lower }}"
+              data-search="{{ p.title|lower }} {{ p.slug|lower }} {{ p.tags|lower }} {{ p.aliases|lower }} {{ category|lower }}"
             >
               <a class="problem-card-link" href="{% url 'detail' slug=p.slug %}" data-problem-link>
                 <div class="card-top">

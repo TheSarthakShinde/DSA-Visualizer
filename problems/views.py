@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 
 from .models import DailyActivity, UserProblemProgress
 from .pattern_data import PATTERN_GUIDES
+from .problem_meta import PROBLEM_META
 from .sheet_data import PLACEMENT_SHEET
 
 VALID_SLUG_RE = re.compile(r"^[-a-zA-Z0-9_]+$")
@@ -80,13 +81,17 @@ def _discover_problems() -> list[dict]:
             continue
 
         meta = _parse_metadata(path)
-        title = slug.replace("_", " ").title()
+        canonical = PROBLEM_META.get(slug, {})
+        title = canonical.get("title") or slug.replace("_", " ").title()
+        difficulty = canonical.get("difficulty") or meta["difficulty"]
+        aliases = canonical.get("aliases", "")
         problems.append(
             {
                 "slug": slug,
                 "title": title,
-                "difficulty": meta["difficulty"],
+                "difficulty": difficulty,
                 "tags": meta["tags"],
+                "aliases": aliases,
                 "category": meta["category"],
             }
         )
@@ -530,7 +535,6 @@ def update_progress(request):
     rating = payload.get("confidence")
     if rating in ("easy", "hard"):
         prog.schedule_review(rating)
-        prog.solved = True
         record_hit = True
 
     if "notes" in payload:

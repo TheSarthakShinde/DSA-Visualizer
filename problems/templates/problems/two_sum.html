@@ -205,6 +205,7 @@
     <button type="button" id="apply-input-btn" class="btn btn-primary">Run</button>
     <button type="button" id="share-link-btn" class="btn btn-outline">Copy Share Link</button>
   </div>
+  <div id="input-error" style="display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;" role="alert"></div>
 
   <div id="viz" class="viz-box" style="margin-top:18px;"></div>
   <p id="status" class="sub" style="margin:6px 0 0; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size:13px;"></p>
@@ -384,16 +385,55 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   if (params.get("nums")) numsInput.value = params.get("nums");
   if (params.get("target") !== null && params.get("target") !== "") targetInput.value = params.get("target");
 
+  const errEl = document.getElementById("input-error");
+  const INT_RE = /^-?\d+$/;
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.style.display = msg ? "block" : "none";
+  }
+
   function parseInput() {
-    const parsed = numsInput.value
-      .split(",")
-      .map((s) => Number(s.trim()))
-      .filter((v) => !Number.isNaN(v));
-    const t = Number(targetInput.value);
-    nums = parsed.length >= 2 ? parsed.slice(0, 16) : [2, 5, 1, 8, 3, 9, 4, 7];
-    target = Number.isNaN(t) ? 11 : t;
-    numsInput.value = nums.join(", ");
-    targetInput.value = String(target);
+    const rawArr = numsInput.value.trim();
+    if (!rawArr) {
+      showError("Please enter at least 2 comma-separated integers.");
+      return false;
+    }
+    const tokens = rawArr.split(",");
+    const parsed = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i].trim();
+      if (!tok) {
+        showError("Remove empty values between commas (e.g., 2, 7, 11, 15).");
+        return false;
+      }
+      if (!INT_RE.test(tok)) {
+        showError(`Enter only comma-separated integers. Invalid value: ${tok}`);
+        return false;
+      }
+      parsed.push(parseInt(tok, 10));
+    }
+    if (parsed.length < 2) {
+      showError("Please enter at least 2 integers.");
+      return false;
+    }
+    if (parsed.length > 16) {
+      showError("Please enter at most 16 integers.");
+      return false;
+    }
+    const rawTgt = targetInput.value.trim();
+    if (!rawTgt) {
+      showError("Target is required.");
+      return false;
+    }
+    if (!INT_RE.test(rawTgt)) {
+      showError(`Target must be an integer. Invalid value: ${rawTgt}`);
+      return false;
+    }
+    showError("");
+    nums = parsed;
+    target = parseInt(rawTgt, 10);
+    return true;
   }
 
   function buildSteps() {
@@ -456,11 +496,17 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
         }
       }
     }
-    const ratio = ops > 0 ? (bfOps / ops).toFixed(1) : "1.0";
-    bfOpsEl.textContent = `${bfOps} ops`;
-    optOpsEl.textContent = `${ops} ops`;
-    bfDetailEl.textContent = `Checked ${bfOps} pair(s) out of ${Math.floor((nums.length * (nums.length - 1)) / 2)} max.`;
-    optDetailEl.textContent = `${ratio}× fewer operations with a single hash-map pass.`;
+    const diff = bfOps - ops;
+    bfOpsEl.textContent = `${bfOps} pair check${bfOps === 1 ? "" : "s"}`;
+    optOpsEl.textContent = `${ops} iteration${ops === 1 ? "" : "s"}`;
+    bfDetailEl.textContent = `Checked ${bfOps} pair(s) out of ${Math.floor((nums.length * (nums.length - 1)) / 2)} max (nested loops).`;
+    if (diff > 0) {
+      optDetailEl.textContent = `Hash map used ${diff} fewer iteration(s) than brute force on this input.`;
+    } else if (diff < 0) {
+      optDetailEl.textContent = `Hash map made ${Math.abs(diff)} extra iteration(s) on this small/favorable example, but scales much better as n grows (O(n) vs O(n²)).`;
+    } else {
+      optDetailEl.textContent = `Same count (${ops}) on this input — hash map wins on larger arrays (O(n) vs O(n²)).`;
+    }
 
     slider.max = String(Math.max(0, steps.length - 1));
     idx = 0;
@@ -553,14 +599,14 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
   applyBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     stopPlay();
-    parseInput();
+    if (!parseInput()) return;
     buildSteps();
     render();
   });
 
   shareBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
-    parseInput();
+    if (!parseInput()) return;
     const url = new URL(window.location.href);
     url.searchParams.set("nums", nums.join(","));
     url.searchParams.set("target", String(target));
@@ -599,9 +645,8 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     else if (e.key.toLowerCase() === "r") { stopPlay(); idx = 0; render(); }
   });
 
-  parseInput();
-  buildSteps();
-  render();
+  if (parseInput()) { buildSteps(); render(); }
+  else { nums = [2, 5, 1, 8, 3, 9, 4, 7]; target = 11; buildSteps(); render(); }
 })();
 </script>
 {% endblock %}

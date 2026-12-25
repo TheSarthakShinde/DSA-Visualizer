@@ -20,6 +20,7 @@
     <button type="button" id="run-btn" class="btn btn-primary">Run</button>
     <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
   </div>
+  <div id="input-error" style="display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;" role="alert"></div>
 
   <div id="viz" class="viz-box" style="margin-top:18px;"></div>
   <p id="status" class="lab-status"></p>
@@ -120,12 +121,52 @@
   if (params.get("nums")) arrIn.value = params.get("nums");
   if (params.get("target") !== null && params.get("target") !== "") tgtIn.value = params.get("target");
 
+  const errEl = document.getElementById("input-error");
+  const INT_RE = /^-?\d+$/;
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.style.display = msg ? "block" : "none";
+  }
+
   function parse() {
-    const a = arrIn.value.split(",").map(s => Number(s.trim())).filter(v => !Number.isNaN(v)).sort((x, y) => x - y);
-    nums = a.length >= 2 ? a.slice(0, 16) : [2, 5, 8, 12, 16, 23, 38, 56, 72, 91];
-    target = Number.isNaN(Number(tgtIn.value)) ? 23 : Number(tgtIn.value);
+    const rawArr = arrIn.value.trim();
+    if (!rawArr) {
+      showError("Please enter at least 1 comma-separated integer.");
+      return false;
+    }
+    const tokens = rawArr.split(",");
+    const parsed = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i].trim();
+      if (!tok) {
+        showError("Remove empty values between commas (e.g., 1, 2, 3).");
+        return false;
+      }
+      if (!INT_RE.test(tok)) {
+        showError(`Enter only comma-separated integers. Invalid value: ${tok}`);
+        return false;
+      }
+      parsed.push(parseInt(tok, 10));
+    }
+    if (parsed.length > 16) {
+      showError("Please enter at most 16 integers.");
+      return false;
+    }
+    const rawTgt = tgtIn.value.trim();
+    if (!rawTgt) {
+      showError("Target is required.");
+      return false;
+    }
+    if (!INT_RE.test(rawTgt)) {
+      showError(`Target must be an integer. Invalid value: ${rawTgt}`);
+      return false;
+    }
+    showError("");
+    nums = parsed.sort((x, y) => x - y);
+    target = parseInt(rawTgt, 10);
     arrIn.value = nums.join(", ");
-    tgtIn.value = String(target);
+    return true;
   }
 
   function build() {
@@ -148,9 +189,15 @@
 
     let linOps = 0;
     for (let i = 0; i < nums.length; i++) { linOps++; if (nums[i] === target) break; }
-    document.getElementById("bf-ops").textContent = `${linOps} ops`;
-    document.getElementById("opt-ops").textContent = `${ops} ops`;
-    document.getElementById("opt-ratio").textContent = `Binary search saved ${Math.max(0, linOps - ops)} comparison(s).`;
+    document.getElementById("bf-ops").textContent = `${linOps} check${linOps === 1 ? "" : "s"}`;
+    document.getElementById("opt-ops").textContent = `${ops} probe${ops === 1 ? "" : "s"}`;
+    const diff = linOps - ops;
+    document.getElementById("opt-ratio").textContent =
+      diff > 0
+        ? `Binary search used ${diff} fewer comparison(s) on this input.`
+        : diff < 0
+          ? `Binary search used ${Math.abs(diff)} extra comparison(s) on this small/favorable input — scales far better as n grows (O(log n) vs O(n)).`
+          : `Same number of comparisons (${ops}) on this input — binary search wins on larger arrays.`;
     slider.max = String(steps.length - 1);
     idx = 0;
   }
@@ -211,9 +258,9 @@
     });
   });
 
-  runBtn.addEventListener("click", e => { e.stopPropagation(); stop(); parse(); build(); render(); });
+  runBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (parse()) { build(); render(); } });
   shareBtn.addEventListener("click", async e => {
-    e.stopPropagation(); parse();
+    e.stopPropagation(); if (!parse()) return;
     const url = new URL(window.location.href);
     url.searchParams.set("nums", nums.join(",")); url.searchParams.set("target", String(target));
     window.history.replaceState({}, "", url);
@@ -235,7 +282,8 @@
     else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
   });
 
-  parse(); build(); render();
+  if (parse()) { build(); render(); }
+  else { nums = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91]; target = 23; build(); render(); }
 })();
 </script>
 {% endblock %}

@@ -2,287 +2,334 @@
 {% extends "problems/base.html" %}
 {% block title %}Find Minimum in Rotated Sorted Array{% endblock %}
 {% block content %}
+{% include "problems/partials/study_lab_css.html" %}
 
 <style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s;
-  }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-  .status-panel.info { background: #fef9c3; border-left-color: #eab308; color: #713f12; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+  .lab-error {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 12px;
     border-radius: 8px;
-    padding: 50px 20px 40px 20px;
-    margin-bottom: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.12);
+    color: var(--state-error);
+    font-size: 13px;
   }
+  .lab-error.is-visible { display: block; }
+</style>
 
-  .array-track {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    margin-bottom: 20px;
-  }
+<h1>Find Minimum in Rotated Sorted Array</h1>
+<p class="sub">Compare <code>nums[mid]</code> with <code>nums[right]</code> to discard the sorted half and locate the minimum element in O(log n) time.</p>
 
-  .array-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    position: relative;
-  }
-
-  .array-box {
-    width: 45px;
-    height: 45px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: white;
-    border: 2px solid #94a3b8;
-    border-radius: 6px;
-    font-size: 16px;
-    font-weight: bold;
-    font-family: monospace;
-    color: #334155;
-    transition: all 0.4s ease;
-  }
-
-  .idx-label {
-    font-size: 12px;
-    color: #94a3b8;
-    font-family: monospace;
-  }
-
-  /* Pointer Flags */
-  .ptr-flag {
-    position: absolute;
-    padding: 4px 6px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: bold;
-    font-family: monospace;
-    opacity: 0;
-    transition: all 0.4s cubic-bezier(0.4, Here are the templates for the Binary Search problems focusing on search space reduction. 
-
-Before diving into the code, here is a conceptual visualization of the binary search structure and how space reduction works:
-
-<Carousel>
-  <Image src="image_agent_tag_6758746894934885192" alt="Diagram showing the branching tree-like structure of binary search algorithm paths" caption="Binary Search Algorithm Concept" />
-  <Image src="image_agent_tag_6758746894934886402" alt="A rotated dial representing how a sorted array's indices shift cyclically when rotated" caption="Rotated Array Concept" />
-  <Image src="image_agent_tag_6758746894934884959" alt="Graph showing a curve hitting a distinct minimum point, conceptually similar to finding the drop in a rotated array" caption="Finding the Minimum" />
-</Carousel>
-
-Below are the individual HTML templates for each problem, complete with Python, C++, and Java solutions, as well as an interactive algorithm visualization script for each.
-
-### 1. Binary Search
-```html
-{% extends "problems/base.html" %}
-
-{% block content %}
-<div class="problem-container">
-    <div class="problem-header">
-        <h1>Binary Search</h1>
-        <div class="tags">
-            <span class="difficulty easy">Easy</span>
-            <span class="tag">Array</span>
-            <span class="tag">Binary Search</span>
-        </div>
+<section class="lab-panel" aria-label="Find Minimum in Rotated Sorted Array visualizer">
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="arr-input">Rotated Sorted Array (comma-separated integers)</label>
+      <input id="arr-input" class="lab-input" type="text" value="4, 5, 6, 7, 0, 1, 2" />
     </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
 
-    <div class="problem-description">
-        <p>Given an array of integers <code>nums</code> which is sorted in ascending order, and an integer <code>target</code>, write a function to search <code>target</code> in <code>nums</code>. If <code>target</code> exists, then return its index. Otherwise, return <code>-1</code>.</p>
-        <p>You must write an algorithm with <code>O(log n)</code> runtime complexity.</p>
+  <div id="viz" class="viz-box" style="margin-top:18px;"></div>
+  <p id="status" class="lab-status"></p>
+
+  <div id="predict-box" class="predict-box">
+    <p id="predict-q"></p>
+    <div class="predict-actions">
+      <button type="button" class="btn" data-ans="right">Minimum is right (lo = mid + 1)</button>
+      <button type="button" class="btn" data-ans="left">Minimum is left/mid (hi = mid)</button>
+      <span id="predict-fb" style="font-size:13px;"></span>
     </div>
+  </div>
 
-    <div class="visualization-section">
-        <h3>Algorithm Visualization</h3>
-        <div id="viz"></div>
-        <button id="playBtn" class="btn btn-primary">Play Animation</button>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option>
+        <option value="750" selected>1×</option>
+        <option value="380">2×</option>
+      </select>
+    </label>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
+      <input type="checkbox" id="predict-toggle" style="accent-color:var(--state-pointer);" />
+      Predict Next Step
+    </label>
+  </div>
+
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">lo, hi = 0, len(nums) - 1</div>
+      <div class="code-line" data-line="1">while lo &lt; hi:</div>
+      <div class="code-line" data-line="2">    mid = (lo + hi) // 2</div>
+      <div class="code-line" data-line="3">    if nums[mid] &gt; nums[hi]:</div>
+      <div class="code-line" data-line="4">        lo = mid + 1</div>
+      <div class="code-line" data-line="5">    else:</div>
+      <div class="code-line" data-line="6">        hi = mid</div>
+      <div class="code-line" data-line="7">return nums[lo]</div>
     </div>
-    
-    <style>
-        #viz {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            margin: 20px 0;
-            min-height: 100px;
-            font-family: monospace;
-        }
-        .array-cell {
-            width: 50px;
-            height: 50px;
-            border: 2px solid #ccc;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            font-size: 1.2rem;
-            position: relative;
-            transition: all 0.3s ease;
-        }
-        .pointer {
-            position: absolute;
-            bottom: -25px;
-            font-size: 0.8rem;
-            font-weight: bold;
-        }
-        .highlight-mid { background-color: #ffeaa7; border-color: #fdcb6e; }
-        .highlight-target { background-color: #55efc4; border-color: #00b894; color: white; }
-        .discarded { opacity: 0.3; }
-    </style>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">lo, mid, hi</span><span class="var-val" id="v-lmh">-</span></div>
+      <div class="var-row"><span class="var-name">nums[mid] vs nums[hi]</span><span class="var-val" id="v-cmp">-</span></div>
+      <div class="var-row"><span class="var-name">minimum</span><span class="var-val" id="v-min">-</span></div>
+      <div class="var-row"><span class="var-name">iterations</span><span class="var-val" id="v-ops">0</span></div>
+    </div>
+  </div>
+</section>
 
-    <div class="solution-section">
-        <div class="tabs">
-            <button class="tab-btn active" onclick="showTab('python')">Python</button>
-            <button class="tab-btn" onclick="showTab('cpp')">C++</button>
-            <button class="tab-btn" onclick="showTab('java')">Java</button>
-        </div>
+<h2>Linear Scan vs Rotated Binary Search</h2>
+<section class="lab-panel compare-grid">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Linear Scan · O(n)</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="bf-ops">0 checks</div>
+    <div style="font-size:13px;color:var(--muted);">Visits every element to find the smallest value.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Binary Search · O(log n)</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="opt-ops">0 iterations</div>
+    <div style="font-size:13px;color:var(--muted);" id="opt-note">Halves the search range on each iteration.</div>
+  </div>
+</section>
 
-        <div id="python" class="tab-panel active">
-<pre><code class="language-python">class Solution:
-    def search(self, nums: List[int], target: int) -> int:
-        left, right = 0, len(nums) - 1
-        
-        while left <= right:
-            mid = left + (right - left) // 2
-            
-            if nums[mid] == target:
-                return mid
-            elif nums[mid] < target:
-                left = mid + 1
-            else:
-                right = mid - 1
-                
-        return -1</code></pre>
-        </div>
-
-        <div id="cpp" class="tab-panel">
-<pre><code class="language-cpp">class Solution {
-public:
-    int search(vector&lt;int&gt;&amp; nums, int target) {
-        int left = 0;
-        int right = nums.size() - 1;
-        
-        while (left <= right) {
-            int mid = left + (right - left) / 2;
-            
-            if (nums[mid] == target) {
-                return mid;
-            } else if (nums[mid] < target) {
-                left = mid + 1;
-            } else {
-                right = mid - 1;
-            }
-        }
-        
-        return -1;
+<h2>Solution</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="py">Python</button>
+  <button class="tab-btn" data-tab="cpp">C++</button>
+  <button class="tab-btn" data-tab="java">Java</button>
+</div>
+<div class="tab-panel" id="tab-py">
+<pre><code>def findMin(nums):
+    lo, hi = 0, len(nums) - 1
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if nums[mid] &gt; nums[hi]:
+            lo = mid + 1
+        else:
+            hi = mid
+    return nums[lo]
+</code></pre>
+</div>
+<div class="tab-panel" id="tab-cpp" style="display:none">
+<pre><code>int findMin(vector&lt;int&gt;&amp; nums) {
+    int lo = 0, hi = (int)nums.size() - 1;
+    while (lo &lt; hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (nums[mid] &gt; nums[hi]) lo = mid + 1;
+        else hi = mid;
     }
-};</code></pre>
-        </div>
-
-        <div id="java" class="tab-panel">
-<pre><code class="language-java">class Solution {
-    public int search(int[] nums, int target) {
-        int left = 0;
-        int right = nums.length - 1;
-        
-        while (left <= right) {
-            int mid = left + (right - left) / 2;
-            
-            if (nums[mid] == target) {
-                return mid;
-            } else if (nums[mid] < target) {
-                left = mid + 1;
-            } else {
-                right = mid - 1;
-            }
-        }
-        
-        return -1;
+    return nums[lo];
+}
+</code></pre>
+</div>
+<div class="tab-panel" id="tab-java" style="display:none">
+<pre><code>public int findMin(int[] nums) {
+    int lo = 0, hi = nums.length - 1;
+    while (lo &lt; hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (nums[mid] &gt; nums[hi]) lo = mid + 1;
+        else hi = mid;
     }
-}</code></pre>
-        </div>
-    </div>
+    return nums[lo];
+}
+</code></pre>
 </div>
 
 <script>
-    function showTab(tabId) {
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById(tabId).classList.add('active');
-        event.target.classList.add('active');
-    }
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
 
-    const arr = [-1, 0, 3, 5, 9, 12];
-    const target = 9;
-    const viz = document.getElementById('viz');
-    
-    function renderArray(left, right, mid, found) {
-        viz.innerHTML = '';
-        arr.forEach((val, i) => {
-            const cell = document.createElement('div');
-            cell.className = 'array-cell';
-            if (i < left || i > right) cell.classList.add('discarded');
-            if (i === mid && !found) cell.classList.add('highlight-mid');
-            if (i === mid && found) cell.classList.add('highlight-target');
-            
-            cell.innerText = val;
-            
-            let pointers = [];
-            if (i === left) pointers.push('L');
-            if (i === right) pointers.push('R');
-            if (i === mid) pointers.push('M');
-            
-            if (pointers.length > 0 && !cell.classList.contains('discarded')) {
-                const p = document.createElement('div');
-                p.className = 'pointer';
-                p.innerText = pointers.join(',');
-                if (found) p.style.color = '#00b894';
-                cell.appendChild(p);
-            }
-            viz.appendChild(cell);
-        });
-    }
+(function () {
+  const arrIn = document.getElementById("arr-input");
+  const errEl = document.getElementById("input-error");
+  const runBtn = document.getElementById("run-btn");
+  const shareBtn = document.getElementById("share-btn");
+  const vizEl = document.getElementById("viz");
+  const statusEl = document.getElementById("status");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const predictToggle = document.getElementById("predict-toggle");
+  const predictBox = document.getElementById("predict-box");
+  const predictQ = document.getElementById("predict-q");
+  const predictFb = document.getElementById("predict-fb");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
 
-    document.getElementById('playBtn').addEventListener('click', async () => {
-        let l = 0, r = arr.length - 1;
-        renderArray(l, r, -1, false);
-        
-        while (l <= r) {
-            await new Promise(res => setTimeout(res, 1000));
-            let m = Math.floor((l + r) / 2);
-            renderArray(l, r, m, false);
-            
-            await new Promise(res => setTimeout(res, 1500));
-            if (arr[m] === target) {
-                renderArray(l, r, m, true);
-                break;
-            } else if (arr[m] < target) {
-                l = m + 1;
-            } else {
-                r = m - 1;
-            }
-            renderArray(l, r, -1, false);
-        }
+  let nums = [4, 5, 6, 7, 0, 1, 2], steps = [], idx = 0, timer = 0, waiting = false;
+  const INT_RE = /^-?\d+$/;
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("nums")) arrIn.value = params.get("nums");
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.classList.toggle("is-visible", Boolean(msg));
+  }
+
+  function parseInput() {
+    const raw = arrIn.value.trim();
+    if (!raw) {
+      showError("Please enter at least 1 comma-separated integer.");
+      return false;
+    }
+    const tokens = raw.split(",");
+    const parsed = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i].trim();
+      if (!tok) {
+        showError("Remove empty values between commas (e.g., 4, 5, 6, 0, 1).");
+        return false;
+      }
+      if (!INT_RE.test(tok)) {
+        showError(`Enter only comma-separated integers. Invalid value: ${tok}`);
+        return false;
+      }
+      parsed.push(parseInt(tok, 10));
+    }
+    if (parsed.length > 16) {
+      showError("Please enter at most 16 integers.");
+      return false;
+    }
+    showError("");
+    nums = parsed;
+    return true;
+  }
+
+  function build() {
+    steps = [];
+    let lo = 0, hi = nums.length - 1, ops = 0;
+    steps.push({ lo, mid: -1, hi, ops, line: 0, found: -1, cmp: "-", msg: `Start search range [${lo}, ${hi}]`, ask: null });
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      ops += 1;
+      const goRight = nums[mid] > nums[hi];
+      steps.push({
+        lo, mid, hi, ops, line: goRight ? 4 : 6, found: -1,
+        cmp: `${nums[mid]} ${goRight ? ">" : "<="} ${nums[hi]}`,
+        msg: goRight
+          ? `nums[${mid}]=${nums[mid]} > nums[${hi}]=${nums[hi]} → pivot is right, lo = ${mid + 1}`
+          : `nums[${mid}]=${nums[mid]} <= nums[${hi}]=${nums[hi]} → min is at mid or left, hi = ${mid}`,
+        ask: { ans: goRight ? "right" : "left", text: `nums[mid]=${nums[mid]} vs nums[hi]=${nums[hi]} — which half holds the minimum?` }
+      });
+      if (goRight) lo = mid + 1;
+      else hi = mid;
+    }
+    steps.push({
+      lo, mid: lo, hi, ops, line: 7, found: lo, cmp: "lo == hi",
+      msg: `Converged! Minimum is ${nums[lo]} at index ${lo}.`, ask: null
     });
 
-    renderArray(0, arr.length - 1, -1, false);
+    const linChecks = nums.length;
+    document.getElementById("bf-ops").textContent = `${linChecks} checks`;
+    document.getElementById("opt-ops").textContent = `${ops} iteration${ops === 1 ? "" : "s"}`;
+    const diff = linChecks - ops;
+    document.getElementById("opt-note").textContent =
+      diff > 0
+        ? `Binary search used ${diff} fewer check(s) than scanning all ${linChecks} elements.`
+        : diff < 0
+          ? `Binary search used ${Math.abs(diff)} extra iteration(s) on this small input, but scales as O(log n).`
+          : `Same number of checks on this small input.`;
+    slider.max = String(Math.max(0, steps.length - 1));
+    idx = 0;
+  }
+
+  function render() {
+    const s = steps[idx];
+    if (!s) return;
+    vizEl.innerHTML = "";
+    nums.forEach((v, i) => {
+      const el = document.createElement("div");
+      el.className = "viz-item";
+      if (i === s.found) el.classList.add("found");
+      else if (i === s.mid) el.classList.add("is-mid");
+      else if (i < s.lo || i > s.hi) el.classList.add("is-dim");
+      const tag = i === s.found ? "min" : i === s.mid ? "mid" : i === s.lo ? "lo" : i === s.hi ? "hi" : `[${i}]`;
+      el.innerHTML = `<div>${v}</div><div style="font-size:10px;color:var(--muted);font-weight:500;">${tag}</div>`;
+      vizEl.appendChild(el);
+    });
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.found >= 0 ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach(el => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    document.getElementById("v-lmh").textContent = `${s.lo}, ${s.mid}, ${s.hi}`;
+    document.getElementById("v-cmp").textContent = s.cmp;
+    document.getElementById("v-min").textContent = s.found >= 0 ? String(nums[s.found]) : "-";
+    document.getElementById("v-ops").textContent = String(s.ops);
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+    if (predictToggle.checked && s.ask) {
+      waiting = true; stop();
+      predictQ.textContent = s.ask.text;
+      predictFb.textContent = "";
+      predictBox.classList.add("is-visible");
+    } else { waiting = false; predictBox.classList.remove("is-visible"); }
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer || waiting) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => { if (idx >= steps.length - 1) { stop(); return; } idx += 1; render(); }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-ans]").forEach(btn => btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const s = steps[idx]; if (!s || !s.ask) return;
+    const ok = btn.dataset.ans === s.ask.ans;
+    predictFb.textContent = ok ? "Correct!" : `Minimum is on the ${s.ask.ans.toUpperCase()} side.`;
+    predictFb.style.color = ok ? "var(--state-done)" : "var(--state-error)";
+    waiting = false;
+    setTimeout(() => { if (idx < steps.length - 1) { idx += 1; render(); } }, 480);
+  }));
+
+  runBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (parseInput()) { build(); render(); } });
+  shareBtn.addEventListener("click", async e => {
+    e.stopPropagation();
+    if (!parseInput()) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("nums", nums.join(","));
+    window.history.replaceState({}, "", url);
+    try { await navigator.clipboard.writeText(url.toString()); shareBtn.textContent = "Link Copied!"; setTimeout(() => { shareBtn.textContent = "Copy Share Link"; }, 1400); } catch (err) { shareBtn.textContent = "URL Updated"; }
+  });
+  prevBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", e => { e.stopPropagation(); stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", e => { e.stopPropagation(); timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+  predictToggle.addEventListener("change", render);
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  if (parseInput()) { build(); render(); } else { nums = [4, 5, 6, 7, 0, 1, 2]; build(); render(); }
+})();
 </script>
 {% endblock %}

@@ -886,7 +886,7 @@
       const revealBtn = document.getElementById("reveal-solution-btn");
 
       const solutionTargets = [];
-      document.querySelectorAll("main .tabs, main .tab-panel").forEach((el) => solutionTargets.push(el));
+      document.querySelectorAll("main .tabs, main .tab-panel, main .code-trace").forEach((el) => solutionTargets.push(el));
       document.querySelectorAll("main pre").forEach((el) => {
         if (!el.closest(".tab-panel")) solutionTargets.push(el);
       });
@@ -940,7 +940,7 @@
           const rate = btn.dataset.revRate;
           revBtns.forEach((b) => b.classList.toggle("is-selected", b === btn));
           if (statusEl) statusEl.textContent = "Saving…";
-          const data = await window.AlgoProgress.save({ key: detailSlug, confidence: rate, solved: true });
+          const data = await window.AlgoProgress.save({ key: detailSlug, confidence: rate });
           if (data && data.ok && statusEl) {
             statusEl.textContent = data.next_review || "Scheduled";
           }

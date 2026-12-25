@@ -374,12 +374,7 @@
       const rate = btn.dataset.sheetRate;
       const row = btn.closest(".sheet-row");
       row.querySelectorAll("[data-sheet-rate]").forEach((b) => b.classList.toggle("is-selected", b === btn));
-      const cb = row.querySelector(`[data-sheet-check="${key}"]`);
-      if (cb && !cb.checked) {
-        cb.checked = true;
-        updateProgress();
-      }
-      await window.AlgoProgress.save({ key, confidence: rate, solved: true });
+      await window.AlgoProgress.save({ key, confidence: rate });
     });
   });
 
