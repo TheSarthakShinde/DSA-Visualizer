@@ -2,343 +2,101 @@
 {% extends "problems/base.html" %}
 {% block title %}Remove Nth Node From End of List{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s;
-  }
-  .status-panel.error { background: #fef2f2; border-left-color: #ef4444; color: #991b1b; }
-  .status-panel.success { background: #fce7f3; border-left-color: #db2777; color: #831843; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 60px 20px 60px 20px;
-    margin-bottom: 20px;
-    position: relative;
-    min-height: 200px;
-    overflow: hidden;
-  }
-  
-  .list-track {
-    position: relative;
-    width: 100%;
-    height: 100%;
-  }
-
-  .list-node {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 45px;
-    height: 45px;
-    border: 2px solid #64748b;
-    border-radius: 50%;
-    background: white;
-    font-family: monospace;
-    font-size: 18px;
-    font-weight: bold;
-    color: #334155;
-    position: absolute;
-    z-index: 2;
-    transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  
-  .list-node.dummy {
-    border-style: dashed;
-    background: #f1f5f9;
-    color: #64748b;
-  }
-
-  .list-node.target {
-    border-color: #ef4444;
-    background: #fef2f2;
-    color: #b91c1c;
-    box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
-    transform: scale(1.1);
-  }
-
-  .list-node.done {
-    border-color: #10b981;
-    background: #ecfdf5;
-    color: #047857;
-  }
-
-  .arrow {
-    position: absolute;
-    color: #94a3b8;
-    font-weight: bold;
-    font-size: 20px;
-    z-index: 1;
-    transition: opacity 0.5s ease;
-  }
-
-  /* Pointers */
-  .ptr {
-    position: absolute;
-    font-size: 16px;
-    font-weight: bold;
-    font-family: monospace;
-    width: 45px;
-    text-align: center;
-    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-    z-index: 10;
-  }
-  .ptr-left { top: 70px; color: #db2777; }
-  .ptr-right { top: -30px; color: #0284c7; }
-</style>
-
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}</style>
 <h1>Remove Nth Node From End of List</h1>
-<p>Given the <code>head</code> of a linked list, remove the <code>n<sup>th</sup></code> node from the end of the list and return its head. We use a dummy node and a two-pointer approach to achieve this in one pass.</p>
-
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def removeNthFromEnd(head: Optional[ListNode], n: int) -> Optional[ListNode]:
-    # Dummy node handles edge cases like deleting the head
-    dummy = ListNode(0, head)
-    left = dummy
-    right = head
-    
-    # Step 1: Move right pointer n steps ahead
-    for _ in range(n):
-        right = right.next
-        
-    # Step 2: Move both pointers until right reaches the end
-    while right:
-        left = left.next
-        right = right.next
-        
-    # Step 3: Delete the target node
-    left.next = left.next.next
-    
-    return dummy.next
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>ListNode* removeNthFromEnd(ListNode* head, int n) {
-    ListNode* dummy = new ListNode(0, head);
-    ListNode* left = dummy;
-    ListNode* right = head;
-    
-    // Step 1: Move right pointer n steps ahead
-    for (int i = 0; i < n; i++) {
-        right = right->next;
-    }
-    
-    // Step 2: Move both pointers
-    while (right != nullptr) {
-        left = left->next;
-        right = right->next;
-    }
-    
-    // Step 3: Delete the target node
-    ListNode* toDelete = left->next;
-    left->next = left->next->next;
-    delete toDelete;
-    
-    ListNode* newHead = dummy->next;
-    delete dummy;
-    return newHead;
-}
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public ListNode removeNthFromEnd(ListNode head, int n) {
-    ListNode dummy = new ListNode(0, head);
-    ListNode left = dummy;
-    ListNode right = head;
-    
-    // Step 1: Move right pointer n steps ahead
-    for (int i = 0; i < n; i++) {
-        right = right.next;
-    }
-    
-    // Step 2: Move both pointers
-    while (right != null) {
-        left = left.next;
-        right = right.next;
-    }
-    
-    // Step 3: Delete the target node
-    left.next = left.next.next;
-    
-    return dummy.next;
-}
-</code></pre>
-</div>
-
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>head = [1, 2, 3, 4, 5]</code>, <code>n = 2</code> (We want to remove node 4)</p>
-<div id="status" class="status-panel">Click Play to start the two-pointer algorithm.</div>
-
-<div id="viz" class="viz-container">
-  <div id="list-track" class="list-track">
-    <!-- Built by JS -->
+<p class="sub">Advance <code>fast</code> by <code>n</code> steps, then move <code>slow</code> and <code>fast</code> together so <code>slow</code> stops right before the node to remove.</p>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="vals-input">List Values (comma-separated)</label><input id="vals-input" class="lab-input" type="text" value="1, 2, 3, 4, 5" /></div>
+    <div class="input-group input-group--sm"><label for="n-input">n</label><input id="n-input" class="lab-input" type="number" min="1" value="2" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
   </div>
-  <div id="ptr-left" class="ptr ptr-left" style="opacity:0;">Left<br>⬆</div>
-  <div id="ptr-right" class="ptr ptr-right" style="opacity:0;">⬇<br>Right</div>
-</div>
-
-<button id="play" class="btn">▶ Play Animation</button>
-
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="350">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">dummy = ListNode(0, head); slow = fast = dummy</div>
+      <div class="code-line" data-line="1">for _ in range(n): fast = fast.next</div>
+      <div class="code-line" data-line="2">while fast.next: slow = slow.next; fast = fast.next</div>
+      <div class="code-line" data-line="3">slow.next = slow.next.next</div>
+      <div class="code-line" data-line="4">return dummy.next</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">slow</span><span class="var-val" id="v-s">-</span></div>
+      <div class="var-row"><span class="var-name">fast</span><span class="var-val" id="v-f">-</span></div>
+      <div class="var-row"><span class="var-name">removed</span><span class="var-val" id="v-rm">-</span></div>
+    </div>
+  </div>
+</section>
+<h2>Solution</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def removeNthFromEnd(head, n):
+    dummy = ListNode(0, head)
+    slow = fast = dummy
+    for _ in range(n): fast = fast.next
+    while fast.next: slow, fast = slow.next, fast.next
+    slow.next = slow.next.next
+    return dummy.next</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>ListNode* removeNthFromEnd(ListNode* head, int n) {
+    ListNode d(0, head), *slow=&amp;d, *fast=&amp;d;
+    for (int i=0;i&lt;n;i++) fast=fast-&gt;next;
+    while (fast-&gt;next) { slow=slow-&gt;next; fast=fast-&gt;next; }
+    slow-&gt;next = slow-&gt;next-&gt;next;
+    return d.next;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public ListNode removeNthFromEnd(ListNode head, int n) {
+    ListNode d = new ListNode(0, head), slow = d, fast = d;
+    for (int i=0;i&lt;n;i++) fast = fast.next;
+    while (fast.next != null) { slow = slow.next; fast = fast.next; }
+    slow.next = slow.next.next;
+    return d.next;
+}</code></pre></div>
 <script>
-(function () {
-  const vals = ["D", 1, 2, 3, 4, 5];
-  const n = 2;
-  
-  const track = document.getElementById("list-track");
-  const ptrLeft = document.getElementById("ptr-left");
-  const ptrRight = document.getElementById("ptr-right");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
-
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  let nodeEls = [];
-  let arrowEls = [];
-
-  function initUI() {
-    track.innerHTML = "";
-    nodeEls = [];
-    arrowEls = [];
-    
-    vals.forEach((v, i) => {
-      let node = document.createElement("div");
-      node.className = "list-node" + (v === "D" ? " dummy" : "");
-      node.textContent = v;
-      node.style.left = `${(i * 80) + 20}px`;
-      node.style.top = `20px`;
-      track.appendChild(node);
-      nodeEls.push(node);
-
-      if (i < vals.length - 1) {
-        let arr = document.createElement("div");
-        arr.className = "arrow";
-        arr.innerHTML = "&rarr;";
-        arr.style.left = `${(i * 80) + 70}px`;
-        arr.style.top = `30px`;
-        track.appendChild(arr);
-        arrowEls.push(arr);
-      }
-    });
-    
-    ptrLeft.style.opacity = "0";
-    ptrRight.style.opacity = "0";
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("vals-input"),nIn=document.getElementById("n-input"),errEl=document.getElementById("input-error"),vizEl=document.getElementById("viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let vals=["1","2","3","4","5"],n=2,steps=[],idx=0,timer=0;
+  const p=new URLSearchParams(window.location.search);if(p.get("vals"))inp.value=p.get("vals");if(p.get("n"))nIn.value=p.get("n");
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const a=inp.value.split(",").map(s=>s.trim()).filter(Boolean);if(a.length<1||a.length>10){showErr("Use 1 to 10 node values.");return false;}const rv=nIn.value.trim();if(!/^\d+$/.test(rv)){showErr("n must be a positive integer.");return false;}const nv=parseInt(rv,10);if(nv<1||nv>a.length){showErr(`n must be between 1 and ${a.length}.`);return false;}showErr("");vals=a;n=nv;return true;}
+  function build(){
+    steps=[];let slow=-1,fast=-1;
+    steps.push({slow,fast,rm:-1,line:0,done:false,msg:`Start slow & fast at dummy head (before index 0).`});
+    for(let i=0;i<n;i++){fast++;steps.push({slow,fast,rm:-1,line:1,done:false,msg:`Advance fast to index ${fast} (${vals[fast]}). Gap = ${i+1}.`});}
+    while(fast<vals.length-1){slow++;fast++;steps.push({slow,fast,rm:-1,line:2,done:false,msg:`Move both: slow → ${slow}, fast → ${fast}`});}
+    const rm=slow+1;
+    steps.push({slow,fast,rm,line:3,done:false,msg:`Skip node at index ${rm} (${vals[rm]})!`});
+    steps.push({slow,fast,rm,line:4,done:true,msg:`Done! Remaining: [${vals.filter((_,k)=>k!==rm).join(" → ")}]`});
+    slider.max=String(steps.length-1);idx=0;
   }
-  
-  function movePtr(ptrEl, index) {
-    if (index >= vals.length) {
-      ptrEl.style.opacity = "0";
-      return;
-    }
-    ptrEl.style.opacity = "1";
-    ptrEl.style.left = `${(index * 80) + 20}px`;
+  function render(){
+    const s=steps[idx];vizEl.innerHTML="";
+    vals.forEach((v,k)=>{const el=document.createElement("div");el.className="viz-item";if(k===s.rm)el.classList.add("is-error");else if(s.done)el.classList.add("found");else if(k===s.slow)el.classList.add("is-left");else if(k===s.fast)el.classList.add("is-right");const tg=k===s.rm?"drop":k===s.slow?"S":k===s.fast?"F":k;el.innerHTML=`<div>${v}</div><div style="font-size:10px;color:var(--muted);">${tg}</div>`;vizEl.appendChild(el);});
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":s.rm>=0?"var(--state-error)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-s").textContent=s.slow<0?"dummy":`${s.slow} (${vals[s.slow]})`;document.getElementById("v-f").textContent=s.fast<0?"dummy":`${s.fast} (${vals[s.fast]})`;document.getElementById("v-rm").textContent=s.rm>=0?vals[s.rm]:"-";
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
   }
-  
-  initUI();
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    initUI();
-    await delay(500);
-    
-    // Step 0: Initial Setup
-    let leftIdx = 0; // Starts at Dummy
-    let rightIdx = 1; // Starts at Head
-    
-    movePtr(ptrLeft, leftIdx);
-    movePtr(ptrRight, rightIdx);
-    status.innerHTML = `<strong>Init:</strong> Set Left pointer at Dummy (D) and Right pointer at head (1).`;
-    await delay(2000);
-    
-    // Step 1: Move Right n times
-    status.innerHTML = `<strong>Step 1:</strong> Move Right pointer <code>n = 2</code> steps ahead to create a gap of 2.`;
-    for (let i = 0; i < n; i++) {
-      rightIdx++;
-      movePtr(ptrRight, rightIdx);
-      await delay(1000);
-    }
-    
-    // Step 2: Move Both until right goes out of bounds
-    status.innerHTML = `<strong>Step 2:</strong> Move both pointers one step at a time until Right reaches the end (null).`;
-    await delay(2000);
-    
-    while (rightIdx <= vals.length) {
-      if (rightIdx === vals.length) {
-        movePtr(ptrRight, rightIdx); // moves offscreen/hides
-        break;
-      }
-      leftIdx++;
-      rightIdx++;
-      
-      movePtr(ptrLeft, leftIdx);
-      movePtr(ptrRight, rightIdx);
-      await delay(1200);
-    }
-    
-    // Step 3: Delete Target
-    const targetIdx = leftIdx + 1; // Node 4
-    status.innerHTML = `<strong>Step 3:</strong> Right is null. Left is right before the target. Highlight node ${vals[targetIdx]} for deletion.`;
-    nodeEls[targetIdx].classList.add("target");
-    await delay(2500);
-    
-    // Animate removal
-    status.innerHTML = `<strong>Delete:</strong> <code>left.next = left.next.next</code>. Bypassing node ${vals[targetIdx]}.`;
-    
-    // Drop the target node down and fade it out
-    nodeEls[targetIdx].style.top = `100px`;
-    nodeEls[targetIdx].style.opacity = `0`;
-    
-    // Hide the arrow coming out of the target node
-    if (arrowEls[targetIdx]) arrowEls[targetIdx].style.opacity = `0`;
-    
-    await delay(1000);
-    
-    // Shift all subsequent nodes left to close the visual gap
-    for (let i = targetIdx + 1; i < vals.length; i++) {
-        nodeEls[i].style.left = `${((i - 1) * 80) + 20}px`;
-        nodeEls[i].classList.add("done");
-        if (arrowEls[i]) {
-            arrowEls[i].style.left = `${((i - 1) * 80) + 70}px`;
-        }
-    }
-    
-    await delay(1000);
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Complete!</strong> Node 4 is removed. Return <code>dummy.next</code> (Node 1).`;
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
-  });
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("vals",vals.join(","));u.searchParams.set("n",String(n));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}else{vals=["1","2","3","4","5"];n=2;build();render();}
 })();
 </script>
 {% endblock %}

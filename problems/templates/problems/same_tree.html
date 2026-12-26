@@ -1,271 +1,92 @@
-<!-- difficulty: Easy | tags: tree,depth-first-search | category: Trees & Tries -->
+<!-- difficulty: Easy | tags: tree,dfs | category: Trees & Tries -->
 {% extends "problems/base.html" %}
 {% block title %}Same Tree{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-  }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-  .status-panel.error { background: #fef2f2; border-left-color: #ef4444; color: #991b1b; }
-
-  .trees-wrapper {
-    display: flex;
-    gap: 20px;
-    margin-bottom: 20px;
-  }
-
-  .viz-container {
-    flex: 1;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    position: relative;
-    height: 250px;
-  }
-  
-  .tree-title {
-    position: absolute;
-    top: 10px; left: 10px;
-    font-size: 13px;
-    font-weight: bold;
-    text-transform: uppercase;
-    color: #64748b;
-  }
-
-  .tree-svg {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    z-index: 1;
-    pointer-events: none;
-  }
-
-  .tree-edge { stroke: #cbd5e1; stroke-width: 3; }
-
-  .tree-node {
-    position: absolute;
-    width: 40px;
-    height: 40px;
-    background: white;
-    border: 3px solid #64748b;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: bold;
-    font-size: 16px;
-    color: #334155;
-    z-index: 2;
-    transform: translate(-50%, -50%);
-    transition: all 0.3s ease;
-  }
-
-  /* Compare States */
-  .tree-node.comparing {
-    border-color: #3b82f6; background: #eff6ff; color: #1d4ed8;
-    box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
-    transform: translate(-50%, -50%) scale(1.15);
-  }
-  .tree-node.match { border-color: #10b981; background: #ecfdf5; color: #047857; }
-  .tree-node.mismatch { border-color: #ef4444; background: #fef2f2; color: #b91c1c; }
-
-</style>
-
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}</style>
 <h1>Same Tree</h1>
-<p>Given the roots of two binary trees <code>p</code> and <code>q</code>, write a function to check if they are the same or not. Two binary trees are considered the same if they are structurally identical, and the nodes have the same value.</p>
-
+<p class="sub">Check whether two binary trees are structurally identical and have the same node values.</p>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="p-input">Tree P (level-order)</label><input id="p-input" class="lab-input" type="text" value="1, 2, 3" /></div>
+    <div class="input-group"><label for="q-input">Tree Q (level-order)</label><input id="q-input" class="lab-input" type="text" value="1, 2, 3" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div style="font-size:12px;color:var(--muted);margin-top:12px;">Tree P:</div>
+  <div id="vp" class="viz-box"></div>
+  <div style="font-size:12px;color:var(--muted);margin-top:8px;">Tree Q:</div>
+  <div id="vq" class="viz-box"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="350">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">def isSameTree(p, q):</div>
+      <div class="code-line" data-line="1">    if not p and not q: return True</div>
+      <div class="code-line" data-line="2">    if not p or not q or p.val != q.val: return False</div>
+      <div class="code-line" data-line="3">    return isSameTree(p.left, q.left) and isSameTree(p.right, q.right)</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">comparing index</span><span class="var-val" id="v-i">-</span></div>
+      <div class="var-row"><span class="var-name">result</span><span class="var-val" id="v-res">checking</span></div>
+    </div>
+  </div>
+</section>
 <h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def isSameTree(p: Optional[TreeNode], q: Optional[TreeNode]) -> bool:
-    if not p and not q:
-        return True
-    if not p or not q or p.val != q.val:
-        return False
-        
-    return isSameTree(p.left, q.left) and isSameTree(p.right, q.right)
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>bool isSameTree(TreeNode* p, TreeNode* q) {
-    if (!p && !q) return true;
-    if (!p || !q || p->val != q->val) return false;
-    
-    return isSameTree(p->left, q->left) && isSameTree(p->right, q->right);
-}
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public boolean isSameTree(TreeNode p, TreeNode q) {
-    if (p == null && q == null) return true;
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def isSameTree(p, q):
+    if not p and not q: return True
+    if not p or not q or p.val != q.val: return False
+    return isSameTree(p.left, q.left) and isSameTree(p.right, q.right)</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>bool isSameTree(TreeNode* p, TreeNode* q) {
+    if (!p &amp;&amp; !q) return true;
+    if (!p || !q || p-&gt;val != q-&gt;val) return false;
+    return isSameTree(p-&gt;left, q-&gt;left) &amp;&amp; isSameTree(p-&gt;right, q-&gt;right);
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public boolean isSameTree(TreeNode p, TreeNode q) {
+    if (p == null &amp;&amp; q == null) return true;
     if (p == null || q == null || p.val != q.val) return false;
-    
-    return isSameTree(p.left, q.left) && isSameTree(p.right, q.right);
-}
-</code></pre>
-</div>
-
+    return isSameTree(p.left, q.left) &amp;&amp; isSameTree(p.right, q.right);
+}</code></pre></div>
 <script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>p = [1, 2, 3]</code>, <code>q = [1, 2, 3]</code></p>
-<div id="status" class="status-panel">Click Play to start simultaneous tree traversal.</div>
-
-<div class="trees-wrapper">
-  <div class="viz-container" id="viz-p">
-    <div class="tree-title">Tree P</div>
-    <svg class="tree-svg" id="svg-p"></svg>
-    <div id="nodes-p"></div>
-  </div>
-  
-  <div class="viz-container" id="viz-q">
-    <div class="tree-title">Tree Q</div>
-    <svg class="tree-svg" id="svg-q"></svg>
-    <div id="nodes-q"></div>
-  </div>
-</div>
-
-<button id="play" class="btn">▶ Play Animation</button>
-
-<script>
-(function () {
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  
-  const pData = [
-    { id: 0, val: 1, x: 50, y: 25 },
-    { id: 1, val: 2, x: 25, y: 70, pid: 0 },
-    { id: 2, val: 3, x: 75, y: 70, pid: 0 }
-  ];
-  
-  const qData = [
-    { id: 0, val: 1, x: 50, y: 25 },
-    { id: 1, val: 2, x: 25, y: 70, pid: 0 },
-    { id: 2, val: 3, x: 75, y: 70, pid: 0 }
-  ];
-
-  function drawTree(data, prefix) {
-    const nodesDiv = document.getElementById(`nodes-${prefix}`);
-    const svg = document.getElementById(`svg-${prefix}`);
-    nodesDiv.innerHTML = "";
-    svg.innerHTML = "";
-    
-    data.forEach(n => {
-      if (n.pid !== undefined) {
-        const parent = data.find(p => p.id === n.pid);
-        let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("class", "tree-edge");
-        line.setAttribute("x1", `${parent.x}%`);
-        line.setAttribute("y1", `${parent.y}%`);
-        line.setAttribute("x2", `${n.x}%`);
-        line.setAttribute("y2", `${n.y}%`);
-        svg.appendChild(line);
-      }
-      
-      let el = document.createElement("div");
-      el.className = "tree-node";
-      el.id = `node-${prefix}-${n.id}`;
-      el.style.left = `${n.x}%`;
-      el.style.top = `${n.y}%`;
-      el.textContent = n.val;
-      nodesDiv.appendChild(el);
-    });
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const pIn=document.getElementById("p-input"),qIn=document.getElementById("q-input"),errEl=document.getElementById("input-error"),vp=document.getElementById("vp"),vq=document.getElementById("vq"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let P=["1","2","3"],Q=["1","2","3"],steps=[],idx=0,timer=0;
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const a=pIn.value.split(",").map(s=>s.trim()).filter(Boolean),b=qIn.value.split(",").map(s=>s.trim()).filter(Boolean);if(!a.length||!b.length||a.length>15||b.length>15){showErr("Each tree needs 1 to 15 nodes.");return false;}showErr("");P=a;Q=b;return true;}
+  function build(){
+    steps=[];const n=Math.max(P.length,Q.length);let same=true;steps.push({i:-1,line:0,state:"norm",msg:"Compare nodes level by level."});
+    for(let i=0;i<n;i++){const a=P[i]??"null",b=Q[i]??"null";if(a!==b){steps.push({i,line:2,state:"err",msg:`Mismatch at index ${i}: '${a}' != '${b}' → Return False`});same=false;break;}steps.push({i,line:3,state:"ok",msg:`Match at index ${i}: '${a}' == '${b}'`});}
+    if(same)steps.push({i:-1,line:1,state:"ok",msg:"All nodes match! Return True."});
+    slider.max=String(steps.length-1);idx=0;
   }
-
-  async function compare(pId, qId) {
-    const pNode = pData.find(n => n.id === pId);
-    const qNode = qData.find(n => n.id === qId);
-    
-    if (!pNode && !qNode) return true;
-    
-    const status = document.getElementById("status");
-    
-    let pEl = pNode ? document.getElementById(`node-p-${pId}`) : null;
-    let qEl = qNode ? document.getElementById(`node-q-${qId}`) : null;
-    
-    if (pEl) pEl.classList.add("comparing");
-    if (qEl) qEl.classList.add("comparing");
-    
-    status.innerHTML = `Comparing node <strong>${pNode ? pNode.val : 'null'}</strong> in P with node <strong>${qNode ? qNode.val : 'null'}</strong> in Q.`;
-    await delay(1200);
-    
-    if (!pNode || !qNode || pNode.val !== qNode.val) {
-      if(pEl) pEl.classList.replace("comparing", "mismatch");
-      if(qEl) qEl.classList.replace("comparing", "mismatch");
-      status.className = "status-panel error";
-      status.innerHTML = `<strong>Mismatch!</strong> Trees are not identical.`;
-      return false;
-    }
-    
-    if(pEl) pEl.classList.replace("comparing", "match");
-    if(qEl) qEl.classList.replace("comparing", "match");
-    
-    status.innerHTML = `Nodes match. Recursing to Left children.`;
-    await delay(800);
-    
-    const pChildren = pData.filter(n => n.pid === pId);
-    const qChildren = qData.filter(n => n.pid === qId);
-    
-    let leftRes = await compare(pChildren[0] ? pChildren[0].id : null, qChildren[0] ? qChildren[0].id : null);
-    if (!leftRes) return false;
-    
-    status.className = "status-panel";
-    status.innerHTML = `Left subtree matched. Recursing to Right children of node <strong>${pNode.val}</strong>.`;
-    await delay(800);
-    
-    let rightRes = await compare(pChildren[1] ? pChildren[1].id : null, qChildren[1] ? qChildren[1].id : null);
-    return rightRes;
+  function render(){
+    const s=steps[idx];
+    vp.innerHTML=P.map((v,k)=>`<div class="viz-item ${k===s.i?(s.state==="err"?"is-error":"found"):""}">${v}</div>`).join("");
+    vq.innerHTML=Q.map((v,k)=>`<div class="viz-item ${k===s.i?(s.state==="err"?"is-error":"found"):""}">${v}</div>`).join("");
+    statusEl.textContent=s.msg;statusEl.style.color=s.state==="err"?"var(--state-error)":s.state==="ok"?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-i").textContent=s.i>=0?String(s.i):"-";document.getElementById("v-res").textContent=s.state==="err"?"False":s.state==="ok"?"True":"checking";
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
   }
-
-  const btn = document.getElementById("play");
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    const status = document.getElementById("status");
-    status.className = "status-panel";
-    
-    drawTree(pData, "p");
-    drawTree(qData, "q");
-    
-    await delay(500);
-    
-    let isSame = await compare(0, 0);
-    
-    if(isSame) {
-      status.className = "status-panel success";
-      status.innerHTML = `<strong>Finished!</strong> The trees are structurally identical and have the same node values. Return <strong>True</strong>.`;
-    }
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
-  });
-  
-  drawTree(pData, "p");
-  drawTree(qData, "q");
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}
 })();
 </script>
 {% endblock %}

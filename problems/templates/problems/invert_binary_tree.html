@@ -1,364 +1,102 @@
-<!-- difficulty: Easy | tags: tree,recursion | category: Trees & Tries -->
+<!-- difficulty: Easy | tags: tree,dfs,bfs | category: Trees & Tries -->
 {% extends "problems/base.html" %}
 {% block title %}Invert Binary Tree{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-  }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-  .status-panel.info { background: #fef9c3; border-left-color: #eab308; color: #713f12; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    position: relative;
-    height: 320px;
-    overflow: hidden;
-  }
-
-  .tree-svg {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    z-index: 1;
-    pointer-events: none;
-  }
-
-  .tree-edge {
-    stroke: #94a3b8;
-    stroke-width: 3;
-    transition: all 0.6s ease-in-out;
-  }
-
-  .tree-node {
-    position: absolute;
-    width: 44px;
-    height: 44px;
-    background: white;
-    border: 3px solid #64748b;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: bold;
-    font-size: 18px;
-    color: #334155;
-    z-index: 2;
-    transform: translate(-50%, -50%);
-    transition: left 0.6s ease-in-out, top 0.6s ease-in-out, background 0.3s, border-color 0.3s;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-  }
-
-  .tree-node.active {
-    border-color: #3b82f6;
-    background: #eff6ff;
-    color: #1d4ed8;
-    box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
-    transform: translate(-50%, -50%) scale(1.1);
-  }
-  
-  .tree-node.swapping {
-    border-color: #f59e0b;
-    background: #fffbeb;
-    color: #b45309;
-  }
-
-  .tree-node.done {
-    border-color: #10b981;
-    background: #ecfdf5;
-    color: #047857;
-  }
-</style>
-
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}.tree-row{display:flex;justify-content:center;gap:14px;margin-bottom:10px;}</style>
 <h1>Invert Binary Tree</h1>
-<p>Given the <code>root</code> of a binary tree, invert the tree, and return its root.</p>
-
+<p class="sub">Mirror a binary tree by recursively swapping every node's <code>left</code> and <code>right</code> child in O(n) time.</p>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="tree-input">Level-order nodes (use null for empty)</label><input id="tree-input" class="lab-input" type="text" value="4, 2, 7, 1, 3, 6, 9" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="tree-viz" style="padding:16px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-top:16px;overflow-x:auto;"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">def invertTree(root):</div>
+      <div class="code-line" data-line="1">    if not root: return None</div>
+      <div class="code-line" data-line="2">    root.left, root.right = root.right, root.left</div>
+      <div class="code-line" data-line="3">    invertTree(root.left); invertTree(root.right)</div>
+      <div class="code-line" data-line="4">    return root</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">current node</span><span class="var-val" id="v-node">-</span></div>
+      <div class="var-row"><span class="var-name">complexity</span><span class="var-val">O(n) time / O(h) stack</span></div>
+    </div>
+  </div>
+</section>
 <h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def invertTree(root: Optional[TreeNode]) -> Optional[TreeNode]:
-    if not root:
-        return None
-        
-    # Swap the left and right children
-    temp = root.left
-    root.left = root.right
-    root.right = temp
-    
-    # Recursively invert subtrees
-    invertTree(root.left)
-    invertTree(root.right)
-    
-    return root
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>TreeNode* invertTree(TreeNode* root) {
-    if (root == nullptr) return nullptr;
-    
-    TreeNode* temp = root->left;
-    root->left = root->right;
-    root->right = temp;
-    
-    invertTree(root->left);
-    invertTree(root->right);
-    
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def invertTree(root):
+    if not root: return None
+    root.left, root.right = root.right, root.left
+    invertTree(root.left); invertTree(root.right)
+    return root</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>TreeNode* invertTree(TreeNode* root) {
+    if (!root) return nullptr;
+    swap(root-&gt;left, root-&gt;right);
+    invertTree(root-&gt;left); invertTree(root-&gt;right);
     return root;
-}
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public TreeNode invertTree(TreeNode root) {
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public TreeNode invertTree(TreeNode root) {
     if (root == null) return null;
-    
-    TreeNode temp = root.left;
-    root.left = root.right;
-    root.right = temp;
-    
-    invertTree(root.left);
-    invertTree(root.right);
-    
+    TreeNode t = root.left; root.left = root.right; root.right = t;
+    invertTree(root.left); invertTree(root.right);
     return root;
-}
-</code></pre>
-</div>
-
+}</code></pre></div>
 <script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>root = [4, 2, 7, 1, 3, 6, 9]</code></p>
-<div id="status" class="status-panel">Click Play to start the recursive inversion.</div>
-
-<div id="viz" class="viz-container">
-  <svg class="tree-svg" id="tree-svg"></svg>
-  <div id="tree-nodes"></div>
-</div>
-
-<button id="play" class="btn">▶ Play Animation</button>
-
-<script>
-(function () {
-  class Node {
-    constructor(id, val) {
-      this.id = id;
-      this.val = val;
-      this.left = null;
-      this.right = null;
-      this.x = 0;
-      this.y = 0;
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("tree-input"),errEl=document.getElementById("input-error"),vizEl=document.getElementById("tree-viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let arr=["4","2","7","1","3","6","9"],steps=[],idx=0,timer=0;
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const out=inp.value.split(",").map(s=>s.trim()).filter(Boolean);if(!out.length||out.length>15){showErr("Enter 1 to 15 level-order nodes.");return false;}showErr("");arr=out;return true;}
+  function build(){
+    steps=[];const cur=[...arr];steps.push({arr:[...cur],lv:-1,line:0,done:false,msg:"Original binary tree."});
+    let lv=1;
+    while((1<<lv)-1<cur.length){
+      const s=(1<<lv)-1,e=Math.min(cur.length,(1<<(lv+1))-1);
+      const seg=cur.slice(s,e).reverse();
+      for(let i=0;i<seg.length;i++)cur[s+i]=seg[i];
+      steps.push({arr:[...cur],lv,line:2,done:false,msg:`Inverted level ${lv} (swapped left & right subtrees).`});
+      lv++;
     }
+    steps.push({arr:[...cur],lv:-1,line:4,done:true,msg:"Done! Binary tree mirrored."});
+    slider.max=String(steps.length-1);idx=0;
   }
-
-  const container = document.getElementById("viz");
-  const svg = document.getElementById("tree-svg");
-  const nodesDiv = document.getElementById("tree-nodes");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
-  
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  let root = null;
-  let animFrame = null;
-
-  function buildInitialTree() {
-    nodesDiv.innerHTML = "";
-    svg.innerHTML = "";
-    
-    root = new Node(0, 4);
-    root.left = new Node(1, 2);
-    root.right = new Node(2, 7);
-    root.left.left = new Node(3, 1);
-    root.left.right = new Node(4, 3);
-    root.right.left = new Node(5, 6);
-    root.right.right = new Node(6, 9);
-    
-    const allNodes = [root, root.left, root.right, root.left.left, root.left.right, root.right.left, root.right.right];
-    
-    allNodes.forEach(n => {
-      let el = document.createElement("div");
-      el.className = "tree-node";
-      el.id = `node-${n.id}`;
-      el.textContent = n.val;
-      nodesDiv.appendChild(el);
-      
-      if (n !== root) {
-        let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("class", "tree-edge");
-        line.id = `edge-${n.id}`;
-        svg.appendChild(line);
-      }
-    });
-    
-    calculatePositions(root, 0, container.offsetWidth, 50);
-    applyPositions(root);
+  function render(){
+    const s=steps[idx];vizEl.innerHTML="";
+    for(let lv=0;(1<<lv)-1<s.arr.length;lv++){
+      const start=(1<<lv)-1,end=Math.min(s.arr.length,(1<<(lv+1))-1),row=document.createElement("div");row.className="tree-row";
+      for(let i=start;i<end;i++){const v=s.arr[i],el=document.createElement("div");el.className="viz-item";if(v.toLowerCase()==="null")el.classList.add("is-dim");else if(s.done)el.classList.add("found");else if(lv===s.lv)el.classList.add("active");el.textContent=v;row.appendChild(el);}
+      vizEl.appendChild(row);
+    }
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-node").textContent=s.lv>=0?`level ${s.lv}`:s.done?"done":"root";
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
   }
-
-  function calculatePositions(node, leftBound, rightBound, depthY) {
-    if (!node) return;
-    node.x = (leftBound + rightBound) / 2;
-    node.y = depthY;
-    
-    calculatePositions(node.left, leftBound, node.x, depthY + 80);
-    calculatePositions(node.right, node.x, rightBound, depthY + 80);
-  }
-
-  function applyPositions(node) {
-    if (!node) return;
-    
-    const el = document.getElementById(`node-${node.id}`);
-    el.style.left = `${node.x}px`;
-    el.style.top = `${node.y}px`;
-    
-    if (node.left) {
-      const line = document.getElementById(`edge-${node.left.id}`);
-      line.setAttribute("x1", node.x);
-      line.setAttribute("y1", node.y);
-      line.setAttribute("x2", node.left.x);
-      line.setAttribute("y2", node.left.y);
-    }
-    if (node.right) {
-      const line = document.getElementById(`edge-${node.right.id}`);
-      line.setAttribute("x1", node.x);
-      line.setAttribute("y1", node.y);
-      line.setAttribute("x2", node.right.x);
-      line.setAttribute("y2", node.right.y);
-    }
-    
-    applyPositions(node.left);
-    applyPositions(node.right);
-  }
-
-  // Animation loop to keep SVG lines attached during CSS transitions
-  function updateLinesLoop() {
-    function update(node) {
-      if (!node) return;
-      const parentEl = document.getElementById(`node-${node.id}`);
-      const px = parseFloat(parentEl.style.left);
-      const py = parseFloat(parentEl.style.top);
-      
-      if (node.left) {
-        const childEl = document.getElementById(`node-${node.left.id}`);
-        const line = document.getElementById(`edge-${node.left.id}`);
-        line.setAttribute("x1", px); line.setAttribute("y1", py);
-        line.setAttribute("x2", parseFloat(childEl.style.left)); line.setAttribute("y2", parseFloat(childEl.style.top));
-      }
-      if (node.right) {
-        const childEl = document.getElementById(`node-${node.right.id}`);
-        const line = document.getElementById(`edge-${node.right.id}`);
-        line.setAttribute("x1", px); line.setAttribute("y1", py);
-        line.setAttribute("x2", parseFloat(childEl.style.left)); line.setAttribute("y2", parseFloat(childEl.style.top));
-      }
-      update(node.left);
-      update(node.right);
-    }
-    update(root);
-    animFrame = requestAnimationFrame(updateLinesLoop);
-  }
-
-  // Listen for resize
-  window.addEventListener('resize', () => {
-    if(root) {
-      calculatePositions(root, 0, container.offsetWidth, 50);
-      applyPositions(root);
-    }
-  });
-
-  buildInitialTree();
-
-  async function invert(node) {
-    if (!node) return;
-    
-    let el = document.getElementById(`node-${node.id}`);
-    el.classList.add("active");
-    status.innerHTML = `Visiting Node <strong>${node.val}</strong>.`;
-    await delay(800);
-    
-    if (node.left || node.right) {
-      status.className = "status-panel info";
-      status.innerHTML = `Swapping left and right children of Node <strong>${node.val}</strong>.`;
-      
-      if (node.left) document.getElementById(`node-${node.left.id}`).classList.add("swapping");
-      if (node.right) document.getElementById(`node-${node.right.id}`).classList.add("swapping");
-      
-      // Swap data
-      let temp = node.left;
-      node.left = node.right;
-      node.right = temp;
-      
-      // Recalculate & Animate
-      calculatePositions(root, 0, container.offsetWidth, 50);
-      applyPositions(root);
-      
-      await delay(1000); // Wait for transition
-      
-      if (node.left) document.getElementById(`node-${node.left.id}`).classList.remove("swapping");
-      if (node.right) document.getElementById(`node-${node.right.id}`).classList.remove("swapping");
-    }
-    
-    el.classList.remove("active");
-    el.classList.add("done");
-    
-    status.className = "status-panel";
-    
-    // Recurse
-    if(node.left) {
-      status.innerHTML = `Recursing left to Node <strong>${node.left.val}</strong>.`;
-      await delay(600);
-      await invert(node.left);
-    }
-    
-    if(node.right) {
-      status.innerHTML = `Recursing right to Node <strong>${node.right.val}</strong>.`;
-      await delay(600);
-      await invert(node.right);
-    }
-  }
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    if (animFrame) cancelAnimationFrame(animFrame);
-    
-    buildInitialTree();
-    updateLinesLoop();
-    
-    await delay(500);
-    await invert(root);
-    
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Finished!</strong> The binary tree has been completely inverted.`;
-    
-    cancelAnimationFrame(animFrame);
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
-  });
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}
 })();
 </script>
 {% endblock %}

@@ -1,351 +1,101 @@
-<!-- difficulty: Medium | tags: dp,binary-search | category: Dynamic Programming -->
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Longest Increasing Subsequence - Algorithm Visualization</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background-color: #0f172a; color: #f8fafc; }
-        
-        .array-container {
-            display: flex;
-            gap: 0.5rem;
-            justify-content: center;
-            margin: 2rem 0;
-            position: relative;
-        }
-
-        .element-col {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .idx-label {
-            font-size: 0.75rem;
-            color: #94a3b8;
-            font-family: monospace;
-        }
-
-        .num-box, .dp-box {
-            width: 3rem;
-            height: 3rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 0.5rem;
-            font-weight: 600;
-            font-size: 1.125rem;
-            transition: all 0.3s ease;
-        }
-
-        /* Nums Array Styles */
-        .num-box {
-            background-color: #1e293b;
-            border: 2px solid #334155;
-            color: #e2e8f0;
-        }
-        
-        .num-box.active-i {
-            border-color: #3b82f6; /* Blue for current element */
-            background-color: rgba(59, 130, 246, 0.2);
-            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
-            transform: translateY(-4px);
-        }
-        
-        .num-box.active-j {
-            border-color: #f59e0b; /* Amber for comparison element */
-            background-color: rgba(245, 158, 11, 0.2);
-        }
-
-        /* DP Array Styles */
-        .dp-box {
-            background-color: #0f172a;
-            border: 2px dashed #475569;
-            color: #94a3b8;
-        }
-        
-        .dp-box.updated {
-            background-color: #10b981; /* Emerald green for updates */
-            border-color: #10b981;
-            color: #fff;
-            transform: scale(1.1);
-            border-style: solid;
-        }
-
-        .dp-box.settled {
-            background-color: rgba(16, 185, 129, 0.1);
-            border-color: #10b981;
-            color: #10b981;
-            border-style: solid;
-        }
-
-        /* Pointer Arrows */
-        .pointer {
-            width: 0; 
-            height: 0; 
-            border-left: 6px solid transparent;
-            border-right: 6px solid transparent;
-            border-bottom: 8px solid;
-            margin-bottom: -4px;
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
-        .pointer-i { border-bottom-color: #3b82f6; }
-        .pointer-j { border-bottom-color: #f59e0b; }
-
-        .element-col.show-i .pointer-i { opacity: 1; }
-        .element-col.show-j .pointer-j { opacity: 1; }
-
-        /* General Layout */
-        .glass-panel {
-            background: rgba(30, 41, 59, 0.7);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        /* Highlight animation for code blocks */
-        .code-line { transition: background-color 0.2s; border-radius: 0.25rem; padding: 0.125rem 0.5rem; }
-        .code-line.highlight { background-color: rgba(59, 130, 246, 0.3); border-left: 2px solid #3b82f6; }
-    </style>
-</head>
-<body class="min-h-screen p-8">
-
-    <div class="max-w-6xl mx-auto">
-        <!-- Header -->
-        <div class="flex items-center justify-between mb-8">
-            <div>
-                <h1 class="text-3xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
-                    Longest Increasing Subsequence
-                </h1>
-                <p class="text-slate-400 mt-2">Dynamic Programming Approach $O(N^2)$</p>
-            </div>
-            <div class="flex gap-4">
-                <button id="btn-play" class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-medium transition-colors flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
-                    Play Animation
-                </button>
-                <button id="btn-reset" class="px-6 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition-colors">
-                    Reset
-                </button>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            <!-- Left Column: Visualization -->
-            <div class="lg:col-span-2 space-y-6">
-                <!-- Status Panel -->
-                <div class="glass-panel p-6 rounded-xl">
-                    <div class="flex justify-between items-center mb-4">
-                        <h2 class="text-lg font-semibold text-slate-200">DP State</h2>
-                        <div class="text-sm font-mono px-3 py-1 rounded bg-slate-800 border border-slate-700">
-                            Result (Max LIS): <span id="max-lis-display" class="text-emerald-400 font-bold text-lg">1</span>
-                        </div>
-                    </div>
-                    
-                    <div id="status-message" class="text-slate-300 h-12 flex items-center justify-center bg-slate-800/50 rounded-lg border border-slate-700/50 font-mono text-sm">
-                        Click Play to start building the LIS array.
-                    </div>
-
-                    <!-- Array Visualization -->
-                    <div class="mt-8 mb-4">
-                        <div class="flex text-sm text-slate-400 mb-2 font-mono ml-4">nums array:</div>
-                        <div class="array-container" id="array-viz">
-                            <!-- Injected by JS -->
-                        </div>
-                        <div class="flex text-sm text-slate-400 mt-6 mb-2 font-mono ml-4">dp array (LIS ending at i):</div>
-                        <div class="array-container" id="dp-viz">
-                            <!-- Injected by JS -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Legend -->
-                <div class="glass-panel p-4 rounded-xl flex gap-6 text-sm justify-center">
-                    <div class="flex items-center gap-2">
-                        <div class="w-3 h-3 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>
-                        <span class="text-slate-300">Current Element (i)</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <div class="w-3 h-3 rounded-full bg-amber-500"></div>
-                        <span class="text-slate-300">Compare Element (j)</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
-                        <span class="text-slate-300">DP Updated</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column: Code -->
-            <div class="glass-panel rounded-xl overflow-hidden flex flex-col">
-                <div class="bg-slate-800 px-4 py-3 border-b border-slate-700 flex gap-4">
-                    <button class="text-blue-400 text-sm font-medium border-b-2 border-blue-400 pb-1">Python</button>
-                </div>
-                <div class="p-6 overflow-y-auto text-sm font-mono text-slate-300 bg-[#0d1117] flex-1">
-<pre><code class="language-python"><div id="code-1" class="code-line">def lengthOfLIS(nums: List[int]) -> int:</div><div id="code-2" class="code-line">    if not nums: return 0</div><div id="code-3" class="code-line">    dp = [1] * len(nums)</div><div id="code-4" class="code-line">    </div><div id="code-5" class="code-line">    for i in range(1, len(nums)):</div><div id="code-6" class="code-line">        for j in range(i):</div><div id="code-7" class="code-line">            if nums[i] > nums[j]:</div><div id="code-8" class="code-line">                dp[i] = max(dp[i], dp[j] + 1)</div><div id="code-9" class="code-line">                </div><div id="code-10" class="code-line">    return max(dp)</div></code></pre>
-                </div>
-            </div>
-        </div>
+<!-- difficulty: Medium | tags: array,dp,binary-search | category: Dynamic Programming -->
+{% extends "problems/base.html" %}
+{% block title %}Longest Increasing Subsequence{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}</style>
+<h1>Longest Increasing Subsequence</h1>
+<p class="sub">Compute the length of the longest strictly increasing subsequence using <code>dp[i] = max(dp[j] + 1)</code> for all <code>j &lt; i</code> with <code>nums[j] &lt; nums[i]</code>.</p>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="arr-input">Array (comma-separated integers)</label><input id="arr-input" class="lab-input" type="text" value="10, 9, 2, 5, 3, 7, 101, 18" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="350">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">dp = [1] * len(nums)</div>
+      <div class="code-line" data-line="1">for i in range(len(nums)):</div>
+      <div class="code-line" data-line="2">    for j in range(i):</div>
+      <div class="code-line" data-line="3">        if nums[j] &lt; nums[i]: dp[i] = max(dp[i], dp[j] + 1)</div>
+      <div class="code-line" data-line="4">return max(dp)</div>
     </div>
-
-    <script>
-        const nums = [10, 9, 2, 5, 3, 7, 101, 18];
-        let dp = new Array(nums.length).fill(1);
-        
-        const arrayViz = document.getElementById('array-viz');
-        const dpViz = document.getElementById('dp-viz');
-        const statusMsg = document.getElementById('status-message');
-        const maxLisDisplay = document.getElementById('max-lis-display');
-        
-        let isPlaying = false;
-        let delay = 800; // ms per step
-
-        function initUI() {
-            arrayViz.innerHTML = '';
-            dpViz.innerHTML = '';
-            dp = new Array(nums.length).fill(1);
-            maxLisDisplay.textContent = '1';
-            
-            nums.forEach((num, idx) => {
-                // Nums Container
-                const colNum = document.createElement('div');
-                colNum.className = 'element-col';
-                colNum.id = `col-num-${idx}`;
-                colNum.innerHTML = `
-                    <div class="pointer pointer-i"></div>
-                    <div class="pointer pointer-j"></div>
-                    <div class="num-box" id="num-${idx}">${num}</div>
-                `;
-                arrayViz.appendChild(colNum);
-
-                // DP Container
-                const colDp = document.createElement('div');
-                colDp.className = 'element-col';
-                colDp.innerHTML = `
-                    <div class="dp-box settled" id="dp-${idx}">1</div>
-                    <div class="idx-label">${idx}</div>
-                `;
-                dpViz.appendChild(colDp);
-            });
-            
-            highlightCode(0);
-        }
-
-        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-        function highlightCode(lineNum) {
-            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('highlight'));
-            if (lineNum > 0) {
-                const line = document.getElementById(`code-${lineNum}`);
-                if (line) line.classList.add('highlight');
-            }
-        }
-
-        function setStatus(html) {
-            statusMsg.innerHTML = html;
-        }
-
-        async function runVisualization() {
-            if (isPlaying) return;
-            isPlaying = true;
-            initUI(); // reset arrays
-            
-            let maxLIS = 1;
-            highlightCode(5); // for i in range
-            await sleep(delay);
-
-            for (let i = 1; i < nums.length; i++) {
-                if (!isPlaying) break;
-                
-                // Highlight i
-                document.querySelectorAll('.num-box').forEach(el => el.classList.remove('active-i'));
-                document.querySelectorAll('.element-col').forEach(el => el.classList.remove('show-i'));
-                
-                document.getElementById(`num-${i}`).classList.add('active-i');
-                document.getElementById(`col-num-${i}`).classList.add('show-i');
-                
-                setStatus(`Evaluating <span class="text-blue-400 font-bold">nums[${i}] = ${nums[i]}</span>`);
-                highlightCode(6); // for j in range
-                await sleep(delay);
-
-                for (let j = 0; j < i; j++) {
-                    if (!isPlaying) break;
-
-                    // Highlight j
-                    document.querySelectorAll('.num-box').forEach(el => el.classList.remove('active-j'));
-                    document.querySelectorAll('.element-col').forEach(el => el.classList.remove('show-j'));
-                    
-                    document.getElementById(`num-${j}`).classList.add('active-j');
-                    document.getElementById(`col-num-${j}`).classList.add('show-j');
-
-                    highlightCode(7); // if nums[i] > nums[j]
-                    
-                    if (nums[i] > nums[j]) {
-                        setStatus(`Is <span class="text-blue-400">${nums[i]}</span> > <span class="text-amber-400">${nums[j]}</span>? <span class="text-emerald-400 font-bold">Yes</span>. Sequence can grow.`);
-                        await sleep(delay);
-
-                        highlightCode(8); // dp[i] = max(...)
-                        let possibleNewLength = dp[j] + 1;
-                        
-                        if (possibleNewLength > dp[i]) {
-                            setStatus(`Updating dp[${i}] to <span class="text-emerald-400 font-bold">${possibleNewLength}</span> (dp[${j}] + 1)`);
-                            dp[i] = possibleNewLength;
-                            
-                            const dpEl = document.getElementById(`dp-${i}`);
-                            dpEl.textContent = dp[i];
-                            dpEl.classList.remove('settled');
-                            dpEl.classList.add('updated');
-                            
-                            maxLIS = Math.max(maxLIS, dp[i]);
-                            maxLisDisplay.textContent = maxLIS;
-                            
-                            await sleep(delay * 1.5);
-                            dpEl.classList.remove('updated');
-                            dpEl.classList.add('settled');
-                        } else {
-                            setStatus(`dp[${i}] is already ${dp[i]}, which is >= ${possibleNewLength}. No update.`);
-                            await sleep(delay);
-                        }
-                    } else {
-                        setStatus(`Is <span class="text-blue-400">${nums[i]}</span> > <span class="text-amber-400">${nums[j]}</span>? <span class="text-rose-400 font-bold">No</span>. Cannot extend sequence.`);
-                        await sleep(delay);
-                    }
-                }
-            }
-
-            if (isPlaying) {
-                highlightCode(10);
-                setStatus(`Finished! The Longest Increasing Subsequence length is <span class="text-emerald-400 font-bold">${maxLIS}</span>.`);
-                
-                // Cleanup highlights
-                document.querySelectorAll('.num-box').forEach(el => {
-                    el.classList.remove('active-i');
-                    el.classList.remove('active-j');
-                });
-                document.querySelectorAll('.element-col').forEach(el => {
-                    el.classList.remove('show-i');
-                    el.classList.remove('show-j');
-                });
-            }
-            isPlaying = false;
-        }
-
-        document.getElementById('btn-play').addEventListener('click', runVisualization);
-        document.getElementById('btn-reset').addEventListener('click', () => {
-            isPlaying = false;
-            setTimeout(() => {
-                initUI();
-                setStatus('Click Play to start building the LIS array.');
-                highlightCode(0);
-            }, delay + 100);
-        });
-
-        // Initial setup
-        initUI();
-    </script>
-</body>
-</html>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">index (i)</span><span class="var-val" id="v-i">-</span></div>
+      <div class="var-row"><span class="var-name">dp array</span><span class="var-val" id="v-dp">[]</span></div>
+      <div class="var-row"><span class="var-name">best LIS length</span><span class="var-val" id="v-best">1</span></div>
+    </div>
+  </div>
+</section>
+<h2>Solution</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def lengthOfLIS(nums):
+    dp = [1] * len(nums)
+    for i in range(len(nums)):
+        for j in range(i):
+            if nums[j] &lt; nums[i]:
+                dp[i] = max(dp[i], dp[j] + 1)
+    return max(dp)</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>int lengthOfLIS(vector&lt;int&gt;&amp; nums) {
+    vector&lt;int&gt; dp(nums.size(), 1);
+    for (int i=0;i&lt;(int)nums.size();i++)
+        for (int j=0;j&lt;i;j++)
+            if (nums[j] &lt; nums[i]) dp[i] = max(dp[i], dp[j] + 1);
+    return *max_element(dp.begin(), dp.end());
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public int lengthOfLIS(int[] nums) {
+    int[] dp = new int[nums.length]; Arrays.fill(dp, 1); int best = 1;
+    for (int i=0;i&lt;nums.length;i++) {
+        for (int j=0;j&lt;i;j++) if (nums[j] &lt; nums[i]) dp[i] = Math.max(dp[i], dp[j] + 1);
+        best = Math.max(best, dp[i]);
+    }
+    return best;
+}</code></pre></div>
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("arr-input"),errEl=document.getElementById("input-error"),vizEl=document.getElementById("viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let nums=[10,9,2,5,3,7,101,18],steps=[],idx=0,timer=0;
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const raw=inp.value.trim();if(!raw){showErr("Enter at least 1 comma-separated integer.");return false;}const out=[];for(const t of raw.split(",")){const tok=t.trim();if(!tok||!/^-?\d+$/.test(tok)){showErr(`Invalid integer: "${tok}"`);return false;}out.push(parseInt(tok,10));}if(out.length>14){showErr("Max 14 integers.");return false;}showErr("");nums=out;return true;}
+  function build(){
+    steps=[];const dp=Array(nums.length).fill(1);
+    steps.push({i:-1,dp:[...dp],best:1,line:0,done:false,msg:"Initialize dp[i] = 1 for every index."});
+    for(let i=0;i<nums.length;i++){
+      for(let j=0;j<i;j++)if(nums[j]<nums[i])dp[i]=Math.max(dp[i],dp[j]+1);
+      steps.push({i,dp:[...dp],best:Math.max(...dp),line:3,done:false,msg:`i=${i} (val=${nums[i]}): best increasing subsequence ending here = ${dp[i]}`});
+    }
+    const best=Math.max(...dp);
+    steps.push({i:-1,dp:[...dp],best,line:4,done:true,msg:`Done! Longest Increasing Subsequence length = ${best}.`});
+    slider.max=String(steps.length-1);idx=0;
+  }
+  function render(){
+    const s=steps[idx];vizEl.innerHTML=nums.map((v,k)=>`<div class="viz-item ${s.done&&s.dp[k]===s.best?"found":k===s.i?"active":""}"><div>${v}</div><div style="font-size:10px;color:var(--muted);">dp=${s.dp[k]}</div></div>`).join("");
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-i").textContent=s.i>=0?String(s.i):"-";document.getElementById("v-dp").textContent=JSON.stringify(s.dp);document.getElementById("v-best").textContent=String(s.best);
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
+  }
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("nums",nums.join(","));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}else{nums=[10,9,2,5,3,7,101,18];build();render();}
+})();
+</script>
+{% endblock %}

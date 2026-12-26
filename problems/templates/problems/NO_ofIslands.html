@@ -1,346 +1,106 @@
-<!-- difficulty: Medium | tags: array,depth-first-search,breadth-first-search,union-find | category: Graphs -->
+<!-- difficulty: Medium | tags: graph,dfs,bfs,matrix | category: Graphs -->
 {% extends "problems/base.html" %}
 {% block title %}Number of Islands{% endblock %}
 {% block content %}
-
+{% include "problems/partials/study_lab_css.html" %}
 <style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s;
-  }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-  .status-panel.info { background: #fef9c3; border-left-color: #eab308; color: #713f12; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 24px;
-    margin-bottom: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  
-  .counter-box {
-    font-size: 22px;
-    font-family: monospace;
-    font-weight: bold;
-    color: #334155;
-    background: white;
-    padding: 10px 24px;
-    border: 2px dashed #94a3b8;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-  }
-  .counter-box span {
-    color: #10b981;
-    font-size: 28px;
-  }
-
-  .grid-container {
-    display: grid;
-    grid-template-columns: repeat(5, 45px);
-    gap: 4px;
-    justify-content: center;
-    padding: 10px;
-    background: #e2e8f0;
-    border-radius: 8px;
-    border: 2px solid #cbd5e1;
-  }
-
-  .grid-cell {
-    width: 45px;
-    height: 45px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: bold;
-    font-family: monospace;
-    font-size: 18px;
-    border-radius: 4px;
-    transition: all 0.3s ease;
-  }
-  
-  /* Cell States */
-  .cell-water { 
-    background: #bae6fd; 
-    color: #0369a1; 
-  }
-  .cell-land { 
-    background: #fcd34d; 
-    color: #92400e; 
-    border: 2px solid #fbbf24;
-  }
-  .cell-active { 
-    background: #f43f5e !important; 
-    color: white !important; 
-    border-color: #e11d48 !important;
-    transform: scale(1.15); 
-    box-shadow: 0 4px 10px rgba(244, 63, 94, 0.4);
-    z-index: 10;
-  }
-  .cell-visited { 
-    background: #10b981; 
-    color: white; 
-    border: 2px solid #059669;
-    transform: scale(0.95);
-  }
+  .lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}
+  .mat-grid{display:inline-grid;gap:6px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;}
+  .isl-cell{width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:7px;border:1px solid var(--border);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-weight:700;background:var(--surface);color:var(--muted);}
+  .isl-cell.is-land{background:rgba(76,201,240,0.18);border-color:var(--state-compare);color:var(--state-compare);}
+  .isl-cell.is-vis{background:rgba(61,214,140,0.22);border-color:var(--state-done);color:var(--state-done);}
+  .isl-cell.is-cur{background:rgba(245,181,68,0.25);border-color:var(--state-pointer);color:var(--state-pointer);}
 </style>
-
 <h1>Number of Islands</h1>
-<p>Given an <code>m x n</code> 2D binary grid <code>grid</code> which represents a map of <code>'1'</code>s (land) and <code>'0'</code>s (water), return the number of islands.</p>
-<p>An island is surrounded by water and is formed by connecting adjacent lands horizontally or vertically. You may assume all four edges of the grid are all surrounded by water.</p>
-
+<p class="sub">Count connected components of <code>1</code>s (land) in a grid using DFS/BFS flood fill in O(R·C) time.</p>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="g-input">Grid rows of 0/1 separated by semicolons (;)</label><input id="g-input" class="lab-input" type="text" value="11000; 11000; 00100; 00011" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div style="margin-top:16px;overflow-x:auto;"><div id="g-viz" class="mat-grid"></div></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="900">0.5×</option><option value="450" selected>1×</option><option value="220">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">def dfs(r, c): sink land &amp; recurse 4 neighbors</div>
+      <div class="code-line" data-line="1">count = 0</div>
+      <div class="code-line" data-line="2">for r in range(R): for c in range(C):</div>
+      <div class="code-line" data-line="3">    if grid[r][c] == '1': count += 1; dfs(r, c)</div>
+      <div class="code-line" data-line="4">return count</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">cell (r, c)</span><span class="var-val" id="v-rc">-</span></div>
+      <div class="var-row"><span class="var-name">islands found</span><span class="var-val" id="v-cnt">0</span></div>
+      <div class="var-row"><span class="var-name">complexity</span><span class="var-val">O(R·C) time</span></div>
+    </div>
+  </div>
+</section>
 <h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def numIslands(grid: List[List[str]]) -> int:
-    if not grid:
-        return 0
-        
-    rows, cols = len(grid), len(grid[0])
-    islands = 0
-    
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def numIslands(grid):
+    R, C, count = len(grid), len(grid[0]), 0
     def dfs(r, c):
-        if r < 0 or c < 0 or r >= rows or c >= cols or grid[r][c] == '0':
-            return
-            
-        # Mark as visited
+        if r&lt;0 or c&lt;0 or r&gt;=R or c&gt;=C or grid[r][c] != '1': return
         grid[r][c] = '0'
-        
-        # Visit all 4 adjacent directions
-        dfs(r + 1, c)
-        dfs(r - 1, c)
-        dfs(r, c + 1)
-        dfs(r, c - 1)
-        
-    for r in range(rows):
-        for c in range(cols):
-            if grid[r][c] == '1':
-                islands += 1
-                dfs(r, c)
-                
-    return islands
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>class Solution {
-public:
-    int numIslands(vector&lt;vector&lt;char&gt;&gt;&amp; grid) {
-        if (grid.empty()) return 0;
-        int islands = 0;
-        
-        for (int r = 0; r < grid.size(); r++) {
-            for (int c = 0; c < grid[0].size(); c++) {
-                if (grid[r][c] == '1') {
-                    islands++;
-                    dfs(grid, r, c);
-                }
-            }
-        }
-        return islands;
-    }
-    
-private:
-    void dfs(vector&lt;vector&lt;char&gt;&gt;&amp; grid, int r, int c) {
-        if (r < 0 || c < 0 || r >= grid.size() || c >= grid[0].size() || grid[r][c] == '0') {
-            return;
-        }
-        
-        grid[r][c] = '0'; // Mark visited
-        
-        dfs(grid, r + 1, c);
-        dfs(grid, r - 1, c);
-        dfs(grid, r, c + 1);
-        dfs(grid, r, c - 1);
-    }
-};
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>class Solution {
-    public int numIslands(char[][] grid) {
-        if (grid == null || grid.length == 0) return 0;
-        int islands = 0;
-        
-        for (int r = 0; r < grid.length; r++) {
-            for (int c = 0; c < grid[0].length; c++) {
-                if (grid[r][c] == '1') {
-                    islands++;
-                    dfs(grid, r, c);
-                }
-            }
-        }
-        return islands;
-    }
-    
-    private void dfs(char[][] grid, int r, int c) {
-        if (r < 0 || c < 0 || r >= grid.length || c >= grid[0].length || grid[r][c] == '0') {
-            return;
-        }
-        
-        grid[r][c] = '0'; // Mark visited
-        
-        dfs(grid, r + 1, c);
-        dfs(grid, r - 1, c);
-        dfs(grid, r, c + 1);
-        dfs(grid, r, c - 1);
-    }
-}
-</code></pre>
-</div>
-
+        dfs(r+1,c); dfs(r-1,c); dfs(r,c+1); dfs(r,c-1)
+    for r in range(R):
+        for c in range(C):
+            if grid[r][c] == '1': count += 1; dfs(r, c)
+    return count</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>void dfs(vector&lt;vector&lt;char&gt;&gt;&amp; g, int r, int c) {
+    if (r&lt;0||c&lt;0||r&gt;=(int)g.size()||c&gt;=(int)g[0].size()||g[r][c]!='1') return;
+    g[r][c]='0'; dfs(g,r+1,c); dfs(g,r-1,c); dfs(g,r,c+1); dfs(g,r,c-1);
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>void dfs(char[][] g, int r, int c) {
+    if (r&lt;0||c&lt;0||r&gt;=g.length||c&gt;=g[0].length||g[r][c]!='1') return;
+    g[r][c]='0'; dfs(g,r+1,c); dfs(g,r-1,c); dfs(g,r,c+1); dfs(g,r,c-1);
+}</code></pre></div>
 <script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<div id="status" class="status-panel">Click Play to run the DFS algorithm.</div>
-
-<div id="viz" class="viz-container">
-  <div class="counter-box">Total Islands Found: <span id="island-count">0</span></div>
-  <div id="grid-viz" class="grid-container"></div>
-</div>
-
-<button id="play" class="btn">▶ Play DFS Animation</button>
-
-<script>
-(function () {
-  const gridData = [
-    ['1','1','0','0','0'],
-    ['1','1','0','0','0'],
-    ['0','0','1','0','0'],
-    ['0','0','0','1','1']
-  ];
-  const rows = gridData.length;
-  const cols = gridData[0].length;
-  
-  const gridBox = document.getElementById("grid-viz");
-  const status = document.getElementById("status");
-  const countBox = document.getElementById("island-count");
-  const btn = document.getElementById("play");
-
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  let visited = [];
-
-  function drawGrid() {
-    gridBox.innerHTML = "";
-    visited = [];
-    for (let r = 0; r < rows; r++) {
-      let vRow = [];
-      for (let c = 0; c < cols; c++) {
-        vRow.push(false);
-        const cell = document.createElement("div");
-        cell.className = "grid-cell";
-        cell.id = `cell-${r}-${c}`;
-        cell.textContent = gridData[r][c];
-        
-        if (gridData[r][c] === '1') cell.classList.add("cell-land");
-        else cell.classList.add("cell-water");
-        
-        gridBox.appendChild(cell);
-      }
-      visited.push(vRow);
-    }
-    countBox.textContent = "0";
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("g-input"),errEl=document.getElementById("input-error"),gridEl=document.getElementById("g-viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let grid=[["1","1","0","0","0"],["1","1","0","0","0"],["0","0","1","0","0"],["0","0","0","1","1"]],steps=[],idx=0,timer=0;
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){
+    const rows=inp.value.split(";").map(r=>r.trim()).filter(Boolean);if(!rows.length||rows.length>6){showErr("Use 1 to 6 rows.");return false;}
+    const out=[];let C=0;for(const r of rows){const clean=r.replace(/[\s,]/g,"");if(!/^[01]+$/.test(clean)||clean.length>8){showErr(`Rows must contain only 0 and 1 (max 8 cols). Bad row: "${r}"`);return false;}if(!C)C=clean.length;else if(clean.length!==C){showErr("All rows must have the same length.");return false;}out.push(clean.split(""));}
+    showErr("");grid=out;return true;
   }
-
-  async function dfs(r, c) {
-    if (r < 0 || c < 0 || r >= rows || c >= cols || gridData[r][c] === '0' || visited[r][c]) {
-      return;
-    }
-    
-    visited[r][c] = true;
-    const cellEl = document.getElementById(`cell-${r}-${c}`);
-    
-    // Highlight active exploration
-    cellEl.classList.add("cell-active");
-    status.innerHTML = `DFS traversing connected land at <code>(${r}, ${c})</code>.`;
-    await delay(500);
-    
-    // Mark as fully visited component
-    cellEl.classList.remove("cell-active");
-    cellEl.classList.remove("cell-land");
-    cellEl.classList.add("cell-visited");
-    await delay(100);
-    
-    // Explore neighbors
-    await dfs(r + 1, c); // Down
-    await dfs(r - 1, c); // Up
-    await dfs(r, c + 1); // Right
-    await dfs(r, c - 1); // Left
+  function build(){
+    steps=[];const R=grid.length,C=grid[0].length,vis=new Set();let count=0;
+    steps.push({cur:null,vis:[],cnt:0,line:1,done:false,msg:"Scan grid for unvisited land ('1')."});
+    function dfs(r,c){if(r<0||c<0||r>=R||c>=C||grid[r][c]!=="1"||vis.has(`${r},${c}`))return;vis.add(`${r},${c}`);steps.push({cur:`${r},${c}`,vis:[...vis],cnt:count,line:0,done:false,msg:`Island #${count}: flood-fill (${r},${c})`});dfs(r+1,c);dfs(r-1,c);dfs(r,c+1);dfs(r,c-1);}
+    for(let r=0;r<R;r++)for(let c=0;c<C;c++)if(grid[r][c]==="1"&&!vis.has(`${r},${c}`)){count++;steps.push({cur:`${r},${c}`,vis:[...vis],cnt:count,line:3,done:false,msg:`Found new island #${count} at (${r},${c})!`});dfs(r,c);}
+    steps.push({cur:null,vis:[...vis],cnt:count,line:4,done:true,msg:`Done! Total islands = ${count}.`});
+    slider.max=String(steps.length-1);idx=0;
   }
-
-  drawGrid();
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    drawGrid();
-    
-    let islands = 0;
-    
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        
-        // Indicate which cell the main loop is checking
-        status.innerHTML = `Main Loop: Checking <code>(${r}, ${c})</code>`;
-        const cellEl = document.getElementById(`cell-${r}-${c}`);
-        
-        if (!visited[r][c]) {
-          cellEl.style.transform = "scale(1.1)";
-          await delay(200);
-          cellEl.style.transform = "scale(1)";
-        }
-        
-        if (gridData[r][c] === '1' && !visited[r][c]) {
-          islands++;
-          countBox.textContent = islands;
-          status.className = "status-panel info";
-          status.innerHTML = `<strong>New Island Found</strong> at <code>(${r}, ${c})</code>! Initiating DFS to find all connected land...`;
-          
-          // Flash the count box
-          countBox.parentElement.style.borderColor = "#10b981";
-          await delay(800);
-          countBox.parentElement.style.borderColor = "#94a3b8";
-          
-          await dfs(r, c);
-          
-          status.className = "status-panel";
-        }
-      }
-    }
-    
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Finished!</strong> The entire grid is traversed. Total islands: <strong>${islands}</strong>.`;
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
-  });
+  function render(){
+    const s=steps[idx],vs=new Set(s.vis);gridEl.style.gridTemplateColumns=`repeat(${grid[0].length}, 42px)`;gridEl.innerHTML="";
+    for(let r=0;r<grid.length;r++)for(let c=0;c<grid[0].length;c++){const k=`${r},${c}`,el=document.createElement("div");el.className="isl-cell";if(s.cur===k)el.classList.add("is-cur");else if(vs.has(k))el.classList.add("is-vis");else if(grid[r][c]==="1")el.classList.add("is-land");el.textContent=grid[r][c];gridEl.appendChild(el);}
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-rc").textContent=s.cur||"-";document.getElementById("v-cnt").textContent=String(s.cnt);
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
+  }
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}
 })();
 </script>
 {% endblock %}

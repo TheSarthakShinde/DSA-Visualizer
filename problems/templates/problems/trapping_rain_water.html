@@ -1,369 +1,107 @@
-<!-- difficulty: Medium | tags: array,two-pointers,dynamic-programming,stack | category: Two Pointers -->
+<!-- difficulty: Hard | tags: array,two-pointers,dp | category: Two Pointers -->
 {% extends "problems/base.html" %}
 {% block title %}Trapping Rain Water{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-    transition: all 0.3s;
-  }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-  .status-panel.info { background: #fef9c3; border-left-color: #eab308; color: #713f12; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 24px;
-    margin-bottom: 20px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .counter-row {
-    display: flex;
-    gap: 16px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-
-  .counter-box {
-    font-size: 16px;
-    font-family: monospace;
-    font-weight: bold;
-    color: #334155;
-    background: white;
-    padding: 10px 18px;
-    border: 2px dashed #94a3b8;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-  }
-  .counter-box span { color: #0284c7; font-size: 20px; }
-  .counter-box.water span { color: #0ea5e9; }
-  .counter-box.left span { color: #f43f5e; }
-  .counter-box.right span { color: #8b5cf6; }
-
-  .bars-container {
-    display: flex;
-    align-items: flex-end;
-    gap: 6px;
-    padding: 10px;
-    background: #e2e8f0;
-    border-radius: 8px;
-    border: 2px solid #cbd5e1;
-    height: 220px;
-  }
-
-  .bar-column {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    width: 40px;
-    height: 100%;
-    position: relative;
-  }
-
-  .bar-stack {
-    display: flex;
-    flex-direction: column-reverse;
-    width: 100%;
-  }
-
-  .bar-water {
-    width: 100%;
-    background: #7dd3fc;
-    border-left: 2px solid #38bdf8;
-    border-right: 2px solid #38bdf8;
-    transition: all 0.3s ease;
-  }
-
-  .bar-land {
-    width: 100%;
-    background: #92400e;
-    border: 2px solid #78350f;
-    border-radius: 2px 2px 0 0;
-    transition: all 0.3s ease;
-  }
-
-  .bar-label {
-    font-family: monospace;
-    font-size: 12px;
-    color: #475569;
-    margin-top: 4px;
-    height: 16px;
-  }
-
-  .pointer-marker {
-    position: absolute;
-    top: -22px;
-    font-family: monospace;
-    font-weight: bold;
-    font-size: 13px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    color: white;
-    transition: left 0.3s ease;
-  }
-  .pointer-left { background: #f43f5e; }
-  .pointer-right { background: #8b5cf6; }
-
-  .bar-column.active-left .bar-land,
-  .bar-column.active-left .bar-water { box-shadow: 0 0 0 3px #f43f5e; }
-  .bar-column.active-right .bar-land,
-  .bar-column.active-right .bar-water { box-shadow: 0 0 0 3px #8b5cf6; }
-</style>
-
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}</style>
 <h1>Trapping Rain Water</h1>
-<p>Given <code>n</code> non-negative integers representing an elevation map where the width of each bar is <code>1</code>, compute how much water it can trap after raining.</p>
-
-<h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def trap(height: List[int]) -> int:
-    if not height:
-        return 0
-
-    left, right = 0, len(height) - 1
-    left_max, right_max = height[left], height[right]
-    water = 0
-
-    while left < right:
-        if left_max <= right_max:
-            left += 1
-            left_max = max(left_max, height[left])
-            water += left_max - height[left]
-        else:
-            right -= 1
-            right_max = max(right_max, height[right])
-            water += right_max - height[right]
-
-    return water
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>class Solution {
-public:
-    int trap(vector&lt;int&gt;&amp; height) {
-        if (height.empty()) return 0;
-
-        int left = 0, right = height.size() - 1;
-        int leftMax = height[left], rightMax = height[right];
-        int water = 0;
-
-        while (left < right) {
-            if (leftMax <= rightMax) {
-                left++;
-                leftMax = max(leftMax, height[left]);
-                water += leftMax - height[left];
-            } else {
-                right--;
-                rightMax = max(rightMax, height[right]);
-                water += rightMax - height[right];
-            }
-        }
-
-        return water;
-    }
-};
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>class Solution {
-    public int trap(int[] height) {
-        if (height.length == 0) return 0;
-
-        int left = 0, right = height.length - 1;
-        int leftMax = height[left], rightMax = height[right];
-        int water = 0;
-
-        while (left < right) {
-            if (leftMax <= rightMax) {
-                left++;
-                leftMax = Math.max(leftMax, height[left]);
-                water += leftMax - height[left];
-            } else {
-                right--;
-                rightMax = Math.max(rightMax, height[right]);
-                water += rightMax - height[right];
-            }
-        }
-
-        return water;
-    }
-}
-</code></pre>
-</div>
-
-<script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<div id="status" class="status-panel">Click Play to run the two-pointer algorithm.</div>
-
-<div id="viz" class="viz-container">
-  <div class="counter-row">
-    <div class="counter-box left">Left: <span id="left-val">-</span></div>
-    <div class="counter-box right">Right: <span id="right-val">-</span></div>
-    <div class="counter-box water">Total Water: <span id="water-count">0</span></div>
+<p class="sub">Compute how much rainwater can be trapped between elevation bars using two pointers with <code>left_max</code> and <code>right_max</code> in O(n) time and O(1) space.</p>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="h-input">Heights (comma-separated integers ≥ 0)</label><input id="h-input" class="lab-input" type="text" value="0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
   </div>
-  <div id="bars-viz" class="bars-container"></div>
-</div>
-
-<button id="play" class="btn">▶ Play Two-Pointer Animation</button>
-
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="bars" class="bars-wrap" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1100">0.5×</option><option value="650" selected>1×</option><option value="300">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">l, r = 0, len(h) - 1; lmax = rmax = water = 0</div>
+      <div class="code-line" data-line="1">while l &lt; r:</div>
+      <div class="code-line" data-line="2">    if h[l] &lt; h[r]: lmax = max(lmax, h[l]); water += lmax - h[l]; l += 1</div>
+      <div class="code-line" data-line="3">    else: rmax = max(rmax, h[r]); water += rmax - h[r]; r -= 1</div>
+      <div class="code-line" data-line="4">return water</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">L, R</span><span class="var-val" id="v-lr">-</span></div>
+      <div class="var-row"><span class="var-name">left_max / right_max</span><span class="var-val" id="v-mx">0 / 0</span></div>
+      <div class="var-row"><span class="var-name">total water</span><span class="var-val" id="v-wat">0</span></div>
+    </div>
+  </div>
+</section>
+<h2>Solution</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def trap(h):
+    l, r = 0, len(h) - 1
+    lmax = rmax = water = 0
+    while l &lt; r:
+        if h[l] &lt; h[r]:
+            lmax = max(lmax, h[l])
+            water += lmax - h[l]; l += 1
+        else:
+            rmax = max(rmax, h[r])
+            water += rmax - h[r]; r -= 1
+    return water</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>int trap(vector&lt;int&gt;&amp; h) {
+    int l=0, r=(int)h.size()-1, lm=0, rm=0, w=0;
+    while (l &lt; r) {
+        if (h[l] &lt; h[r]) { lm = max(lm, h[l]); w += lm - h[l++]; }
+        else { rm = max(rm, h[r]); w += rm - h[r--]; }
+    }
+    return w;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public int trap(int[] h) {
+    int l=0, r=h.length-1, lm=0, rm=0, w=0;
+    while (l &lt; r) {
+        if (h[l] &lt; h[r]) { lm = Math.max(lm, h[l]); w += lm - h[l++]; }
+        else { rm = Math.max(rm, h[r]); w += rm - h[r--]; }
+    }
+    return w;
+}</code></pre></div>
 <script>
-(function () {
-  const heights = [4, 2, 0, 3, 2, 5];
-  const n = heights.length;
-  const maxHeight = Math.max(...heights);
-  const unit = 24; // px per height unit
-
-  const barsBox = document.getElementById("bars-viz");
-  const status = document.getElementById("status");
-  const waterBox = document.getElementById("water-count");
-  const leftBox = document.getElementById("left-val");
-  const rightBox = document.getElementById("right-val");
-  const btn = document.getElementById("play");
-
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-
-  function drawBars(waterLevels) {
-    barsBox.innerHTML = "";
-    for (let i = 0; i < n; i++) {
-      const col = document.createElement("div");
-      col.className = "bar-column";
-      col.id = `col-${i}`;
-
-      const stack = document.createElement("div");
-      stack.className = "bar-stack";
-
-      const land = document.createElement("div");
-      land.className = "bar-land";
-      land.style.height = `${heights[i] * unit}px`;
-      land.textContent = heights[i];
-      land.style.display = "flex";
-      land.style.alignItems = "flex-start";
-      land.style.justifyContent = "center";
-      land.style.color = "white";
-      land.style.fontFamily = "monospace";
-      land.style.fontSize = "12px";
-      land.style.paddingTop = "2px";
-
-      const waterAmt = Math.max(0, (waterLevels[i] || 0) - heights[i]);
-      const water = document.createElement("div");
-      water.className = "bar-water";
-      water.style.height = `${waterAmt * unit}px`;
-      water.id = `water-${i}`;
-
-      stack.appendChild(land);
-      stack.insertBefore(water, land);
-
-      const label = document.createElement("div");
-      label.className = "bar-label";
-      label.textContent = `i=${i}`;
-
-      col.appendChild(stack);
-      col.appendChild(label);
-      barsBox.appendChild(col);
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("h-input"),errEl=document.getElementById("input-error"),barsEl=document.getElementById("bars"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let h=[0,1,0,2,1,0,1,3,2,1,2,1],steps=[],idx=0,timer=0;
+  const p=new URLSearchParams(window.location.search);if(p.get("h"))inp.value=p.get("h");
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const raw=inp.value.trim();if(!raw){showErr("Enter comma-separated non-negative integers.");return false;}const out=[];for(const t of raw.split(",")){const tok=t.trim();if(!tok||!/^\d+$/.test(tok)){showErr(`Invalid non-negative integer: "${tok}"`);return false;}out.push(parseInt(tok,10));}if(out.length<2||out.length>16){showErr("Use between 2 and 16 heights.");return false;}showErr("");h=out;return true;}
+  function build(){
+    steps=[];let l=0,r=h.length-1,lm=0,rm=0,w=0;const trapped=Array(h.length).fill(0);
+    steps.push({l,r,lm,rm,w,trapped:[...trapped],line:0,done:false,msg:"Start with L=0, R=n-1."});
+    while(l<r){
+      if(h[l]<h[r]){lm=Math.max(lm,h[l]);const add=lm-h[l];trapped[l]=add;w+=add;steps.push({l,r,lm,rm,w,trapped:[...trapped],line:2,done:false,msg:`h[${l}]=${h[l]} < h[${r}]=${h[r]} → add ${add} water at L, L++`});l++;}
+      else{rm=Math.max(rm,h[r]);const add=rm-h[r];trapped[r]=add;w+=add;steps.push({l,r,lm,rm,w,trapped:[...trapped],line:3,done:false,msg:`h[${r}]=${h[r]} <= h[${l}]=${h[l]} → add ${add} water at R, R--`});r--;}
     }
+    steps.push({l,r,lm,rm,w,trapped:[...trapped],line:4,done:true,msg:`Done! Total trapped rain water = ${w}.`});
+    slider.max=String(steps.length-1);idx=0;
   }
-
-  function setPointers(left, right) {
-    document.querySelectorAll(".bar-column").forEach(c => {
-      c.classList.remove("active-left", "active-right");
-    });
-    const leftCol = document.getElementById(`col-${left}`);
-    const rightCol = document.getElementById(`col-${right}`);
-    if (leftCol) leftCol.classList.add("active-left");
-    if (rightCol && right !== left) rightCol.classList.add("active-right");
-    leftBox.textContent = left;
-    rightBox.textContent = right;
+  function render(){
+    const s=steps[idx],mx=Math.max(1,...h);barsEl.innerHTML="";
+    h.forEach((v,i)=>{const col=document.createElement("div");col.className="bar-col";if(i===s.l)col.classList.add("is-left");else if(i===s.r)col.classList.add("is-right");else if(s.done&&s.trapped[i]>0)col.classList.add("is-best");const bh=Math.max(4,Math.round((v/mx)*104)),wh=Math.round((s.trapped[i]/mx)*104);col.innerHTML=`<span style="font-size:10px;color:var(--state-compare);">${s.trapped[i]>0?`+${s.trapped[i]}`:""}</span><div style="display:flex;flex-direction:column;justify-content:flex-end;width:100%;max-width:34px;height:112px;"><div style="height:${wh}px;background:rgba(76,201,240,0.45);border-radius:3px 3px 0 0;"></div><div class="bar-fill-v" style="height:${bh}px;border-radius:0;"></div></div><span style="font-size:10px;color:var(--muted);">${!s.done&&i===s.l?"L":!s.done&&i===s.r?"R":v}</span>`;barsEl.appendChild(col);});
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-lr").textContent=`${s.l}, ${s.r}`;document.getElementById("v-mx").textContent=`${s.lm} / ${s.rm}`;document.getElementById("v-wat").textContent=String(s.w);
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
   }
-
-  function updateWaterBar(i, amount) {
-    const el = document.getElementById(`water-${i}`);
-    if (el) el.style.height = `${amount * unit}px`;
-  }
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-
-    const waterLevels = new Array(n).fill(0);
-    drawBars(waterLevels);
-
-    let left = 0, right = n - 1;
-    let leftMax = heights[left], rightMax = heights[right];
-    let water = 0;
-
-    setPointers(left, right);
-    status.innerHTML = `Init: <code>left=0, right=${right}</code>, leftMax=${leftMax}, rightMax=${rightMax}`;
-    await delay(700);
-
-    while (left < right) {
-      if (leftMax <= rightMax) {
-        left++;
-        leftMax = Math.max(leftMax, heights[left]);
-        const added = leftMax - heights[left];
-        water += added;
-        waterLevels[left] = leftMax;
-        updateWaterBar(left, Math.max(0, leftMax - heights[left]));
-
-        setPointers(left, right);
-        status.className = "status-panel info";
-        status.innerHTML = `leftMax (${leftMax}) &le; rightMax (${rightMax}) &rarr; move <strong>left</strong> to ${left}. Trapped <strong>${added}</strong> unit(s) here.`;
-      } else {
-        right--;
-        rightMax = Math.max(rightMax, heights[right]);
-        const added = rightMax - heights[right];
-        water += added;
-        waterLevels[right] = rightMax;
-        updateWaterBar(right, Math.max(0, rightMax - heights[right]));
-
-        setPointers(left, right);
-        status.className = "status-panel info";
-        status.innerHTML = `rightMax (${rightMax}) &lt; leftMax (${leftMax}) &rarr; move <strong>right</strong> to ${right}. Trapped <strong>${added}</strong> unit(s) here.`;
-      }
-
-      waterBox.textContent = water;
-      await delay(800);
-    }
-
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Finished!</strong> Pointers met at <code>${left}</code>. Total water trapped: <strong>${water}</strong>.`;
-
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
-  });
-
-  drawBars(new Array(n).fill(0));
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("h",h.join(","));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}else{h=[0,1,0,2,1,0,1,3,2,1,2,1];build();render();}
 })();
 </script>
 {% endblock %}

@@ -1,310 +1,82 @@
-<!-- difficulty: Easy | tags: tree,depth-first-search | category: Trees & Tries -->
+<!-- difficulty: Easy | tags: tree,dfs,bfs | category: Trees & Tries -->
 {% extends "problems/base.html" %}
 {% block title %}Maximum Depth of Binary Tree{% endblock %}
 {% block content %}
-
-<style>
-  .status-panel {
-    background: #e0f2fe;
-    border-left: 4px solid #0284c7;
-    padding: 12px 16px;
-    border-radius: 0 4px 4px 0;
-    font-family: monospace;
-    font-size: 14px;
-    margin: 20px 0;
-    min-height: 48px;
-    color: #0c4a6e;
-  }
-  .status-panel.success { background: #dcfce7; border-left-color: #16a34a; color: #14532d; }
-  .status-panel.info { background: #fef9c3; border-left-color: #eab308; color: #713f12; }
-
-  .viz-container {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    position: relative;
-    height: 350px;
-  }
-
-  .tree-svg {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    z-index: 1;
-    pointer-events: none;
-  }
-
-  .tree-edge {
-    stroke: #cbd5e1;
-    stroke-width: 3;
-    transition: stroke 0.3s;
-  }
-  .tree-edge.active { stroke: #3b82f6; stroke-width: 4; }
-  .tree-edge.done { stroke: #10b981; }
-
-  .tree-node {
-    position: absolute;
-    width: 44px;
-    height: 44px;
-    background: white;
-    border: 3px solid #64748b;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: bold;
-    font-size: 18px;
-    color: #334155;
-    z-index: 2;
-    transform: translate(-50%, -50%);
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-  }
-
-  .tree-node.active {
-    border-color: #3b82f6;
-    background: #eff6ff;
-    color: #1d4ed8;
-    box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
-    transform: translate(-50%, -50%) scale(1.15);
-  }
-
-  .tree-node.done {
-    border-color: #10b981;
-    background: #ecfdf5;
-    color: #047857;
-  }
-
-  .depth-badge {
-    position: absolute;
-    bottom: -25px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #1e293b;
-    color: white;
-    font-size: 11px;
-    font-family: monospace;
-    padding: 2px 6px;
-    border-radius: 4px;
-    opacity: 0;
-    transition: opacity 0.3s;
-    white-space: nowrap;
-  }
-  .depth-badge.visible { opacity: 1; }
-
-  .null-node {
-    position: absolute;
-    font-size: 12px;
-    color: #94a3b8;
-    font-weight: bold;
-    transform: translate(-50%, -50%);
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-  .null-node.visible { opacity: 1; }
-</style>
-
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}.tree-row{display:flex;justify-content:center;gap:14px;margin-bottom:10px;}</style>
 <h1>Maximum Depth of Binary Tree</h1>
-<p>Given the <code>root</code> of a binary tree, return its maximum depth. A binary tree's maximum depth is the number of nodes along the longest path from the root node down to the farthest leaf node.</p>
-
+<p class="sub">Count the longest path from root to leaf using BFS levels or recursive DFS (<code>1 + max(left, right)</code>).</p>
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="tree-input">Level-order nodes (use null for empty)</label><input id="tree-input" class="lab-input" type="text" value="3, 9, 20, null, null, 15, 7" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="tree-viz" style="padding:16px;background:var(--bg);border:1px solid var(--border);border-radius:10px;margin-top:16px;overflow-x:auto;"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">def maxDepth(root):</div>
+      <div class="code-line" data-line="1">    if not root: return 0</div>
+      <div class="code-line" data-line="2">    return 1 + max(maxDepth(root.left), maxDepth(root.right))</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">current depth</span><span class="var-val" id="v-d">0</span></div>
+      <div class="var-row"><span class="var-name">complexity</span><span class="var-val">O(n) time / O(h) stack</span></div>
+    </div>
+  </div>
+</section>
 <h2>Solution</h2>
-<div class="tabs">
-  <button class="tab-btn active" data-tab="py">Python</button>
-  <button class="tab-btn" data-tab="cpp">C++</button>
-  <button class="tab-btn" data-tab="java">Java</button>
-</div>
-
-<div class="tab-panel" id="tab-py">
-<pre><code>def maxDepth(root: Optional[TreeNode]) -> int:
-    if not root:
-        return 0
-        
-    left_depth = maxDepth(root.left)
-    right_depth = maxDepth(root.right)
-    
-    return max(left_depth, right_depth) + 1
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-cpp" style="display:none">
-<pre><code>int maxDepth(TreeNode* root) {
-    if (root == nullptr) return 0;
-    
-    int left_depth = maxDepth(root->left);
-    int right_depth = maxDepth(root->right);
-    
-    return max(left_depth, right_depth) + 1;
-}
-</code></pre>
-</div>
-
-<div class="tab-panel" id="tab-java" style="display:none">
-<pre><code>public int maxDepth(TreeNode root) {
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def maxDepth(root):
+    if not root: return 0
+    return 1 + max(maxDepth(root.left), maxDepth(root.right))</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>int maxDepth(TreeNode* root) {
+    if (!root) return 0;
+    return 1 + max(maxDepth(root-&gt;left), maxDepth(root-&gt;right));
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>public int maxDepth(TreeNode root) {
     if (root == null) return 0;
-    
-    int leftDepth = maxDepth(root.left);
-    int rightDepth = maxDepth(root.right);
-    
-    return Math.max(leftDepth, rightDepth) + 1;
-}
-</code></pre>
-</div>
-
+    return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+}</code></pre></div>
 <script>
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.style.display = "none");
-    btn.classList.add("active");
-    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
-  });
-});
-</script>
-
-<h2>Visualization</h2>
-<p class="sub"><code>root = [3, 9, 20, null, null, 15, 7]</code></p>
-<div id="status" class="status-panel">Click Play to evaluate max depth via Post-Order Traversal.</div>
-
-<div id="viz" class="viz-container">
-  <svg class="tree-svg" id="tree-svg"></svg>
-  <div id="tree-nodes"></div>
-</div>
-
-<button id="play" class="btn">▶ Play Animation</button>
-
-<script>
-(function () {
-  const container = document.getElementById("viz");
-  const svg = document.getElementById("tree-svg");
-  const nodesDiv = document.getElementById("tree-nodes");
-  const status = document.getElementById("status");
-  const btn = document.getElementById("play");
-  
-  const delay = ms => new Promise(res => setTimeout(res, ms));
-  
-  const treeData = [
-    { id: 0, val: 3, x: 50, y: 15 },
-    { id: 1, val: 9, x: 30, y: 45, pid: 0 },
-    { id: 2, val: 20, x: 70, y: 45, pid: 0 },
-    { id: 3, val: 15, x: 55, y: 75, pid: 2 },
-    { id: 4, val: 7, x: 85, y: 75, pid: 2 }
-  ];
-
-  function drawStaticTree() {
-    nodesDiv.innerHTML = "";
-    svg.innerHTML = "";
-    
-    treeData.forEach(n => {
-      // Edges
-      if (n.pid !== undefined) {
-        const parent = treeData.find(p => p.id === n.pid);
-        let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        line.setAttribute("class", "tree-edge");
-        line.id = `edge-${n.id}`;
-        line.setAttribute("x1", `${parent.x}%`);
-        line.setAttribute("y1", `${parent.y}%`);
-        line.setAttribute("x2", `${n.x}%`);
-        line.setAttribute("y2", `${n.y}%`);
-        svg.appendChild(line);
-      }
-      
-      // Nodes
-      let el = document.createElement("div");
-      el.className = "tree-node";
-      el.id = `node-${n.id}`;
-      el.style.left = `${n.x}%`;
-      el.style.top = `${n.y}%`;
-      
-      let valEl = document.createElement("span");
-      valEl.textContent = n.val;
-      el.appendChild(valEl);
-      
-      let badge = document.createElement("div");
-      badge.className = "depth-badge";
-      badge.id = `badge-${n.id}`;
-      el.appendChild(badge);
-      
-      nodesDiv.appendChild(el);
-    });
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("tree-input"),errEl=document.getElementById("input-error"),vizEl=document.getElementById("tree-viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let arr=["3","9","20","null","null","15","7"],steps=[],idx=0,timer=0;
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const out=inp.value.split(",").map(s=>s.trim()).filter(Boolean);if(!out.length||out.length>15){showErr("Enter 1 to 15 level-order nodes.");return false;}showErr("");arr=out;return true;}
+  function build(){
+    steps=[];let depth=0;steps.push({lv:-1,d:0,line:0,done:false,msg:"Start BFS level counting at root."});
+    for(let lv=0;(1<<lv)-1<arr.length;lv++){const s=(1<<lv)-1,e=Math.min(arr.length,(1<<(lv+1))-1);const real=arr.slice(s,e).filter(v=>v.toLowerCase()!=="null");if(!real.length)break;depth++;steps.push({lv,d:depth,line:2,done:false,msg:`Level ${depth}: [${real.join(", ")}] → depth = ${depth}`});}
+    steps.push({lv:-1,d:depth,line:2,done:true,msg:`Done! Maximum depth = ${depth}.`});
+    slider.max=String(steps.length-1);idx=0;
   }
-
-  async function getDepth(id, pId) {
-    const nodeData = treeData.find(n => n.id === id);
-    if (!nodeData) return 0;
-    
-    const el = document.getElementById(`node-${id}`);
-    const edge = document.getElementById(`edge-${id}`);
-    
-    if (edge) edge.classList.add("active");
-    el.classList.add("active");
-    status.innerHTML = `Visiting Node <strong>${nodeData.val}</strong>. Checking children...`;
-    await delay(1000);
-    
-    // Find children
-    const children = treeData.filter(n => n.pid === id);
-    let leftChild = children[0];
-    let rightChild = children[1];
-    
-    let leftDepth = 0;
-    if (leftChild) {
-      leftDepth = await getDepth(leftChild.id, id);
-    } else {
-      status.innerHTML = `Left child of <strong>${nodeData.val}</strong> is null. Depth = 0.`;
-      await delay(800);
-    }
-    
-    // Re-highlight current after returning from left
-    el.classList.add("active");
-    
-    let rightDepth = 0;
-    if (rightChild) {
-      rightDepth = await getDepth(rightChild.id, id);
-    } else {
-      status.innerHTML = `Right child of <strong>${nodeData.val}</strong> is null. Depth = 0.`;
-      await delay(800);
-    }
-    
-    // Re-highlight current after returning from right
-    el.classList.add("active");
-    
-    let myDepth = Math.max(leftDepth, rightDepth) + 1;
-    
-    status.className = "status-panel info";
-    status.innerHTML = `Node <strong>${nodeData.val}</strong> calculates depth: <code>max(${leftDepth}, ${rightDepth}) + 1 = ${myDepth}</code>.`;
-    
-    const badge = document.getElementById(`badge-${id}`);
-    badge.textContent = `Depth: ${myDepth}`;
-    badge.classList.add("visible");
-    
-    await delay(1500);
-    
-    el.classList.remove("active");
-    el.classList.add("done");
-    if (edge) {
-      edge.classList.remove("active");
-      edge.classList.add("done");
-    }
-    
-    return myDepth;
+  function render(){
+    const s=steps[idx];vizEl.innerHTML="";
+    for(let lv=0;(1<<lv)-1<arr.length;lv++){const start=(1<<lv)-1,end=Math.min(arr.length,(1<<(lv+1))-1),row=document.createElement("div");row.className="tree-row";for(let i=start;i<end;i++){const v=arr[i],el=document.createElement("div");el.className="viz-item";if(v.toLowerCase()==="null")el.classList.add("is-dim");else if(s.done)el.classList.add("found");else if(lv===s.lv)el.classList.add("active");el.textContent=v;row.appendChild(el);}vizEl.appendChild(row);}
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-d").textContent=String(s.d);slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
   }
-
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    status.className = "status-panel";
-    drawStaticTree();
-    
-    await delay(500);
-    let maxD = await getDepth(0, null);
-    
-    status.className = "status-panel success";
-    status.innerHTML = `<strong>Finished!</strong> Root node evaluated a maximum depth of <strong>${maxD}</strong>.`;
-    
-    btn.disabled = false;
-    btn.textContent = "↻ Replay";
-  });
-  
-  drawStaticTree();
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  if(parse()){build();render();}
 })();
 </script>
 {% endblock %}
