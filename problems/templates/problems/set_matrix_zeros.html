@@ -66,7 +66,8 @@
     if col0:
         for r in range(m): matrix[r][0] = 0</code></pre></div>
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>void setZeroes(vector&lt;vector&lt;int&gt;&gt;&amp; a) {
-    int m=a.size(), n=a[0].size(); bool r0=false, c0=false;
+    int m=a.size(), n=a[0].size();
+    bool r0=false, c0=false;
     for (int c=0;c&lt;n;c++) if (a[0][c]==0) r0=true;
     for (int r=0;r&lt;m;r++) if (a[r][0]==0) c0=true;
     for (int r=1;r&lt;m;r++) for (int c=1;c&lt;n;c++) if (a[r][c]==0) a[r][0]=a[0][c]=0;
@@ -75,7 +76,8 @@
     if (c0) for (int r=0;r&lt;m;r++) a[r][0]=0;
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public void setZeroes(int[][] a) {
-    int m=a.length, n=a[0].length; boolean r0=false, c0=false;
+    int m=a.length, n=a[0].length;
+    boolean r0=false, c0=false;
     for (int c=0;c&lt;n;c++) if (a[0][c]==0) r0=true;
     for (int r=0;r&lt;m;r++) if (a[r][0]==0) c0=true;
     for (int r=1;r&lt;m;r++) for (int c=1;c&lt;n;c++) if (a[r][c]==0) a[r][0]=a[0][c]=0;

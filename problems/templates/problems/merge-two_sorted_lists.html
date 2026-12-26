@@ -56,13 +56,33 @@
     return dummy.next</code></pre></div>
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>ListNode* mergeTwoLists(ListNode* a, ListNode* b) {
     ListNode d, *t = &amp;d;
-    while (a &amp;&amp; b) { if (a-&gt;val &lt;= b-&gt;val) { t-&gt;next = a; a = a-&gt;next; } else { t-&gt;next = b; b = b-&gt;next; } t = t-&gt;next; }
-    t-&gt;next = a ? a : b; return d.next;
+    while (a &amp;&amp; b) {
+        if (a-&gt;val &lt;= b-&gt;val) {
+            t-&gt;next = a;
+            a = a-&gt;next;
+        } else {
+            t-&gt;next = b;
+            b = b-&gt;next;
+        }
+        t = t-&gt;next;
+    }
+    t-&gt;next = a ? a : b;
+    return d.next;
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public ListNode mergeTwoLists(ListNode a, ListNode b) {
     ListNode d = new ListNode(), t = d;
-    while (a != null &amp;&amp; b != null) { if (a.val &lt;= b.val) { t.next = a; a = a.next; } else { t.next = b; b = b.next; } t = t.next; }
-    t.next = (a != null) ? a : b; return d.next;
+    while (a != null &amp;&amp; b != null) {
+        if (a.val &lt;= b.val) {
+            t.next = a;
+            a = a.next;
+        } else {
+            t.next = b;
+            b = b.next;
+        }
+        t = t.next;
+    }
+    t.next = (a != null) ? a : b;
+    return d.next;
 }</code></pre></div>
 <script>
 document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));

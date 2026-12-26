@@ -1,0 +1,132 @@
+<style>
+  .tree-svg-box {
+    width: 100%;
+    overflow-x: auto;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 12px);
+    margin-top: 14px;
+    text-align: center;
+  }
+  .tree-svg-box svg {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+  }
+  .tree-edge {
+    stroke: var(--border-strong);
+    stroke-width: 2;
+  }
+  .tree-edge.is-active {
+    stroke: var(--state-compare);
+    stroke-width: 2.5;
+  }
+  .tree-node-circle {
+    fill: var(--surface);
+    stroke: var(--border-strong);
+    stroke-width: 2;
+    transition: fill 0.18s ease, stroke 0.18s ease;
+  }
+  .tree-node-circle.is-active {
+    fill: rgba(76, 201, 240, 0.18);
+    stroke: var(--state-compare);
+    stroke-width: 2.5;
+  }
+  .tree-node-circle.is-found {
+    fill: rgba(61, 214, 140, 0.18);
+    stroke: var(--state-done);
+    stroke-width: 2.5;
+  }
+  .tree-node-circle.is-err {
+    fill: rgba(248, 113, 113, 0.2);
+    stroke: var(--state-error);
+    stroke-width: 2.5;
+  }
+  .tree-node-circle.is-left {
+    fill: rgba(245, 181, 68, 0.18);
+    stroke: var(--state-pointer);
+    stroke-width: 2.5;
+  }
+  .tree-node-label {
+    fill: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  .tree-idx-label {
+    fill: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+</style>
+<script>
+  window.renderBinaryTreeSVG = function (container, arr, opts) {
+    opts = opts || {};
+    var isNull = function (v) {
+      return v === undefined || v === null || String(v).toLowerCase() === "null";
+    };
+    var n = arr.length;
+    var maxLevel = 0;
+    for (var i = 0; i < n; i++) {
+      if (!isNull(arr[i])) {
+        var lv = Math.floor(Math.log2(i + 1));
+        if (lv > maxLevel) maxLevel = lv;
+      }
+    }
+    var levelCount = maxLevel + 1;
+    var width = Math.max(460, Math.pow(2, maxLevel) * 76);
+    var levelGap = 72;
+    var topPad = 36;
+    var r = 20;
+    var height = topPad * 2 + maxLevel * levelGap + 14;
+
+    var pos = [];
+    for (var idx = 0; idx < n; idx++) {
+      var level = Math.floor(Math.log2(idx + 1));
+      var indexInLevel = idx - (Math.pow(2, level) - 1);
+      var slots = Math.pow(2, level);
+      var x = (width / (slots + 1)) * (indexInLevel + 1);
+      // Even spacing inside each subtree for cleaner hierarchy
+      var span = width / slots;
+      x = span * indexInLevel + span / 2;
+      var y = topPad + level * levelGap;
+      pos.push({ x: x, y: y, level: level });
+    }
+
+    var edgesSvg = "";
+    for (var p = 0; p < n; p++) {
+      if (isNull(arr[p])) continue;
+      var children = [2 * p + 1, 2 * p + 2];
+      for (var ci = 0; ci < 2; ci++) {
+        var c = children[ci];
+        if (c < n && !isNull(arr[c])) {
+          var activeEdge = opts.activeEdge && opts.activeEdge(p, c);
+          edgesSvg +=
+            '<line class="tree-edge ' + (activeEdge ? "is-active" : "") + '"' +
+            ' x1="' + pos[p].x.toFixed(1) + '" y1="' + pos[p].y.toFixed(1) + '"' +
+            ' x2="' + pos[c].x.toFixed(1) + '" y2="' + pos[c].y.toFixed(1) + '" />';
+        }
+      }
+    }
+
+    var nodesSvg = "";
+    for (var k = 0; k < n; k++) {
+      if (isNull(arr[k])) continue;
+      var cls = opts.nodeClass ? opts.nodeClass(k, pos[k].level, arr[k]) : "";
+      nodesSvg +=
+        '<circle class="tree-node-circle ' + cls + '" cx="' + pos[k].x.toFixed(1) + '" cy="' + pos[k].y.toFixed(1) + '" r="' + r + '" />' +
+        '<text class="tree-node-label" x="' + pos[k].x.toFixed(1) + '" y="' + pos[k].y.toFixed(1) + '">' + String(arr[k]) + '</text>';
+    }
+
+    container.innerHTML =
+      '<svg viewBox="0 0 ' + width + " " + height + '" width="' + width + '" height="' + height + '" role="img" aria-label="' + (opts.ariaLabel || "Binary tree visualization") + '">' +
+      edgesSvg + nodesSvg + "</svg>";
+  };
+</script>

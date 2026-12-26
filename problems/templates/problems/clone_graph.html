@@ -48,7 +48,8 @@
 Node* cloneGraph(Node* n) {
     if (!n) return nullptr;
     if (clones.count(n)) return clones[n];
-    Node* c = new Node(n-&gt;val); clones[n] = c;
+    Node* c = new Node(n-&gt;val);
+    clones[n] = c;
     for (auto nei : n-&gt;neighbors) c-&gt;neighbors.push_back(cloneGraph(nei));
     return c;
 }</code></pre></div>
@@ -56,7 +57,8 @@ Node* cloneGraph(Node* n) {
 public Node cloneGraph(Node n) {
     if (n == null) return null;
     if (clones.containsKey(n)) return clones.get(n);
-    Node c = new Node(n.val); clones.put(n, c);
+    Node c = new Node(n.val);
+    clones.put(n, c);
     for (Node nei : n.neighbors) c.neighbors.add(cloneGraph(nei));
     return c;
 }</code></pre></div>

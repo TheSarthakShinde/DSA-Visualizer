@@ -123,7 +123,10 @@
             if (s &lt; 0) l++;
             else if (s &gt; 0) r--;
             else {
-                res.push_back({nums[i], nums[l++], nums[r--]});
+                res.push_back( {
+                    nums[i], nums[l++], nums[r--]
+                }
+                );
                 while (l &lt; r &amp;&amp; nums[l] == nums[l - 1]) l++;
             }
         }

@@ -53,16 +53,16 @@
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>vector&lt;int&gt; getRow(int k) {
     vector&lt;int&gt; row(k + 1, 1);
     for (int i = 2; i &lt;= k; i++)
-        for (int j = i - 1; j &gt;= 1; j--)
-            row[j] += row[j - 1];
+    for (int j = i - 1; j &gt;= 1; j--)
+    row[j] += row[j - 1];
     return row;
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public List&lt;Integer&gt; getRow(int k) {
     Integer[] row = new Integer[k + 1];
     Arrays.fill(row, 1);
     for (int i = 2; i &lt;= k; i++)
-        for (int j = i - 1; j &gt;= 1; j--)
-            row[j] += row[j - 1];
+    for (int j = i - 1; j &gt;= 1; j--)
+    row[j] += row[j - 1];
     return Arrays.asList(row);
 }</code></pre></div>
 

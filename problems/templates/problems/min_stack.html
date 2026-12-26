@@ -54,18 +54,38 @@
     def getMin(self): return self.mn[-1]</code></pre></div>
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>class MinStack {
     stack&lt;int&gt; st, mn;
-public:
-    void push(int v) { st.push(v); mn.push(mn.empty() ? v : min(v, mn.top())); }
-    void pop() { st.pop(); mn.pop(); }
-    int top() { return st.top(); }
-    int getMin() { return mn.top(); }
+    public:
+    void push(int v) {
+        st.push(v);
+        mn.push(mn.empty() ? v : min(v, mn.top()));
+    }
+    void pop() {
+        st.pop();
+        mn.pop();
+    }
+    int top() {
+        return st.top();
+    }
+    int getMin() {
+        return mn.top();
+    }
 };</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>class MinStack {
     Deque&lt;Integer&gt; st = new ArrayDeque&lt;&gt;(), mn = new ArrayDeque&lt;&gt;();
-    public void push(int v) { st.push(v); mn.push(mn.isEmpty() ? v : Math.min(v, mn.peek())); }
-    public void pop() { st.pop(); mn.pop(); }
-    public int top() { return st.peek(); }
-    public int getMin() { return mn.peek(); }
+    public void push(int v) {
+        st.push(v);
+        mn.push(mn.isEmpty() ? v : Math.min(v, mn.peek()));
+    }
+    public void pop() {
+        st.pop();
+        mn.pop();
+    }
+    public int top() {
+        return st.peek();
+    }
+    public int getMin() {
+        return mn.peek();
+    }
 }</code></pre></div>
 <script>
 document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));

@@ -52,14 +52,14 @@
     if (nums.empty()) return 0;
     int k = 1;
     for (int i = 1; i &lt; (int)nums.size(); i++)
-        if (nums[i] != nums[i - 1]) nums[k++] = nums[i];
+    if (nums[i] != nums[i - 1]) nums[k++] = nums[i];
     return k;
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public int removeDuplicates(int[] nums) {
     if (nums.length == 0) return 0;
     int k = 1;
     for (int i = 1; i &lt; nums.length; i++)
-        if (nums[i] != nums[i - 1]) nums[k++] = nums[i];
+    if (nums[i] != nums[i - 1]) nums[k++] = nums[i];
     return k;
 }</code></pre></div>
 <script>

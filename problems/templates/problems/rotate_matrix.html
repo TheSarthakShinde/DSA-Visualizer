@@ -59,20 +59,24 @@
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>void rotate(vector&lt;vector&lt;int&gt;&gt;&amp; m) {
     int n = m.size();
     for (int i = 0; i &lt; n; i++)
-        for (int j = i + 1; j &lt; n; j++)
-            swap(m[i][j], m[j][i]);
+    for (int j = i + 1; j &lt; n; j++)
+    swap(m[i][j], m[j][i]);
     for (auto&amp; row : m) reverse(row.begin(), row.end());
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public void rotate(int[][] m) {
     int n = m.length;
     for (int i = 0; i &lt; n; i++)
-        for (int j = i + 1; j &lt; n; j++) {
-            int t = m[i][j]; m[i][j] = m[j][i]; m[j][i] = t;
-        }
+    for (int j = i + 1; j &lt; n; j++) {
+        int t = m[i][j];
+        m[i][j] = m[j][i];
+        m[j][i] = t;
+    }
     for (int[] row : m)
-        for (int l = 0, r = n - 1; l &lt; r; l++, r--) {
-            int t = row[l]; row[l] = row[r]; row[r] = t;
-        }
+    for (int l = 0, r = n - 1; l &lt; r; l++, r--) {
+        int t = row[l];
+        row[l] = row[r];
+        row[r] = t;
+    }
 }</code></pre></div>
 
 <script>

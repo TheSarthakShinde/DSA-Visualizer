@@ -70,10 +70,18 @@
     vector&lt;int&gt; res;
     int top=0, bot=m.size()-1, left=0, right=m[0].size()-1;
     while (top&lt;=bot &amp;&amp; left&lt;=right) {
-        for (int c=left; c&lt;=right; c++) res.push_back(m[top][c]); top++;
-        for (int r=top; r&lt;=bot; r++) res.push_back(m[r][right]); right--;
-        if (top&lt;=bot) { for (int c=right; c&gt;=left; c--) res.push_back(m[bot][c]); bot--; }
-        if (left&lt;=right) { for (int r=bot; r&gt;=top; r--) res.push_back(m[r][left]); left++; }
+        for (int c=left; c&lt;=right; c++) res.push_back(m[top][c]);
+        top++;
+        for (int r=top; r&lt;=bot; r++) res.push_back(m[r][right]);
+        right--;
+        if (top&lt;=bot) {
+            for (int c=right; c&gt;=left; c--) res.push_back(m[bot][c]);
+            bot--;
+        }
+        if (left&lt;=right) {
+            for (int r=bot; r&gt;=top; r--) res.push_back(m[r][left]);
+            left++;
+        }
     }
     return res;
 }</code></pre></div>
@@ -81,10 +89,18 @@
     List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
     int top=0, bot=m.length-1, left=0, right=m[0].length-1;
     while (top&lt;=bot &amp;&amp; left&lt;=right) {
-        for (int c=left; c&lt;=right; c++) res.add(m[top][c]); top++;
-        for (int r=top; r&lt;=bot; r++) res.add(m[r][right]); right--;
-        if (top&lt;=bot) { for (int c=right; c&gt;=left; c--) res.add(m[bot][c]); bot--; }
-        if (left&lt;=right) { for (int r=bot; r&gt;=top; r--) res.add(m[r][left]); left++; }
+        for (int c=left; c&lt;=right; c++) res.add(m[top][c]);
+        top++;
+        for (int r=top; r&lt;=bot; r++) res.add(m[r][right]);
+        right--;
+        if (top&lt;=bot) {
+            for (int c=right; c&gt;=left; c--) res.add(m[bot][c]);
+            bot--;
+        }
+        if (left&lt;=right) {
+            for (int r=bot; r&gt;=top; r--) res.add(m[r][left]);
+            left++;
+        }
     }
     return res;
 }</code></pre></div>

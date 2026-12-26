@@ -45,18 +45,39 @@
             if ind[nxt] == 0: q.append(nxt)
     return taken == n</code></pre></div>
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>bool canFinish(int n, vector&lt;vector&lt;int&gt;&gt;&amp; prereqs) {
-    vector&lt;vector&lt;int&gt;&gt; adj(n); vector&lt;int&gt; ind(n, 0);
-    for (auto&amp; p : prereqs) { adj[p[1]].push_back(p[0]); ind[p[0]]++; }
-    queue&lt;int&gt; q; for (int i=0;i&lt;n;i++) if (!ind[i]) q.push(i);
-    int taken=0; while (!q.empty()) { int c=q.front(); q.pop(); taken++; for (int x:adj[c]) if (--ind[x]==0) q.push(x); }
+    vector&lt;vector&lt;int&gt;&gt; adj(n);
+    vector&lt;int&gt; ind(n, 0);
+    for (auto&amp; p : prereqs) {
+        adj[p[1]].push_back(p[0]);
+        ind[p[0]]++;
+    }
+    queue&lt;int&gt; q;
+    for (int i=0;i&lt;n;i++) if (!ind[i]) q.push(i);
+    int taken=0;
+    while (!q.empty()) {
+        int c=q.front();
+        q.pop();
+        taken++;
+        for (int x:adj[c]) if (--ind[x]==0) q.push(x);
+    }
     return taken == n;
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public boolean canFinish(int n, int[][] prereqs) {
-    List&lt;List&lt;Integer&gt;&gt; adj = new ArrayList&lt;&gt;(); int[] ind = new int[n];
+    List&lt;List&lt;Integer&gt;&gt; adj = new ArrayList&lt;&gt;();
+    int[] ind = new int[n];
     for (int i=0;i&lt;n;i++) adj.add(new ArrayList&lt;&gt;());
-    for (int[] p : prereqs) { adj.get(p[1]).add(p[0]); ind[p[0]]++; }
-    Queue&lt;Integer&gt; q = new LinkedList&lt;&gt;(); for (int i=0;i&lt;n;i++) if (ind[i]==0) q.add(i);
-    int taken=0; while (!q.isEmpty()) { int c=q.poll(); taken++; for (int x:adj.get(c)) if (--ind[x]==0) q.add(x); }
+    for (int[] p : prereqs) {
+        adj.get(p[1]).add(p[0]);
+        ind[p[0]]++;
+    }
+    Queue&lt;Integer&gt; q = new LinkedList&lt;&gt;();
+    for (int i=0;i&lt;n;i++) if (ind[i]==0) q.add(i);
+    int taken=0;
+    while (!q.isEmpty()) {
+        int c=q.poll();
+        taken++;
+        for (int x:adj.get(c)) if (--ind[x]==0) q.add(x);
+    }
     return taken == n;
 }</code></pre></div>
 <script>

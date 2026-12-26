@@ -71,7 +71,7 @@
     for (int i = 0; i &lt; n; i++) {
         List&lt;Integer&gt; row = new ArrayList&lt;&gt;(Collections.nCopies(i + 1, 1));
         for (int j = 1; j &lt; i; j++)
-            row.set(j, res.get(i-1).get(j-1) + res.get(i-1).get(j));
+        row.set(j, res.get(i-1).get(j-1) + res.get(i-1).get(j));
         res.add(row);
     }
     return res;

@@ -51,12 +51,14 @@
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>int lengthOfLIS(vector&lt;int&gt;&amp; nums) {
     vector&lt;int&gt; dp(nums.size(), 1);
     for (int i=0;i&lt;(int)nums.size();i++)
-        for (int j=0;j&lt;i;j++)
-            if (nums[j] &lt; nums[i]) dp[i] = max(dp[i], dp[j] + 1);
+    for (int j=0;j&lt;i;j++)
+    if (nums[j] &lt; nums[i]) dp[i] = max(dp[i], dp[j] + 1);
     return *max_element(dp.begin(), dp.end());
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public int lengthOfLIS(int[] nums) {
-    int[] dp = new int[nums.length]; Arrays.fill(dp, 1); int best = 1;
+    int[] dp = new int[nums.length];
+    Arrays.fill(dp, 1);
+    int best = 1;
     for (int i=0;i&lt;nums.length;i++) {
         for (int j=0;j&lt;i;j++) if (nums[j] &lt; nums[i]) dp[i] = Math.max(dp[i], dp[j] + 1);
         best = Math.max(best, dp[i]);

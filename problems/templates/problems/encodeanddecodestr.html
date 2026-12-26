@@ -52,14 +52,18 @@ def decode(s):
         i = j + 1 + ln
     return res</code></pre></div>
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>string encode(vector&lt;string&gt;&amp; strs) {
-    string out; for (auto&amp; s : strs) out += to_string(s.size()) + "#" + s; return out;
+    string out;
+    for (auto&amp; s : strs) out += to_string(s.size()) + "#" + s;
+    return out;
 }
 vector&lt;string&gt; decode(string s) {
-    vector&lt;string&gt; res; size_t i = 0;
+    vector&lt;string&gt; res;
+    size_t i = 0;
     while (i &lt; s.size()) {
         size_t j = s.find('#', i);
         int ln = stoi(s.substr(i, j - i));
-        res.push_back(s.substr(j + 1, ln)); i = j + 1 + ln;
+        res.push_back(s.substr(j + 1, ln));
+        i = j + 1 + ln;
     }
     return res;
 }</code></pre></div>
@@ -69,10 +73,12 @@ vector&lt;string&gt; decode(string s) {
     return sb.toString();
 }
 public List&lt;String&gt; decode(String s) {
-    List&lt;String&gt; res = new ArrayList&lt;&gt;(); int i = 0;
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    int i = 0;
     while (i &lt; s.length()) {
         int j = s.indexOf('#', i), ln = Integer.parseInt(s.substring(i, j));
-        res.add(s.substring(j + 1, j + 1 + ln)); i = j + 1 + ln;
+        res.add(s.substring(j + 1, j + 1 + ln));
+        i = j + 1 + ln;
     }
     return res;
 }</code></pre></div>

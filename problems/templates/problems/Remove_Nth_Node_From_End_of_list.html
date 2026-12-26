@@ -52,14 +52,20 @@
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>ListNode* removeNthFromEnd(ListNode* head, int n) {
     ListNode d(0, head), *slow=&amp;d, *fast=&amp;d;
     for (int i=0;i&lt;n;i++) fast=fast-&gt;next;
-    while (fast-&gt;next) { slow=slow-&gt;next; fast=fast-&gt;next; }
+    while (fast-&gt;next) {
+        slow=slow-&gt;next;
+        fast=fast-&gt;next;
+    }
     slow-&gt;next = slow-&gt;next-&gt;next;
     return d.next;
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public ListNode removeNthFromEnd(ListNode head, int n) {
     ListNode d = new ListNode(0, head), slow = d, fast = d;
     for (int i=0;i&lt;n;i++) fast = fast.next;
-    while (fast.next != null) { slow = slow.next; fast = fast.next; }
+    while (fast.next != null) {
+        slow = slow.next;
+        fast = fast.next;
+    }
     slow.next = slow.next.next;
     return d.next;
 }</code></pre></div>

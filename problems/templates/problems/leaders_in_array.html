@@ -67,16 +67,24 @@
             res.append(x)
     return res[::-1]</code></pre></div>
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>vector&lt;int&gt; leaders(vector&lt;int&gt;&amp; arr) {
-    int max_r = INT_MIN; vector&lt;int&gt; res;
+    int max_r = INT_MIN;
+    vector&lt;int&gt; res;
     for (int i = (int)arr.size() - 1; i &gt;= 0; i--)
-        if (arr[i] &gt;= max_r) { max_r = arr[i]; res.push_back(arr[i]); }
+    if (arr[i] &gt;= max_r) {
+        max_r = arr[i];
+        res.push_back(arr[i]);
+    }
     reverse(res.begin(), res.end());
     return res;
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public List&lt;Integer&gt; leaders(int[] arr) {
-    int maxR = Integer.MIN_VALUE; List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    int maxR = Integer.MIN_VALUE;
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
     for (int i = arr.length - 1; i &gt;= 0; i--)
-        if (arr[i] &gt;= maxR) { maxR = arr[i]; res.add(arr[i]); }
+    if (arr[i] &gt;= maxR) {
+        maxR = arr[i];
+        res.add(arr[i]);
+    }
     Collections.reverse(res);
     return res;
 }</code></pre></div>

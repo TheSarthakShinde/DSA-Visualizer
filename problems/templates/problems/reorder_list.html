@@ -51,19 +51,49 @@
         first, second = t1, t2</code></pre></div>
 <div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>void reorderList(ListNode* head) {
     ListNode *slow=head, *fast=head;
-    while (fast &amp;&amp; fast-&gt;next) { slow=slow-&gt;next; fast=fast-&gt;next-&gt;next; }
-    ListNode *prev=nullptr, *cur=slow-&gt;next; slow-&gt;next=nullptr;
-    while (cur) { auto nxt=cur-&gt;next; cur-&gt;next=prev; prev=cur; cur=nxt; }
+    while (fast &amp;&amp; fast-&gt;next) {
+        slow=slow-&gt;next;
+        fast=fast-&gt;next-&gt;next;
+    }
+    ListNode *prev=nullptr, *cur=slow-&gt;next;
+    slow-&gt;next=nullptr;
+    while (cur) {
+        auto nxt=cur-&gt;next;
+        cur-&gt;next=prev;
+        prev=cur;
+        cur=nxt;
+    }
     ListNode *f=head, *s=prev;
-    while (s) { auto t1=f-&gt;next, t2=s-&gt;next; f-&gt;next=s; s-&gt;next=t1; f=t1; s=t2; }
+    while (s) {
+        auto t1=f-&gt;next, t2=s-&gt;next;
+        f-&gt;next=s;
+        s-&gt;next=t1;
+        f=t1;
+        s=t2;
+    }
 }</code></pre></div>
 <div class="tab-panel" id="tab-java" style="display:none"><pre><code>public void reorderList(ListNode head) {
     ListNode slow=head, fast=head;
-    while (fast!=null &amp;&amp; fast.next!=null) { slow=slow.next; fast=fast.next.next; }
-    ListNode prev=null, cur=slow.next; slow.next=null;
-    while (cur!=null) { ListNode nxt=cur.next; cur.next=prev; prev=cur; cur=nxt; }
+    while (fast!=null &amp;&amp; fast.next!=null) {
+        slow=slow.next;
+        fast=fast.next.next;
+    }
+    ListNode prev=null, cur=slow.next;
+    slow.next=null;
+    while (cur!=null) {
+        ListNode nxt=cur.next;
+        cur.next=prev;
+        prev=cur;
+        cur=nxt;
+    }
     ListNode f=head, s=prev;
-    while (s!=null) { ListNode t1=f.next, t2=s.next; f.next=s; s.next=t1; f=t1; s=t2; }
+    while (s!=null) {
+        ListNode t1=f.next, t2=s.next;
+        f.next=s;
+        s.next=t1;
+        f=t1;
+        s=t2;
+    }
 }</code></pre></div>
 <script>
 document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
