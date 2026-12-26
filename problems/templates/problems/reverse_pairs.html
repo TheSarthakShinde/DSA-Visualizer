@@ -1,0 +1,137 @@
+<!-- difficulty: Hard | tags: array,merge-sort,divide-and-conquer | category: Arrays & Strings -->
+{% extends "problems/base.html" %}
+{% block title %}Reverse Pairs{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+<style>.lab-error{display:none;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.12);color:var(--state-error);font-size:13px;}.lab-error.is-visible{display:block;}</style>
+
+<h1>Reverse Pairs</h1>
+<p class="sub">Count pairs <code>(i, j)</code> where <code>i &lt; j</code> and <code>nums[i] &gt; 2 * nums[j]</code> in O(n log n) time using Merge Sort with a two-pointer count pass.</p>
+
+<section class="lab-panel">
+  <div class="custom-bar">
+    <div class="input-group"><label for="arr-input">Array (comma-separated integers)</label><input id="arr-input" class="lab-input" type="text" value="1, 3, 2, 3, 1" /></div>
+    <button type="button" id="run-btn" class="btn btn-primary">Run</button>
+    <button type="button" id="share-btn" class="btn btn-outline">Copy Share Link</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+  <div id="viz" class="viz-box" style="margin-top:16px;"></div>
+  <p id="status" class="lab-status"></p>
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">← Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next →</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">Speed <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;"><option value="1200">0.5×</option><option value="750" selected>1×</option><option value="350">2×</option></select></label>
+  </div>
+  <div class="slider-row"><span id="step-label">Step 0 / 0</span><input type="range" id="step-slider" min="0" max="0" value="0" /></div>
+  <p class="kbd-hint">Keys: <kbd>←</kbd> Prev &middot; <kbd>→</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">def countPairs(lo, mid, hi):</div>
+      <div class="code-line" data-line="1">    j = mid + 1; cnt = 0</div>
+      <div class="code-line" data-line="2">    for i in range(lo, mid + 1):</div>
+      <div class="code-line" data-line="3">        while j &lt;= hi and nums[i] &gt; 2 * nums[j]: j += 1</div>
+      <div class="code-line" data-line="4">        cnt += j - (mid + 1)</div>
+      <div class="code-line" data-line="5">    return cnt</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">merged range</span><span class="var-val" id="v-rng">-</span></div>
+      <div class="var-row"><span class="var-name">reverse pairs</span><span class="var-val" id="v-rp">0</span></div>
+      <div class="var-row"><span class="var-name">complexity</span><span class="var-val">O(n log n) / O(n)</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Solution</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="py">Python</button><button class="tab-btn" data-tab="cpp">C++</button><button class="tab-btn" data-tab="java">Java</button></div>
+<div class="tab-panel" id="tab-py"><pre><code>def reversePairs(nums):
+    def ms(lo, hi):
+        if lo &gt;= hi:
+            return 0
+        mid = (lo + hi) // 2
+        cnt = ms(lo, mid) + ms(mid + 1, hi)
+        j = mid + 1
+        for i in range(lo, mid + 1):
+            while j &lt;= hi and nums[i] &gt; 2 * nums[j]:
+                j += 1
+            cnt += j - (mid + 1)
+        nums[lo:hi + 1] = sorted(nums[lo:hi + 1])
+        return cnt
+    return ms(0, len(nums) - 1)</code></pre></div>
+<div class="tab-panel" id="tab-cpp" style="display:none"><pre><code>int ms(vector&lt;int&gt;&amp; a, int lo, int hi) {
+    if (lo &gt;= hi) {
+        return 0;
+    }
+    int mid = lo + (hi - lo) / 2;
+    int cnt = ms(a, lo, mid) + ms(a, mid + 1, hi);
+    int j = mid + 1;
+    for (int i = lo; i &lt;= mid; i++) {
+        while (j &lt;= hi &amp;&amp; (long long)a[i] &gt; 2LL * a[j]) {
+            j++;
+        }
+        cnt += j - (mid + 1);
+    }
+    inplace_merge(a.begin() + lo, a.begin() + mid + 1, a.begin() + hi + 1);
+    return cnt;
+}</code></pre></div>
+<div class="tab-panel" id="tab-java" style="display:none"><pre><code>int ms(int[] a, int lo, int hi) {
+    if (lo &gt;= hi) {
+        return 0;
+    }
+    int mid = lo + (hi - lo) / 2;
+    int cnt = ms(a, lo, mid) + ms(a, mid + 1, hi);
+    int j = mid + 1;
+    for (int i = lo; i &lt;= mid; i++) {
+        while (j &lt;= hi &amp;&amp; (long) a[i] &gt; 2L * a[j]) {
+            j++;
+        }
+        cnt += j - (mid + 1);
+    }
+    Arrays.sort(a, lo, hi + 1);
+    return cnt;
+}</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".tab-panel").forEach(p=>{p.style.display="none";});btn.classList.add("active");document.getElementById("tab-"+btn.dataset.tab).style.display="block";}));
+(function(){
+  const inp=document.getElementById("arr-input"),errEl=document.getElementById("input-error"),vizEl=document.getElementById("viz"),statusEl=document.getElementById("status");
+  const prevBtn=document.getElementById("prev-btn"),playBtn=document.getElementById("play-btn"),nextBtn=document.getElementById("next-btn"),resetBtn=document.getElementById("reset-btn"),speedSel=document.getElementById("speed-sel"),slider=document.getElementById("step-slider"),stepLabel=document.getElementById("step-label"),lines=Array.from(document.querySelectorAll("#code-trace .code-line"));
+  let nums=[1,3,2,3,1],steps=[],idx=0,timer=0;
+  function showErr(m){errEl.textContent=m;errEl.classList.toggle("is-visible",Boolean(m));}
+  function parse(){const raw=inp.value.trim();if(!raw){showErr("Enter at least 2 integers.");return false;}const out=[];for(const t of raw.split(",")){const tok=t.trim();if(!tok||!/^-?\d+$/.test(tok)){showErr(`Invalid integer: "${tok}"`);return false;}out.push(parseInt(tok,10));}if(out.length<2||out.length>12){showErr("Use 2 to 12 integers.");return false;}showErr("");nums=out;return true;}
+  function build(){
+    steps=[];const arr=[...nums];let total=0;
+    steps.push({arr:[...arr],lo:-1,hi:-1,rp:0,line:0,done:false,msg:`Start Merge Sort on [${arr.join(", ")}]`});
+    function ms(lo,hi){
+      if(lo>=hi)return;
+      const mid=Math.floor((lo+hi)/2);ms(lo,mid);ms(mid+1,hi);
+      let j=mid+1,added=0;
+      for(let i=lo;i<=mid;i++){while(j<=hi&&arr[i]>2*arr[j])j++;added+=j-(mid+1);}
+      total+=added;
+      const slice=arr.slice(lo,hi+1).sort((a,b)=>a-b);
+      for(let k=0;k<slice.length;k++)arr[lo+k]=slice[k];
+      steps.push({arr:[...arr],lo,hi,rp:total,line:4,done:false,msg:`Counted [${lo}..${mid}] vs [${mid+1}..${hi}]: +${added} reverse pair(s), total = ${total}`});
+    }
+    ms(0,arr.length-1);
+    steps.push({arr:[...arr],lo:0,hi:arr.length-1,rp:total,line:5,done:true,msg:`Done! Total reverse pairs = ${total}.`});
+    slider.max=String(steps.length-1);idx=0;
+  }
+  function render(){
+    const s=steps[idx];vizEl.innerHTML=s.arr.map((v,k)=>`<div class="viz-item ${s.done?"found":k>=s.lo&&k<=s.hi?"active":""}"><div>${v}</div><div style="font-size:10px;color:var(--muted);">[${k}]</div></div>`).join("");
+    statusEl.textContent=s.msg;statusEl.style.color=s.done?"var(--state-done)":"var(--state-compare)";
+    lines.forEach(el=>el.classList.toggle("is-active",Number(el.dataset.line)===s.line));
+    document.getElementById("v-rng").textContent=s.lo>=0?`[${s.lo}..${s.hi}]`:"-";document.getElementById("v-rp").textContent=String(s.rp);
+    slider.value=String(idx);stepLabel.textContent=`Step ${idx} / ${steps.length-1}`;prevBtn.disabled=idx<=0;nextBtn.disabled=idx>=steps.length-1;
+  }
+  function stop(){if(timer){clearInterval(timer);timer=0;}playBtn.textContent="Play";}
+  function play(){if(timer)return;if(idx>=steps.length-1)idx=0;playBtn.textContent="Pause";timer=setInterval(()=>{if(idx>=steps.length-1){stop();return;}idx+=1;render();},Number(speedSel.value));}
+  document.getElementById("run-btn").addEventListener("click",e=>{e.stopPropagation();stop();if(parse()){build();render();}});
+  document.getElementById("share-btn").addEventListener("click",async e=>{e.stopPropagation();if(!parse())return;const u=new URL(window.location.href);u.searchParams.set("nums",nums.join(","));window.history.replaceState({},"",u);try{await navigator.clipboard.writeText(u.toString());e.target.textContent="Link Copied!";setTimeout(()=>{e.target.textContent="Copy Share Link";},1400);}catch(err){}});
+  prevBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx>0){idx-=1;render();}});nextBtn.addEventListener("click",e=>{e.stopPropagation();stop();if(idx<steps.length-1){idx+=1;render();}});resetBtn.addEventListener("click",e=>{e.stopPropagation();stop();idx=0;render();});playBtn.addEventListener("click",e=>{e.stopPropagation();timer?stop():play();});speedSel.addEventListener("change",()=>{if(timer){stop();play();}});slider.addEventListener("input",()=>{stop();idx=Number(slider.value);render();});
+  document.addEventListener("keydown",e=>{if(["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;if(e.key==="ArrowRight"){stop();if(idx<steps.length-1){idx+=1;render();}}else if(e.key==="ArrowLeft"){stop();if(idx>0){idx-=1;render();}}else if(e.key===" "){e.preventDefault();timer?stop():play();}else if(e.key.toLowerCase()==="r"){stop();idx=0;render();}});
+  const pr=new URLSearchParams(window.location.search);if(pr.get("nums"))inp.value=pr.get("nums");
+  if(parse()){build();render();}else{nums=[1,3,2,3,1];build();render();}
+})();
+</script>
+{% endblock %}
