@@ -53,11 +53,33 @@
 
   .hero h1 {
     margin: 0 0 16px;
-    font-size: clamp(38px, 6.2vw, 64px);
+    font-family: "Space Grotesk", Inter, system-ui, -apple-system, sans-serif;
+    font-size: clamp(40px, 6.4vw, 68px);
     font-weight: 700;
-    line-height: 1.06;
-    letter-spacing: -0.032em;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
     color: var(--text);
+  }
+
+  .hero-greeting {
+    margin: 0 0 14px;
+    font-family: "Space Grotesk", Inter, system-ui, -apple-system, sans-serif;
+    font-size: clamp(19px, 2.4vw, 24px);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  .hero-greeting-name {
+    font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.38em;
+    letter-spacing: 0.01em;
+    color: var(--state-compare);
+    padding-left: 4px;
+    text-transform: capitalize;
   }
 
   .shimmer-word {
@@ -534,6 +556,9 @@
         <span class="hero-badge-dot" aria-hidden="true"></span>
         <span><strong>{{ total_problems }}</strong> interactive visualizations</span>
       </div>
+      {% if user.is_authenticated %}
+        <p class="hero-greeting">Start practising <span class="hero-greeting-name">{{ user.first_name|default:user.username }}</span></p>
+      {% endif %}
       <h1>See algorithms <span class="shimmer-word">think.</span></h1>
       <p class="hero-sub">
         Step through pointer traces, multi-language code, and explicit complexity bounds without clutter.
