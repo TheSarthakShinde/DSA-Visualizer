@@ -91,17 +91,24 @@
   <p class="sub" style="margin: 0;">Track solved problems, daily streaks, and spaced revision across devices.</p>
 
   <div class="auth-tabs" role="tablist">
-    <a class="auth-tab {% if mode != 'signup' %}is-active{% endif %}" href="{% url 'login' %}" role="tab">Sign In</a>
-    <a class="auth-tab {% if mode == 'signup' %}is-active{% endif %}" href="{% url 'signup' %}" role="tab">Create Account</a>
+    <a class="auth-tab {% if mode != 'signup' %}is-active{% endif %}" href="{% url 'login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" role="tab">Sign In</a>
+    <a class="auth-tab {% if mode == 'signup' %}is-active{% endif %}" href="{% url 'signup' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" role="tab">Create Account</a>
   </div>
+
+  {% if request.GET.next and not error %}
+    <div style="margin-bottom:14px;padding:10px 12px;border-radius:8px;border:1px solid rgba(76,201,240,0.35);background:rgba(76,201,240,0.1);color:var(--state-compare);font-size:13px;text-align:center;">
+      Login or create an account to continue.
+    </div>
+  {% endif %}
 
   {% if error %}
     <div class="auth-error" role="alert">{{ error }}</div>
   {% endif %}
 
   {% if mode == 'signup' %}
-    <form method="post" action="{% url 'signup' %}">
+    <form method="post" action="{% url 'signup' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}">
       {% csrf_token %}
+      {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}" />{% endif %}
       <div class="auth-field">
         <label for="auth-name">Full Name</label>
         <input id="auth-name" name="name" type="text" placeholder="Your name" value="{{ form_values.name|default:'' }}" autocomplete="name" />
