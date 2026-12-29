@@ -77,32 +77,64 @@
     font-weight: 400;
     font-size: 1.38em;
     letter-spacing: 0.01em;
-    color: var(--state-compare);
+    color: #59D9ED;
     padding-left: 4px;
     text-transform: capitalize;
+    text-shadow: none;
+    animation: usernameBreathingGlow 6s ease-in-out infinite;
+    will-change: text-shadow, color;
   }
 
   .shimmer-word {
     display: inline-block;
-    background: linear-gradient(
-      110deg,
-      var(--text) 0%,
-      var(--text) 38%,
-      var(--state-compare) 50%,
-      var(--text) 62%,
-      var(--text) 100%
-    );
-    background-size: 260% 100%;
-    background-position: 100% 0;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: thinkShimmer 1.45s cubic-bezier(0.22, 1, 0.36, 1) 0.2s 1 forwards;
+    color: #22D3EE;
+    text-shadow: none;
+    animation: thinkBreathingGlow 6s ease-in-out infinite;
+    will-change: text-shadow, color;
   }
 
-  @keyframes thinkShimmer {
-    0%   { background-position: 100% 0; }
-    100% { background-position: -100% 0; }
+  /* Alternating 6s breathing glow: username peaks at 25%, think. peaks at 75% */
+  @keyframes usernameBreathingGlow {
+    0%, 50%, 100% {
+      color: #59D9ED;
+      text-shadow: none;
+    }
+    25% {
+      color: #A5EDF7;
+      text-shadow:
+        0 0 6px rgba(34, 211, 238, 0.45),
+        0 0 16px rgba(34, 211, 238, 0.28),
+        0 0 30px rgba(34, 211, 238, 0.16);
+    }
+  }
+
+  @keyframes thinkBreathingGlow {
+    0%, 50%, 100% {
+      color: #22D3EE;
+      text-shadow: none;
+    }
+    75% {
+      color: #7CE7F7;
+      text-shadow:
+        0 0 6px rgba(34, 211, 238, 0.48),
+        0 0 16px rgba(34, 211, 238, 0.30),
+        0 0 30px rgba(34, 211, 238, 0.18);
+    }
+  }
+
+  :root[data-theme="light"] .hero-greeting-name,
+  :root[data-theme="light"] .shimmer-word {
+    color: var(--state-compare);
+    text-shadow: none;
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-greeting-name,
+    .shimmer-word {
+      text-shadow: none;
+      animation: none;
+    }
   }
 
   .hero-sub {
