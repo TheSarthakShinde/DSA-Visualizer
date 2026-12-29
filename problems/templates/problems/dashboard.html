@@ -27,8 +27,40 @@
     font-weight: 400;
     font-size: 1.28em;
     letter-spacing: 0.01em;
-    color: var(--state-compare);
+    color: #59D9ED;
     text-transform: capitalize;
+    text-shadow: none;
+    animation: dashUserGlow 6s ease-in-out infinite;
+    will-change: text-shadow, color;
+  }
+
+  @keyframes dashUserGlow {
+    0%, 50%, 100% {
+      color: #59D9ED;
+      text-shadow: none;
+    }
+    25% {
+      color: #AEEFF8;
+      text-shadow:
+        0 0 6px #22D3EE,
+        0 0 16px rgba(34, 211, 238, 0.78),
+        0 0 30px rgba(34, 211, 238, 0.52);
+    }
+  }
+
+  :root[data-theme="light"] .dash-username {
+    color: var(--state-compare);
+    text-shadow: none;
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dash-username {
+      animation: none;
+      text-shadow:
+        0 0 6px rgba(34, 211, 238, 0.45),
+        0 0 16px rgba(34, 211, 238, 0.25);
+    }
   }
 
   .kpi-grid {

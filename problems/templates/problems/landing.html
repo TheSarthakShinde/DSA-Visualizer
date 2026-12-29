@@ -19,8 +19,34 @@
 
   /* ---- 1. Hero ---- */
   .hero {
+    position: relative;
     padding: 84px 0 40px;
-    max-width: 680px;
+    max-width: 740px;
+    isolation: isolate;
+  }
+
+  /* Subtle scrim behind hero copy so graph lines recede on left, stay vivid on right */
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 24px -40px 10px -48px;
+    background: radial-gradient(
+      ellipse 72% 70% at 32% 48%,
+      rgba(11, 15, 20, 0.72) 0%,
+      rgba(11, 15, 20, 0.34) 55%,
+      rgba(11, 15, 20, 0) 100%
+    );
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  :root[data-theme="light"] .hero::before {
+    background: radial-gradient(
+      ellipse 72% 70% at 32% 48%,
+      rgba(246, 248, 251, 0.76) 0%,
+      rgba(246, 248, 251, 0.35) 55%,
+      rgba(246, 248, 251, 0) 100%
+    );
   }
 
   .hero-badge {
@@ -52,17 +78,27 @@
   }
 
   .hero h1 {
-    margin: 0 0 16px;
-    font-family: "Syne", "Space Grotesk", Inter, system-ui, sans-serif;
-    font-size: clamp(38px, 6.2vw, 64px);
-    font-weight: 800;
+    margin: 0 0 20px;
+    font-family: "Space Grotesk", Inter, system-ui, -apple-system, sans-serif;
+    font-size: 80px;
+    font-weight: 700;
+    font-style: normal;
     line-height: 1.04;
-    letter-spacing: -0.03em;
-    color: var(--text);
+    letter-spacing: -0.045em;
+    color: #EDF2F8;
+  }
+
+  .hero-line {
+    display: block;
   }
 
   .hero-greeting {
-    margin: 0 0 14px;
+    margin: 0 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+    row-gap: 4px;
     font-family: "Space Grotesk", Inter, system-ui, -apple-system, sans-serif;
     font-size: clamp(19px, 2.4vw, 24px);
     font-weight: 500;
@@ -72,39 +108,51 @@
   }
 
   .hero-greeting-name {
-    font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
-    font-style: italic;
-    font-weight: 400;
-    font-size: 1.38em;
+    display: inline-block;
+    font-family: "Dancing Script", Georgia, cursive;
+    font-style: normal;
+    font-weight: 600;
+    font-size: 44px;
+    line-height: 1.15;
     letter-spacing: 0.01em;
     color: #59D9ED;
-    padding-left: 4px;
+    padding-right: 0.08em;
     text-transform: capitalize;
+    overflow-wrap: anywhere;
     text-shadow: none;
     animation: usernameBreathingGlow 6s ease-in-out infinite;
     will-change: text-shadow, color;
   }
 
   .shimmer-word {
-    display: inline-block;
+    display: block;
+    width: fit-content;
+    margin-top: 0.04em;
+    padding-right: 0.1em;
+    font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 100px;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
     color: #22D3EE;
     text-shadow: none;
     animation: thinkBreathingGlow 6s ease-in-out infinite;
     will-change: text-shadow, color;
   }
 
-  /* Alternating 6s breathing glow: username peaks at 25%, think. peaks at 75% */
+  /* Exact 6s sequence: 0% normal | 25% username max | 50% normal | 75% think. max | 100% normal */
   @keyframes usernameBreathingGlow {
     0%, 50%, 100% {
       color: #59D9ED;
       text-shadow: none;
     }
     25% {
-      color: #A5EDF7;
+      color: #AEEFF8;
       text-shadow:
-        0 0 6px rgba(34, 211, 238, 0.45),
-        0 0 16px rgba(34, 211, 238, 0.28),
-        0 0 30px rgba(34, 211, 238, 0.16);
+        0 0 6px #22D3EE,
+        0 0 16px rgba(34, 211, 238, 0.78),
+        0 0 30px rgba(34, 211, 238, 0.52);
     }
   }
 
@@ -114,12 +162,16 @@
       text-shadow: none;
     }
     75% {
-      color: #7CE7F7;
+      color: #90ECFA;
       text-shadow:
-        0 0 6px rgba(34, 211, 238, 0.48),
-        0 0 16px rgba(34, 211, 238, 0.30),
-        0 0 30px rgba(34, 211, 238, 0.18);
+        0 0 6px #22D3EE,
+        0 0 16px rgba(34, 211, 238, 0.78),
+        0 0 30px rgba(34, 211, 238, 0.52);
     }
+  }
+
+  :root[data-theme="light"] .hero h1 {
+    color: var(--text);
   }
 
   :root[data-theme="light"] .hero-greeting-name,
@@ -132,17 +184,25 @@
   @media (prefers-reduced-motion: reduce) {
     .hero-greeting-name,
     .shimmer-word {
-      text-shadow: none;
       animation: none;
+      text-shadow:
+        0 0 6px rgba(34, 211, 238, 0.45),
+        0 0 16px rgba(34, 211, 238, 0.25);
     }
   }
 
   .hero-sub {
     margin: 0 0 28px;
-    font-size: clamp(15.5px, 1.8vw, 17.5px);
-    line-height: 1.6;
-    color: var(--muted);
+    font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.7;
+    color: #A4B1C2;
     max-width: 560px;
+  }
+
+  :root[data-theme="light"] .hero-sub {
+    color: var(--muted);
   }
 
   .hero-actions {
@@ -150,6 +210,28 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+  }
+
+  .hero-actions .btn {
+    font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+  }
+
+  /* Responsive hero typography */
+  @media (max-width: 1024px) {
+    .hero h1 { font-size: 60px; }
+    .shimmer-word { font-size: 75px; }
+    .hero-greeting-name { font-size: 36px; }
+    .hero-sub { font-size: 17px; }
+  }
+
+  @media (max-width: 640px) {
+    .hero { padding: 56px 0 32px; }
+    .hero h1 { font-size: clamp(40px, 11vw, 48px); }
+    .shimmer-word { font-size: clamp(52px, 14vw, 60px); }
+    .hero-greeting-name { font-size: clamp(30px, 8vw, 34px); }
+    .hero-sub { font-size: 16px; }
   }
 
   /* Standout primary CTA tailored to AlgoSketch indigo + cyan palette */
@@ -591,7 +673,11 @@
       {% if user.is_authenticated %}
         <p class="hero-greeting">Start practising <span class="hero-greeting-name">{{ user.first_name|default:user.username }}</span></p>
       {% endif %}
-      <h1>See algorithms <span class="shimmer-word">think.</span></h1>
+      <h1>
+        <span class="hero-line">See</span>
+        <span class="hero-line">algorithms</span>
+        <span class="shimmer-word">think.</span>
+      </h1>
       <p class="hero-sub">
         Step through pointer traces, multi-language code, and explicit complexity bounds without clutter.
       </p>
