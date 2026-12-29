@@ -27,6 +27,7 @@ CSRF_TRUSTED_ORIGINS = list(
         + [
             "https://*.onrender.com",
             "https://algosketch-vvfe.onrender.com",
+            "https://*.up.railway.app",
             "http://127.0.0.1:8000",
             "http://localhost:8000",
         ]
