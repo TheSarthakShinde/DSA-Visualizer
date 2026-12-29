@@ -104,11 +104,15 @@
       {% csrf_token %}
       <div class="auth-field">
         <label for="auth-name">Full Name</label>
-        <input id="auth-name" name="name" type="text" placeholder="Your name" autocomplete="name" />
+        <input id="auth-name" name="name" type="text" placeholder="Your name" value="{{ form_values.name|default:'' }}" autocomplete="name" />
       </div>
       <div class="auth-field">
         <label for="auth-email">Email</label>
-        <input id="auth-email" name="email" type="email" placeholder="you@example.com" required autocomplete="email" />
+        <input id="auth-email" name="email" type="email" placeholder="you@example.com" value="{{ form_values.email|default:'' }}" required autocomplete="email" />
+      </div>
+      <div class="auth-field">
+        <label for="auth-phone">Contact Number</label>
+        <input id="auth-phone" name="phone" type="tel" placeholder="+91 98765 43210" value="{{ form_values.phone|default:'' }}" required autocomplete="tel" />
       </div>
       <div class="auth-field">
         <label for="auth-password">Password</label>
