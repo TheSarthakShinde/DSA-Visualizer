@@ -11,9 +11,11 @@
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem("algosketch-theme");
+        var saved = sessionStorage.getItem("algosketch-theme");
         if (saved === "light" || saved === "dark") {
           document.documentElement.setAttribute("data-theme", saved);
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
         }
       } catch (e) {}
     })();
@@ -970,7 +972,7 @@
         e.stopPropagation();
         const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
         root.setAttribute("data-theme", next);
-        try { localStorage.setItem("algosketch-theme", next); } catch (err) {}
+        try { sessionStorage.setItem("algosketch-theme", next); } catch (err) {}
         syncThemeLabel();
       });
     }
