@@ -9,7 +9,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db import IntegrityError
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -31,6 +31,11 @@ EXCLUDED_TEMPLATES = {
     "dashboard.html",
     "patterns.html",
 }
+
+
+def health(request):
+    """Lightweight health-check endpoint for uptime pingers (no DB queries)."""
+    return HttpResponse("ok", content_type="text/plain")
 
 
 def _templates_dir() -> Path:

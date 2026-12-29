@@ -11,5 +11,6 @@ urlpatterns = [
     path("signup/", views.signup_view, name="signup"),
     path("logout/", views.logout_view, name="logout"),
     path("api/progress/", views.update_progress, name="api_progress"),
+    path("health/", views.health, name="health"),
     path("<slug:slug>/", views.detail, name="detail"),
 ]
