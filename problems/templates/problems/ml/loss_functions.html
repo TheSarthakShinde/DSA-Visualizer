@@ -1,0 +1,576 @@
+{% extends "problems/base.html" %}
+{% block title %}Loss Functions Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip, .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 150px;
+    accent-color: var(--state-pointer);
+    cursor: pointer;
+  }
+
+  .ml-canvas-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px) { .ml-canvas-grid { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  #loss-canvas {
+    width: 100%;
+    height: 270px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] #loss-canvas { background: #F8FAFC; }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .penalty-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    justify-content: center;
+  }
+  .pen-card {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  :root[data-theme="light"] .pen-card { background: rgba(15, 23, 42, 0.025); }
+  .pen-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .pen-track {
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+  }
+  :root[data-theme="light"] .pen-track { background: rgba(15, 23, 42, 0.09); }
+  .pen-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.16s ease;
+  }
+  .pen-note {
+    margin: 6px 0 0;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 04 &middot; Optimization Algorithms (Final Lab!)</div>
+<h1 class="ml-lab-title">Loss Functions (MSE vs Cross-Entropy)</h1>
+<p class="sub">A loss function measures <strong>how wrong</strong> your model's prediction is — giving Gradient Descent a score to minimize. Slide the error or predicted probability to compare how each loss penalizes mistakes.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Think of a loss function like a <strong>teacher grading a test</strong>. A small slip loses a tiny mark. Being <strong>99% confident and completely wrong</strong>? Cross-Entropy hands out a massive penalty so the model learns fast!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Task Mode:</span>
+    <button type="button" class="pill-btn is-active" data-mode="clf">Classification (Cross-Entropy vs MSE)</button>
+    <button type="button" class="pill-btn" data-mode="reg">Regression (MSE vs MAE vs Huber)</button>
+  </div>
+
+  <div class="controls-strip" id="clf-controls">
+    <div class="pill-group" role="group" aria-label="True label">
+      <span class="pill-label">True Label (y):</span>
+      <button type="button" class="pill-btn is-active" data-y="1">y = 1 (Positive)</button>
+      <button type="button" class="pill-btn" data-y="0">y = 0 (Negative)</button>
+    </div>
+    <label class="slider-chip">
+      <span>Predicted prob p = <strong id="p-val" style="color:var(--state-pointer);">0.20</strong></span>
+      <input type="range" id="p-slider" min="0.02" max="0.98" step="0.02" value="0.20" />
+    </label>
+  </div>
+
+  <div class="controls-strip" id="reg-controls" style="display:none;">
+    <label class="slider-chip">
+      <span>Error (ŷ − y) = <strong id="e-val" style="color:var(--state-pointer);">2.5</strong></span>
+      <input type="range" id="e-slider" min="-5.0" max="5.0" step="0.1" value="2.5" />
+    </label>
+    <label class="slider-chip">
+      <span>Huber δ = <strong id="d-val" style="color:var(--state-done);">1.5</strong></span>
+      <input type="range" id="d-slider" min="0.5" max="3.0" step="0.1" value="1.5" />
+    </label>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span id="plot-title">Loss Curve vs Predicted Probability (y = 1)</span>
+        <span id="plot-badge" style="color:var(--state-error);">Confident miss!</span>
+      </div>
+      <canvas id="loss-canvas" width="560" height="270"></canvas>
+      <div class="legend-row" id="legend-row"></div>
+    </div>
+
+    <div class="ml-canvas-card penalty-panel" id="penalty-panel"></div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. MSE (L2 Loss)</h3>
+    <div class="formula-box">MSE = (ŷ &minus; y)²</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Smooth and easy to differentiate, but <strong>squares big errors</strong> — so outliers dominate the penalty. Default for clean regression.
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. MAE (L1) &amp; Huber</h3>
+    <div class="formula-box">MAE = |ŷ &minus; y|</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      <strong>MAE</strong> grows linearly so outliers don't hijack training. <strong>Huber</strong> acts like MSE for small errors (smooth!) and MAE for huge outliers (robust!).
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Cross-Entropy (Log-Loss)</h3>
+    <div class="formula-box">&minus;[y·log(p) + (1&minus;y)·log(1&minus;p)]</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Standard for classification. Predicts <code>p=0.99</code> when <code>y=1</code> → loss <code>0.01</code>. Predicts <code>p=0.01</code> when <code>y=1</code> → loss <strong><code>4.61</code></strong>!
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Loss Function vs Evaluation Metric — what's the difference?</p>
+      <p class="interview-a">A <strong>Loss Function</strong> (MSE, Log-Loss) must be <strong>differentiable</strong> so Gradient Descent can optimize it during training. A <strong>Metric</strong> (Accuracy, F1, R²) is for humans to evaluate model quality after training.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Classification</span>
+      <p class="interview-q">2. Why do we use Cross-Entropy instead of MSE for classification?</p>
+      <p class="interview-a">Cross-Entropy strongly punishes confident wrong predictions and keeps Logistic Regression's loss surface <strong>convex</strong> — whereas MSE with Sigmoid flattens gradients and stalls learning.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Regression</span>
+      <p class="interview-q">3. When should you pick Huber Loss over MSE or MAE?</p>
+      <p class="interview-a">When your regression dataset has <strong>outliers</strong> AND you still want smooth, fast convergence near zero error (controlled by threshold <code>δ</code>).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Numerical Stability</span>
+      <p class="interview-q">4. Why do implementations clip probabilities before calling <code>log(p)</code>?</p>
+      <p class="interview-a">Because <code>log(0) = −∞</code> causes <code>NaN</code>! Libraries clip predictions to <code>[1e−15, 1 − 1e−15]</code> (or use numerically stable logits like <code>BCEWithLogitsLoss</code>).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Multi-Class</span>
+      <p class="interview-q">5. Binary vs Categorical Cross-Entropy?</p>
+      <p class="interview-a">Use <strong>Binary Cross-Entropy</strong> for 2 classes (Sigmoid output). Use <strong>Categorical Cross-Entropy</strong> for 3+ mutually exclusive classes (Softmax output).</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn</button>
+  <button class="tab-btn" data-tab="numpy">NumPy (Stable Formulas)</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.metrics import mean_squared_error, mean_absolute_error, log_loss
+
+print("MSE:", mean_squared_error(y_true_reg, y_pred_reg))
+print("MAE:", mean_absolute_error(y_true_reg, y_pred_reg))
+print("Log-Loss:", log_loss(y_true_clf, y_prob_clf))</code></pre></div>
+<div class="tab-panel" id="tab-numpy" style="display:none"><pre><code>import numpy as np
+
+def bce_loss(y, p, eps=1e-15):
+    p = np.clip(p, eps, 1 - eps)
+    return -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+def huber_loss(err, delta=1.5):
+    abs_e = np.abs(err)
+    return np.where(abs_e &lt;= delta, 0.5 * err ** 2, delta * (abs_e - 0.5 * delta))</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  let mode = "clf";
+  let trueY = 1;
+  let probP = 0.2;
+  let errVal = 2.5;
+  let delta = 1.5;
+
+  const canvas = document.getElementById("loss-canvas");
+  const penPanel = document.getElementById("penalty-panel");
+  const legendRow = document.getElementById("legend-row");
+
+  const bce = (y, p) => {
+    const pc = Math.max(1e-4, Math.min(1 - 1e-4, p));
+    return -(y * Math.log(pc) + (1 - y) * Math.log(1 - pc));
+  };
+  const huber = (e, d) => {
+    const ae = Math.abs(e);
+    return ae <= d ? 0.5 * e * e : d * (ae - 0.5 * d);
+  };
+
+  function sizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(280, Math.round(rect.width || 540));
+    const cssH = 270;
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function renderCards(items) {
+    const maxV = Math.max(...items.map((it) => it.val), 1);
+    penPanel.innerHTML = `
+      <div class="ml-canvas-label" style="margin-bottom:0;">
+        <span>Current Penalty Breakdown</span>
+        <span style="color:var(--state-compare);">${mode === "clf" ? `y=${trueY}, p=${probP.toFixed(2)}` : `e=${errVal.toFixed(1)}, δ=${delta.toFixed(1)}`}</span>
+      </div>
+      ${items.map((it) => `
+        <div class="pen-card">
+          <div class="pen-head">
+            <span style="color:${it.color};">${it.name}</span>
+            <span>${it.val.toFixed(3)}</span>
+          </div>
+          <div class="pen-track">
+            <div class="pen-fill" style="width:${Math.max(3, (it.val / maxV) * 100)}%;background:${it.grad};"></div>
+          </div>
+          <p class="pen-note">${it.note}</p>
+        </div>
+      `).join("")}
+    `;
+  }
+
+  function render() {
+    const { ctx, W, H } = sizeCanvas();
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 42, padR = 18, padT = 22, padB = 30;
+
+    if (mode === "clf") {
+      const yMax = 4.2;
+      const toX = (p) => padL + p * (W - padL - padR);
+      const toY = (l) => H - padB - (Math.min(l, yMax) / yMax) * (H - padT - padB);
+
+      ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+      [0, 1, 2, 3, 4].forEach((v) => {
+        ctx.beginPath(); ctx.moveTo(padL, toY(v)); ctx.lineTo(W - padR, toY(v)); ctx.stroke();
+        ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+        ctx.font = "10.5px ui-monospace, monospace";
+        ctx.fillText(String(v), 14, toY(v) + 3);
+      });
+
+      const drawCurve = (fn, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.beginPath();
+        for (let i = 1; i <= 99; i++) {
+          const p = i / 100;
+          if (i === 1) ctx.moveTo(toX(p), toY(fn(p)));
+          else ctx.lineTo(toX(p), toY(fn(p)));
+        }
+        ctx.stroke();
+      };
+
+      const bceVal = bce(trueY, probP);
+      const mseVal = (probP - trueY) ** 2;
+      drawCurve((p) => bce(trueY, p), "#F87171");
+      drawCurve((p) => (p - trueY) ** 2, "#22D3EE");
+
+      // Markers
+      [[probP, bceVal, "#F87171"], [probP, mseVal, "#22D3EE"]].forEach(([px, py, col]) => {
+        ctx.beginPath(); ctx.arc(toX(px), toY(py), 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.8; ctx.stroke();
+      });
+
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ["0.0", "0.5", "1.0"].forEach((lbl, i) => ctx.fillText(lbl, toX(i * 0.5) - 8, H - 10));
+
+      document.getElementById("plot-title").textContent = `Loss Curve vs Predicted Probability (y = ${trueY})`;
+      const badge = document.getElementById("plot-badge");
+      const miss = Math.abs(probP - trueY);
+      badge.textContent = miss >= 0.65 ? "Confident wrong guess!" : miss <= 0.201 ? "Confident & right!" : "Uncertain";
+      badge.style.color = miss >= 0.65 ? "var(--state-error)" : miss <= 0.201 ? "var(--state-done)" : "var(--state-pointer)";
+      legendRow.innerHTML = `
+        <span><span class="legend-dot" style="background:#F87171;"></span>Cross-Entropy (Log-Loss)</span>
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>MSE / Brier Score</span>
+      `;
+
+      renderCards([
+        { name: "Cross-Entropy (Log-Loss)", val: bceVal, color: "#F87171", grad: "linear-gradient(90deg,#F87171,#FB7185)", note: "Punishes confident wrong guesses sharply → fast, convex learning." },
+        { name: "MSE (Brier Score)", val: mseVal, color: "#22D3EE", grad: "linear-gradient(90deg,#0EA5E9,#22D3EE)", note: "Stays bounded ≤ 1.0 — weak push when very wrong!" },
+      ]);
+    } else {
+      const yMax = 26;
+      const toX = (e) => padL + ((e + 5) / 10) * (W - padL - padR);
+      const toY = (l) => H - padB - (Math.min(l, yMax) / yMax) * (H - padT - padB);
+
+      ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+      [0, 5, 10, 15, 20, 25].forEach((v) => {
+        ctx.beginPath(); ctx.moveTo(padL, toY(v)); ctx.lineTo(W - padR, toY(v)); ctx.stroke();
+        ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+        ctx.font = "10.5px ui-monospace, monospace";
+        ctx.fillText(String(v), 10, toY(v) + 3);
+      });
+
+      const drawReg = (fn, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const e = -5 + (i / 100) * 10;
+          if (i === 0) ctx.moveTo(toX(e), toY(fn(e)));
+          else ctx.lineTo(toX(e), toY(fn(e)));
+        }
+        ctx.stroke();
+      };
+
+      const mseV = errVal * errVal;
+      const maeV = Math.abs(errVal);
+      const hubV = huber(errVal, delta);
+      drawReg((e) => e * e, "#F5B544");
+      drawReg((e) => Math.abs(e), "#22D3EE");
+      drawReg((e) => huber(e, delta), "#3DD68C");
+
+      [[mseV, "#F5B544"], [maeV, "#22D3EE"], [hubV, "#3DD68C"]].forEach(([py, col]) => {
+        ctx.beginPath(); ctx.arc(toX(errVal), toY(py), 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.8; ctx.stroke();
+      });
+
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ["-5", "0", "+5"].forEach((lbl, i) => ctx.fillText(lbl, toX(-5 + i * 5) - 6, H - 10));
+
+      document.getElementById("plot-title").textContent = "Regression Loss vs Prediction Error (ŷ − y)";
+      document.getElementById("plot-badge").textContent = Math.abs(errVal) > delta ? "Outlier zone (linear Huber)" : "Small error (quadratic)";
+      document.getElementById("plot-badge").style.color = Math.abs(errVal) > delta ? "var(--state-pointer)" : "var(--state-done)";
+      legendRow.innerHTML = `
+        <span><span class="legend-dot" style="background:#F5B544;"></span>MSE (e²)</span>
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>MAE (|e|)</span>
+        <span><span class="legend-dot" style="background:#3DD68C;"></span>Huber (δ=${delta.toFixed(1)})</span>
+      `;
+
+      renderCards([
+        { name: "MSE (L2 Loss)", val: mseV, color: "#F5B544", grad: "linear-gradient(90deg,#D97706,#F5B544)", note: "Quadratic — explodes on big outliers!" },
+        { name: "MAE (L1 Loss)", val: maeV, color: "#22D3EE", grad: "linear-gradient(90deg,#0EA5E9,#22D3EE)", note: "Linear — robust to extreme errors." },
+        { name: `Huber (δ=${delta.toFixed(1)})`, val: hubV, color: "#3DD68C", grad: "linear-gradient(90deg,#22D3EE,#3DD68C)", note: "Best of both: smooth near 0, linear for outliers." },
+      ]);
+    }
+  }
+
+  document.querySelectorAll("[data-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      document.getElementById("clf-controls").style.display = mode === "clf" ? "flex" : "none";
+      document.getElementById("reg-controls").style.display = mode === "reg" ? "flex" : "none";
+      render();
+    });
+  });
+
+  document.querySelectorAll("[data-y]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      trueY = Number(btn.dataset.y);
+      document.querySelectorAll("[data-y]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      render();
+    });
+  });
+
+  document.getElementById("p-slider").addEventListener("input", (e) => {
+    probP = Number(e.target.value);
+    document.getElementById("p-val").textContent = probP.toFixed(2);
+    render();
+  });
+  document.getElementById("e-slider").addEventListener("input", (e) => {
+    errVal = Number(e.target.value);
+    document.getElementById("e-val").textContent = errVal.toFixed(1);
+    render();
+  });
+  document.getElementById("d-slider").addEventListener("input", (e) => {
+    delta = Number(e.target.value);
+    document.getElementById("d-val").textContent = delta.toFixed(1);
+    render();
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  render();
+})();
+</script>
+{% endblock %}

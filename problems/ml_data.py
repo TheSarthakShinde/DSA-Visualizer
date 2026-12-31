@@ -113,7 +113,7 @@ ML_MODULES = [
                 "title": "Loss Functions (MSE vs Cross-Entropy)",
                 "summary": "Visualize how different loss curves penalize small vs confident wrong predictions.",
                 "difficulty": "Core",
-                "slug": None,
+                "slug": "loss_functions",
             },
         ],
     },
