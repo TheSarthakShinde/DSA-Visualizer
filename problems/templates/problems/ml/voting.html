@@ -1,0 +1,149 @@
+{% extends "problems/base.html" %}
+{% block title %}Hard vs Soft Voting Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .model-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  @media (max-width:780px) { .model-grid { grid-template-columns:1fr; } }
+  .model-card { padding:14px 16px; border-radius:10px; border:1px solid var(--border); background:var(--bg); }
+  .model-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-weight:700; font-size:14px; }
+  .vote-tag { font-size:11px; padding:2px 8px; border-radius:999px; font-family:ui-monospace,monospace; }
+  .vote-a { color:#22D3EE; background:rgba(34,211,238,0.14); border:1px solid rgba(34,211,238,0.4); }
+  .vote-b { color:#F5B544; background:rgba(245,181,68,0.14); border:1px solid rgba(245,181,68,0.4); }
+  .model-card input[type="range"] { width:100%; accent-color:var(--state-compare); cursor:pointer; }
+  .compare-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:760px) { .compare-2 { grid-template-columns:1fr; } }
+  .result-card { padding:18px; border-radius:10px; border:1px solid var(--border); background:var(--bg); }
+  .result-winner { font-family:"Space Grotesk",Inter,sans-serif; font-size:26px; font-weight:700; margin:6px 0; }
+  .bar-track { height:12px; border-radius:999px; background:rgba(255,255,255,0.07); overflow:hidden; margin-top:8px; }
+  :root[data-theme="light"] .bar-track { background:rgba(15,23,42,0.09); }
+  .bar-fill { height:100%; border-radius:999px; transition:width 0.16s ease; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 07 &middot; Ensemble Learning (Lab 20 / 20 🎉)</div>
+<h1 class="ml-lab-title">Hard vs Soft Voting</h1>
+<p class="sub">Combine different classifiers (Logistic Regression, Random Forest, SVM) into one stronger ensemble! Slide each model's probability below to see when <strong>Hard Voting</strong> and <strong>Soft Voting disagree</strong>.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> <strong>Hard Voting</strong> counts raised hands (ignores confidence!). <strong>Soft Voting</strong> averages everyone's <em>confidence scores</em> — so two hesitant guesses (<code>55%</code>) lose to one rock-solid expert (<code>95%</code>)!
+</div>
+
+<section class="lab-panel">
+  <div class="model-grid">
+    <div class="model-card">
+      <div class="model-head"><span>Logistic Regression</span><span id="tag-0" class="vote-tag vote-b">B</span></div>
+      <div style="font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;margin-bottom:6px;">P(Class B) = <strong id="p0-val" style="color:var(--text);">0.55</strong></div>
+      <input type="range" id="p0" min="0.05" max="0.95" step="0.05" value="0.55" />
+    </div>
+    <div class="model-card">
+      <div class="model-head"><span>Random Forest</span><span id="tag-1" class="vote-tag vote-b">B</span></div>
+      <div style="font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;margin-bottom:6px;">P(Class B) = <strong id="p1-val" style="color:var(--text);">0.55</strong></div>
+      <input type="range" id="p1" min="0.05" max="0.95" step="0.05" value="0.55" />
+    </div>
+    <div class="model-card">
+      <div class="model-head"><span>RBF SVM</span><span id="tag-2" class="vote-tag vote-a">A</span></div>
+      <div style="font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;margin-bottom:6px;">P(Class B) = <strong id="p2-val" style="color:var(--text);">0.05</strong></div>
+      <input type="range" id="p2" min="0.05" max="0.95" step="0.05" value="0.05" />
+    </div>
+  </div>
+
+  <div class="compare-2">
+    <div class="result-card">
+      <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);font-weight:700;">Hard Voting (Majority Hand-Count)</div>
+      <div class="result-winner" id="hard-win">Class B</div>
+      <div style="font-size:13px;color:var(--muted);" id="hard-detail">2 votes for B vs 1 vote for A</div>
+      <div class="bar-track"><div id="hard-bar" class="bar-fill" style="width:66%;background:#F5B544;"></div></div>
+    </div>
+
+    <div class="result-card" style="border-color:rgba(61,214,140,0.45);">
+      <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);font-weight:700;">Soft Voting (Confidence Average)</div>
+      <div class="result-winner" id="soft-win">Class A</div>
+      <div style="font-size:13px;color:var(--muted);" id="soft-detail">Avg P(B) = 0.38 (&lt; 0.50 → A wins!)</div>
+      <div class="bar-track"><div id="soft-bar" class="bar-fill" style="width:38%;background:#22D3EE;"></div></div>
+    </div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. When does Soft Voting beat Hard Voting?</p>
+      <p class="interview-a">Almost always when models output <strong>well-calibrated probabilities</strong> (e.g. Logistic Regression, Random Forest, calibrated SVM), because Soft Voting respects prediction confidence instead of throwing it away.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Diversity</span>
+      <p class="interview-q">2. Why combine DIFFERENT model types in a Voting Classifier?</p>
+      <p class="interview-a">If 3 models make the exact same mistakes, voting doesn't help! Mixing linear (Logistic), kernel (SVM), and tree (Random Forest) models creates <strong>uncorrelated errors</strong> that cancel out.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Next Level</span>
+      <p class="interview-q">3. Voting vs Stacking — what's the difference?</p>
+      <p class="interview-a"><strong>Voting</strong> uses a fixed rule (majority or average). <strong>Stacking</strong> trains a second <em>meta-model</em> to learn how much to trust each base model!</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="sklearn">scikit-learn VotingClassifier</button></div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.ensemble import VotingClassifier, RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
+
+ens = VotingClassifier(
+    estimators=[
+        ("lr", LogisticRegression()),
+        ("rf", RandomForestClassifier(random_state=42)),
+        ("svc", SVC(probability=True)),  # required for soft voting!
+    ],
+    voting="soft",
+)
+ens.fit(X_train_scaled, y_train)</code></pre></div>
+
+<script>
+(function () {
+  const sliders = [document.getElementById("p0"), document.getElementById("p1"), document.getElementById("p2")];
+  function render() {
+    const probs = sliders.map((s) => Number(s.value));
+    let votesB = 0;
+    probs.forEach((p, i) => {
+      document.getElementById(`p${i}-val`).textContent = p.toFixed(2);
+      const isB = p >= 0.5;
+      if (isB) votesB++;
+      const tag = document.getElementById(`tag-${i}`);
+      tag.textContent = isB ? "Votes B" : "Votes A";
+      tag.className = `vote-tag ${isB ? "vote-b" : "vote-a"}`;
+    });
+    const hardB = votesB >= 2;
+    document.getElementById("hard-win").textContent = hardB ? "Class B" : "Class A";
+    document.getElementById("hard-win").style.color = hardB ? "#F5B544" : "#22D3EE";
+    document.getElementById("hard-detail").textContent = `${votesB} vote(s) for B vs ${3 - votesB} vote(s) for A`;
+    document.getElementById("hard-bar").style.width = `${(votesB / 3) * 100}%`;
+    document.getElementById("hard-bar").style.background = hardB ? "#F5B544" : "#22D3EE";
+
+    const avgP = probs.reduce((a, b) => a + b, 0) / 3;
+    const softB = avgP >= 0.5;
+    document.getElementById("soft-win").textContent = softB ? "Class B" : "Class A";
+    document.getElementById("soft-win").style.color = softB ? "#F5B544" : "#22D3EE";
+    document.getElementById("soft-detail").textContent = `Avg P(B) = ${avgP.toFixed(2)} (${softB ? "≥ 0.50 → B wins" : "< 0.50 → A wins"})`;
+    document.getElementById("soft-bar").style.width = `${avgP * 100}%`;
+    document.getElementById("soft-bar").style.background = softB ? "#F5B544" : "#22D3EE";
+  }
+  sliders.forEach((s) => s.addEventListener("input", render));
+  render();
+})();
+</script>
+{% endblock %}

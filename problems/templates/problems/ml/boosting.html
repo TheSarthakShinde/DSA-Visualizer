@@ -1,0 +1,272 @@
+{% extends "problems/base.html" %}
+{% block title %}Gradient Boosting Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .controls-strip { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
+  .slider-chip { display:inline-flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .slider-chip input[type="range"] { width:160px; accent-color:var(--state-pointer); cursor:pointer; }
+  .ml-canvas-grid { display:grid; grid-template-columns:1.3fr 1fr; gap:14px; margin-top:16px; }
+  @media (max-width:860px) { .ml-canvas-grid { grid-template-columns:1fr; } }
+  .ml-canvas-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .ml-canvas-label { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .ml-canvas-card canvas { width:100%; height:260px; display:block; border-radius:6px; background:#080B10; }
+  :root[data-theme="light"] .ml-canvas-card canvas { background:#F8FAFC; }
+  .kpi-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px; }
+  @media (max-width:720px) { .kpi-strip { grid-template-columns:repeat(2,1fr); } }
+  .kpi-tile { padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg); }
+  .kpi-tile-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; font-weight:600; }
+  .kpi-tile-val { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:18px; font-weight:700; color:var(--text); margin-top:2px; }
+  .theory-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  @media (max-width:820px) { .theory-3 { grid-template-columns:1fr; } }
+  .theory-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:15px 16px; }
+  .formula-box { margin:8px 0; padding:8px 12px; border-radius:8px; background:var(--code-bg); border:1px solid var(--border); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:var(--state-compare); }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-error);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 07 &middot; Ensemble Learning</div>
+<h1 class="ml-lab-title">Gradient Boosting</h1>
+<p class="sub">Unlike Random Forest (parallel trees), <strong>Gradient Boosting builds trees sequentially</strong> — each new tiny tree tries specifically to fix the <strong>residual mistakes</strong> left behind by the previous trees!</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine a <strong>team of tutors</strong> fixing an essay. Tutor 1 makes a rough draft. Tutor 2 only fixes Tutor 1's mistakes. Tutor 3 only fixes the remaining tiny errors — step by step the prediction locks onto the truth!
+</div>
+
+<section class="lab-panel">
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>Boosting Round: <strong id="r-val" style="color:var(--state-pointer);">0</strong> / 6</span>
+      <input type="range" id="r-slider" min="0" max="6" step="1" value="0" />
+    </label>
+    <label class="slider-chip">
+      <span>Learning Rate &eta;: <strong id="eta-val" style="color:var(--state-compare);">0.6</strong></span>
+      <input type="range" id="eta-slider" min="0.2" max="1.0" step="0.1" value="0.6" />
+    </label>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Ensemble Prediction Locking Onto Data</span>
+        <span id="round-badge" style="color:var(--state-done);">Base mean</span>
+      </div>
+      <canvas id="gb-canvas" width="540" height="260"></canvas>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Shrinking Residuals (Error Per Point)</span>
+        <span id="mse-badge" style="color:var(--state-error);">MSE: -</span>
+      </div>
+      <canvas id="res-canvas" width="440" height="260"></canvas>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Trees Added</div><div class="kpi-tile-val" id="k-r" style="color:var(--state-pointer);">0</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Learning Rate</div><div class="kpi-tile-val" id="k-eta" style="color:var(--state-compare);">0.6</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Current MSE</div><div class="kpi-tile-val" id="k-mse" style="color:var(--state-error);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Error Drop</div><div class="kpi-tile-val" id="k-drop" style="color:var(--state-done);">0%</div></div>
+  </div>
+
+  <div class="viz-controls" style="margin-top:16px;">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev Tree</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next Tree &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. Additive Model</h3>
+    <div class="formula-box">F<sub>m</sub>(x) = F<sub>m&minus;1</sub>(x) + &eta; &middot; h<sub>m</sub>(x)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">Starts with a flat average <code>F₀(x)</code>, then adds scaled weak decision stumps <code>hₘ(x)</code> trained on the remaining error.</p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Why Weak Learners?</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">Shallow trees (<code>max_depth=1–3</code>) learn simple corrections slowly — preventing any single tree from overfitting noise!</p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Shrinkage (&eta;)</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">Smaller learning rate (e.g. <code>0.05</code>) + more trees almost always generalizes better than aggressive steps (<code>1.0</code>).</p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Random Forest vs Gradient Boosting (XGBoost) — key differences?</p>
+      <p class="interview-a"><strong>Random Forest:</strong> deep trees built in <em>parallel</em> → reduces <strong>Variance</strong>, harder to overfit. <strong>Gradient Boosting:</strong> shallow trees built <em>sequentially</em> → reduces <strong>Bias</strong>, higher accuracy on tabular data, needs careful tuning.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Core Concept</span>
+      <p class="interview-q">2. Why is it called &ldquo;Gradient&rdquo; Boosting?</p>
+      <p class="interview-a">Each new tree fits the <strong>negative gradient of the loss function</strong>. For MSE loss, the negative gradient literally equals the <strong>residual <code>(y − ŷ)</code></strong>!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Overfitting</span>
+      <p class="interview-q">3. Can Gradient Boosting overfit if you add too many trees?</p>
+      <p class="interview-a"><strong>Yes!</strong> Unlike Random Forest, too many sequential rounds eventually chase noise. Prevent with <strong>early stopping</strong>, lower <code>learning_rate</code>, and shallow <code>max_depth</code>.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Production</span>
+      <p class="interview-q">4. What makes XGBoost / LightGBM so popular?</p>
+      <p class="interview-a">Built-in L1/L2 regularization, fast histogram splitting, native missing-value handling, and strong out-of-the-box tabular accuracy.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="sklearn">scikit-learn</button></div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.ensemble import GradientBoostingRegressor
+
+gb = GradientBoostingRegressor(
+    n_estimators=150,
+    learning_rate=0.05,
+    max_depth=3,
+    random_state=42,
+)
+gb.fit(X_train, y_train)
+print("Predictions:", gb.predict(X_test))</code></pre></div>
+
+<script>
+(function () {
+  const DATA = [
+    { x: 1, y: 2.0 }, { x: 2, y: 2.6 }, { x: 3, y: 4.8 }, { x: 4, y: 5.5 },
+    { x: 5, y: 7.4 }, { x: 6, y: 7.1 }, { x: 7, y: 4.6 }, { x: 8, y: 3.8 },
+  ];
+  let round = 0, eta = 0.6, timer = 0;
+
+  // Fit best 1-split decision stump to residuals
+  function fitStump(res) {
+    let bestErr = Infinity, best = { t: 4, lv: 0, rv: 0 };
+    for (let t = 1.5; t <= 7.5; t += 1) {
+      const L = [], R = [];
+      DATA.forEach((p, i) => (p.x <= t ? L : R).push(res[i]));
+      const lv = L.reduce((a, b) => a + b, 0) / L.length;
+      const rv = R.reduce((a, b) => a + b, 0) / R.length;
+      const err = DATA.reduce((a, p, i) => a + (res[i] - (p.x <= t ? lv : rv)) ** 2, 0);
+      if (err < bestErr) { bestErr = err; best = { t, lv, rv }; }
+    }
+    return best;
+  }
+
+  function buildHistory() {
+    const base = DATA.reduce((a, p) => a + p.y, 0) / DATA.length;
+    let preds = DATA.map(() => base);
+    const hist = [{ round: 0, preds: [...preds], res: DATA.map((p, i) => p.y - preds[i]) }];
+    for (let r = 1; r <= 6; r++) {
+      const res = DATA.map((p, i) => p.y - preds[i]);
+      const st = fitStump(res);
+      preds = preds.map((pr, i) => pr + eta * (DATA[i].x <= st.t ? st.lv : st.rv));
+      hist.push({ round: r, preds: [...preds], res: DATA.map((p, i) => p.y - preds[i]) });
+    }
+    return hist;
+  }
+
+  function sizeCanvas(canvas, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 480));
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) { canvas.width = cssW * dpr; canvas.height = cssH * dpr; }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function render() {
+    const hist = buildHistory();
+    const cur = hist[round];
+    const mse0 = hist[0].res.reduce((a, r) => a + r * r, 0) / DATA.length;
+    const mse = cur.res.reduce((a, r) => a + r * r, 0) / DATA.length;
+    const drop = ((mse0 - mse) / (mse0 || 1)) * 100;
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+
+    const { ctx, W, H } = sizeCanvas(document.getElementById("gb-canvas"), 260);
+    ctx.clearRect(0, 0, W, H);
+    const padL = 34, padR = 20, padT = 22, padB = 28;
+    const toX = (x) => padL + ((x - 0.5) / 8) * (W - padL - padR);
+    const toY = (y) => H - padB - (y / 9) * (H - padT - padB);
+
+    // Residuals dashed
+    DATA.forEach((p, i) => {
+      ctx.strokeStyle = "rgba(248,113,113,0.7)"; ctx.lineWidth = 1.8; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(toX(p.x), toY(p.y)); ctx.lineTo(toX(p.x), toY(cur.preds[i])); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+
+    // Prediction line
+    ctx.strokeStyle = "#F5B544"; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    DATA.forEach((p, i) => { if (i === 0) ctx.moveTo(toX(p.x), toY(cur.preds[i])); else ctx.lineTo(toX(p.x), toY(cur.preds[i])); });
+    ctx.stroke();
+
+    // Actual dots
+    DATA.forEach((p) => {
+      ctx.beginPath(); ctx.arc(toX(p.x), toY(p.y), 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#22D3EE"; ctx.fill();
+      ctx.strokeStyle = isLight ? "#FFFFFF" : "#080B10"; ctx.lineWidth = 1.5; ctx.stroke();
+    });
+
+    // Residuals bars
+    const { ctx: rc, W: rW, H: rH } = sizeCanvas(document.getElementById("res-canvas"), 260);
+    rc.clearRect(0, 0, rW, rH);
+    const midY = rH / 2;
+    rc.strokeStyle = isLight ? "rgba(15,23,42,0.2)" : "rgba(255,255,255,0.2)";
+    rc.beginPath(); rc.moveTo(22, midY); rc.lineTo(rW - 22, midY); rc.stroke();
+    const slot = (rW - 56) / DATA.length;
+    cur.res.forEach((r, i) => {
+      const h = (r / 3.4) * (rH / 2 - 28);
+      const x = 28 + i * slot + slot * 0.2;
+      const w = slot * 0.6;
+      rc.fillStyle = r >= 0 ? "rgba(61,214,140,0.85)" : "rgba(248,113,113,0.85)";
+      rc.fillRect(x, h >= 0 ? midY - h : midY, w, Math.abs(h));
+      rc.fillStyle = isLight ? "#64748B" : "#8B98A9"; rc.font = "10px ui-monospace,monospace";
+      rc.fillText(`#${i + 1}`, x + w * 0.15, rH - 10);
+    });
+
+    document.getElementById("r-val").textContent = String(round);
+    document.getElementById("eta-val").textContent = eta.toFixed(1);
+    document.getElementById("r-slider").value = String(round);
+    document.getElementById("round-badge").textContent = round === 0 ? "Base mean" : `After ${round} tree${round > 1 ? "s" : ""}`;
+    document.getElementById("mse-badge").textContent = `MSE: ${mse.toFixed(2)}`;
+    document.getElementById("k-r").textContent = String(round);
+    document.getElementById("k-eta").textContent = eta.toFixed(1);
+    document.getElementById("k-mse").textContent = mse.toFixed(2);
+    document.getElementById("k-drop").textContent = `−${Math.max(0, drop).toFixed(0)}%`;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } document.getElementById("play-btn").textContent = "Play"; }
+  document.getElementById("r-slider").addEventListener("input", (e) => { stop(); round = Number(e.target.value); render(); });
+  document.getElementById("eta-slider").addEventListener("input", (e) => { eta = Number(e.target.value); render(); });
+  document.getElementById("prev-btn").addEventListener("click", () => { stop(); round = Math.max(0, round - 1); render(); });
+  document.getElementById("next-btn").addEventListener("click", () => { stop(); round = Math.min(6, round + 1); render(); });
+  document.getElementById("reset-btn").addEventListener("click", () => { stop(); round = 0; render(); });
+  document.getElementById("play-btn").addEventListener("click", () => {
+    if (timer) { stop(); return; }
+    if (round >= 6) round = 0;
+    document.getElementById("play-btn").textContent = "Pause";
+    timer = setInterval(() => { if (round >= 6) { stop(); return; } round++; render(); }, 850);
+  });
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+  render();
+})();
+</script>
+{% endblock %}
