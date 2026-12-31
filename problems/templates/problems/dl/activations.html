@@ -1,0 +1,185 @@
+{% extends "problems/base.html" %}
+{% block title %}Activation Functions Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .controls-strip, .pill-group { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:space-between; }
+  .pill-btn { padding:6px 13px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .slider-chip { display:inline-flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); font-family:ui-monospace,monospace; }
+  .slider-chip input[type="range"] { width:180px; accent-color:var(--state-pointer); cursor:pointer; }
+  .ml-canvas-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+  @media (max-width:860px) { .ml-canvas-grid { grid-template-columns:1fr; } }
+  .ml-canvas-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .ml-canvas-label { display:flex; justify-content:space-between; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:8px; font-family:ui-monospace,monospace; }
+  .ml-canvas-card canvas { width:100%; height:260px; display:block; border-radius:6px; background:#080B10; }
+  :root[data-theme="light"] .ml-canvas-card canvas { background:#F8FAFC; }
+  .warn-banner { display:none; margin-top:12px; padding:10px 14px; border-radius:8px; border:1px solid rgba(248,113,113,0.45); background:rgba(248,113,113,0.12); color:var(--state-error); font-size:13px; }
+  .warn-banner.is-visible { display:block; }
+  .kpi-strip { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px; }
+  .kpi-tile { padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg); }
+  .kpi-tile-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; font-weight:600; }
+  .kpi-tile-val { font-family:ui-monospace,monospace; font-size:18px; font-weight:700; color:var(--text); margin-top:2px; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">DL Lab 02 &middot; Non-Linearity &amp; Gradients</div>
+<h1 class="ml-lab-title">Activation Functions</h1>
+<p class="sub">Activation functions bend straight lines into complex curves — and their <strong>derivative f'(z)</strong> decides whether gradients survive during backpropagation!</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Think of an activation as a <strong>dimmer switch inside each neuron</strong>. If the slope <code>f'(z)</code> flattens near <strong>0</strong>, the backward learning signal dies out — that's the famous <strong>Vanishing Gradient Problem</strong>!
+</div>
+
+<section class="lab-panel">
+  <div class="controls-strip">
+    <div class="pill-group">
+      <button type="button" class="pill-btn is-active" data-fn="relu">ReLU</button>
+      <button type="button" class="pill-btn" data-fn="leaky">Leaky ReLU</button>
+      <button type="button" class="pill-btn" data-fn="sigmoid">Sigmoid</button>
+      <button type="button" class="pill-btn" data-fn="tanh">Tanh</button>
+    </div>
+    <label class="slider-chip">
+      <span>Input z = <strong id="z-val" style="color:var(--state-pointer);">1.2</strong></span>
+      <input type="range" id="z-slider" min="-6" max="6" step="0.2" value="1.2" />
+    </label>
+  </div>
+
+  <div id="warn-banner" class="warn-banner" role="status"></div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label"><span>Activation f(z)</span><span id="fn-lbl" style="color:var(--state-compare);">ReLU</span></div>
+      <canvas id="fn-canvas" width="500" height="260"></canvas>
+    </div>
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label"><span>Derivative f'(z) (Gradient!)</span><span id="der-lbl" style="color:var(--state-done);">slope</span></div>
+      <canvas id="der-canvas" width="500" height="260"></canvas>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Output f(z)</div><div class="kpi-tile-val" id="k-out" style="color:var(--state-compare);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Gradient f'(z)</div><div class="kpi-tile-val" id="k-der" style="color:var(--state-done);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Formula</div><div class="kpi-tile-val" id="k-form" style="font-size:14px;">max(0, z)</div></div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Why does Sigmoid cause Vanishing Gradients?</p>
+      <p class="interview-a">Its maximum derivative is only <strong>0.25</strong> (at <code>z = 0</code>) and drops near <strong>0</strong> for large <code>|z|</code>. Multiplying 0.25 across 10 layers gives <code>0.25¹⁰ ≈ 0.000001</code> — early layers stop learning!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">ReLU Family</span>
+      <p class="interview-q">2. What is the &ldquo;Dying ReLU&rdquo; problem and how does Leaky ReLU fix it?</p>
+      <p class="interview-a">When a neuron gets stuck at <code>z &lt; 0</code>, ReLU outputs <code>0</code> with gradient <code>0</code> forever. <strong>Leaky ReLU</strong> uses a tiny slope (<code>0.01·z</code>) so the gradient never completely dies.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Modern DL</span>
+      <p class="interview-q">3. Which activations are used in modern LLMs and CNNs?</p>
+      <p class="interview-a"><strong>CNNs:</strong> ReLU / SiLU. <strong>Transformers (GPT/BERT):</strong> <strong>GELU</strong> or <strong>SwiGLU</strong> (smooth curves near 0 that train cleaner than hard-cornered ReLU).</p>
+    </div>
+  </div>
+</section>
+
+<h2>PyTorch Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="pt">PyTorch Activations</button></div>
+<div class="tab-panel" id="tab-pt"><pre><code>import torch.nn as nn
+
+nn.ReLU()           # default for hidden CNN/MLP layers
+nn.LeakyReLU(0.01)  # avoids dying ReLU
+nn.GELU()           # used in BERT / GPT Transformers
+nn.Sigmoid()        # binary classification output layer</code></pre></div>
+
+<script>
+(function () {
+  const sig = (z) => 1 / (1 + Math.exp(-z));
+  const FNS = {
+    relu: { name: "ReLU", form: "max(0, z)", f: (z) => Math.max(0, z), df: (z) => (z > 0 ? 1 : 0), yMin: -1.5, yMax: 6.2, dMax: 1.3 },
+    leaky: { name: "Leaky ReLU", form: "max(0.1z, z)", f: (z) => (z > 0 ? z : 0.1 * z), df: (z) => (z > 0 ? 1 : 0.1), yMin: -1.5, yMax: 6.2, dMax: 1.3 },
+    sigmoid: { name: "Sigmoid", form: "1/(1+e⁻ᶻ)", f: sig, df: (z) => sig(z) * (1 - sig(z)), yMin: -0.2, yMax: 1.2, dMax: 0.35 },
+    tanh: { name: "Tanh", form: "tanh(z)", f: Math.tanh, df: (z) => 1 - Math.tanh(z) ** 2, yMin: -1.3, yMax: 1.3, dMax: 1.2 },
+  };
+  let key = "relu", zVal = 1.2;
+
+  function drawPlot(id, fn, yMin, yMax, color, curZ) {
+    const canvas = document.getElementById(id);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 460));
+    const cssH = 260;
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) { canvas.width = cssW * dpr; canvas.height = cssH * dpr; }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, cssW, cssH);
+    const pad = 34;
+    const toX = (z) => pad + ((z + 6) / 12) * (cssW - pad * 2);
+    const toY = (y) => cssH - pad - ((y - yMin) / (yMax - yMin)) * (cssH - pad * 2);
+
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.16)" : "rgba(255,255,255,0.14)";
+    ctx.beginPath(); ctx.moveTo(pad, toY(0)); ctx.lineTo(cssW - pad, toY(0)); ctx.moveTo(toX(0), pad); ctx.lineTo(toX(0), cssH - pad); ctx.stroke();
+
+    ctx.strokeStyle = color; ctx.lineWidth = 2.6; ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const z = -6 + (i / 140) * 12;
+      if (i === 0) ctx.moveTo(toX(z), toY(fn(z)));
+      else ctx.lineTo(toX(z), toY(fn(z)));
+    }
+    ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(toX(curZ), toY(fn(curZ)), 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#F5B544"; ctx.fill(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  function render() {
+    const spec = FNS[key];
+    const fv = spec.f(zVal), dv = spec.df(zVal);
+    drawPlot("fn-canvas", spec.f, spec.yMin, spec.yMax, "#22D3EE", zVal);
+    drawPlot("der-canvas", spec.df, -0.1, spec.dMax, "#3DD68C", zVal);
+    document.getElementById("z-val").textContent = zVal.toFixed(1);
+    document.getElementById("fn-lbl").textContent = spec.name;
+    document.getElementById("k-out").textContent = fv.toFixed(3);
+    document.getElementById("k-der").textContent = dv.toFixed(3);
+    document.getElementById("k-form").textContent = spec.form;
+
+    const warn = document.getElementById("warn-banner");
+    if (key === "relu" && zVal <= 0) {
+      warn.textContent = "⚠ Dying ReLU zone! Gradient is exactly 0 — this neuron stops learning for negative inputs.";
+      warn.classList.add("is-visible");
+    } else if ((key === "sigmoid" || key === "tanh") && Math.abs(dv) < 0.08) {
+      warn.textContent = `⚠ Vanishing Gradient zone! Derivative is tiny (${dv.toFixed(4)}) — backward learning signal fades to almost nothing.`;
+      warn.classList.add("is-visible");
+    } else {
+      warn.classList.remove("is-visible");
+    }
+  }
+
+  document.querySelectorAll("[data-fn]").forEach((btn) => btn.addEventListener("click", () => {
+    key = btn.dataset.fn;
+    document.querySelectorAll("[data-fn]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    render();
+  }));
+  document.getElementById("z-slider").addEventListener("input", (e) => { zVal = Number(e.target.value); render(); });
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+  render();
+})();
+</script>
+{% endblock %}

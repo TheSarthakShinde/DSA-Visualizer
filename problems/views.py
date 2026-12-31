@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 
 from .models import DailyActivity, UserProblemProgress, UserProfile
 from .ml_data import ML_MODULES
+from .dl_data import DL_MODULES
 from .pattern_data import PATTERN_GUIDES
 from .problem_meta import PROBLEM_META
 from .sheet_data import PLACEMENT_SHEET
@@ -32,6 +33,7 @@ EXCLUDED_TEMPLATES = {
     "dashboard.html",
     "patterns.html",
     "ml_index.html",
+    "dl_index.html",
 }
 
 
@@ -63,6 +65,28 @@ def ml_detail(request, slug: str):
     if not target.is_file():
         raise Http404("ML lab not found.")
     return render(request, f"problems/ml/{slug}.html", {"ml_slug": slug})
+
+
+def dl_index(request):
+    """Render the Deep Learning Mastery Index."""
+    return render(
+        request,
+        "problems/dl_index.html",
+        {
+            "modules": DL_MODULES,
+            "total_labs": len(DL_MODULES),
+        },
+    )
+
+
+def dl_detail(request, slug: str):
+    """Render an interactive Deep Learning lab template if it exists."""
+    if not VALID_SLUG_RE.match(slug):
+        raise Http404("Invalid DL lab slug.")
+    target = _templates_dir() / "dl" / f"{slug}.html"
+    if not target.is_file():
+        raise Http404("DL lab not found.")
+    return render(request, f"problems/dl/{slug}.html", {"dl_slug": slug})
 
 
 def _templates_dir() -> Path:

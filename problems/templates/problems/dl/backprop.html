@@ -1,0 +1,205 @@
+{% extends "problems/base.html" %}
+{% block title %}Backpropagation Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .inputs-bar { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; margin-bottom:14px; }
+  .graph-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:16px; overflow-x:auto; }
+  .bp-svg { width:100%; min-width:680px; height:210px; display:block; }
+  .kpi-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px; }
+  @media (max-width:720px) { .kpi-strip { grid-template-columns:repeat(2,1fr); } }
+  .kpi-tile { padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg); }
+  .kpi-tile-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; font-weight:600; }
+  .kpi-tile-val { font-family:ui-monospace,monospace; font-size:18px; font-weight:700; color:var(--text); margin-top:2px; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-pointer);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">DL Lab 03 &middot; How Networks Learn</div>
+<h1 class="ml-lab-title">Backpropagation &amp; Chain Rule</h1>
+<p class="sub">Step through one complete training iteration on a live computation graph: <strong>Forward Pass</strong> (cyan) computes predictions &amp; loss, then <strong>Backward Pass</strong> (amber) sends chain-rule gradients back to update <code>w</code> and <code>b</code>.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine a <strong>team assembly line</strong> that ships a defective cake. Backprop walks backward from the taste test asking each station: <em>&ldquo;How much of this mistake was YOUR fault?&rdquo;</em> — then tweaks each station proportionally!
+</div>
+
+<section class="lab-panel">
+  <div class="inputs-bar">
+    <div class="input-group input-group--sm"><label for="in-x">Input x</label><input id="in-x" class="lab-input" type="number" step="0.5" value="2.0" /></div>
+    <div class="input-group input-group--sm"><label for="in-y">Target y</label><input id="in-y" class="lab-input" type="number" step="0.1" value="1.0" /></div>
+    <div class="input-group input-group--sm"><label for="in-w">Weight w</label><input id="in-w" class="lab-input" type="number" step="0.1" value="0.5" /></div>
+    <div class="input-group input-group--sm"><label for="in-b">Bias b</label><input id="in-b" class="lab-input" type="number" step="0.1" value="-0.2" /></div>
+    <div class="input-group input-group--sm"><label for="in-lr">LR (&alpha;)</label><input id="in-lr" class="lab-input" type="number" step="0.1" value="0.5" /></div>
+    <button type="button" id="apply-btn" class="btn btn-primary">Recompute</button>
+  </div>
+
+  <div class="graph-card">
+    <svg id="bp-svg" class="bp-svg" viewBox="0 0 760 210"></svg>
+  </div>
+
+  <p id="status" class="lab-status"></p>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Prediction &sigma;(z)</div><div class="kpi-tile-val" id="k-a" style="color:var(--state-compare);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Loss (a &minus; y)²</div><div class="kpi-tile-val" id="k-l" style="color:var(--state-error);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Gradient dL/dw</div><div class="kpi-tile-val" id="k-dw" style="color:var(--state-pointer);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Updated w'</div><div class="kpi-tile-val" id="k-nw" style="color:var(--state-done);">-</div></div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. What mathematical rule powers Backpropagation?</p>
+      <p class="interview-a">The <strong>Chain Rule of Calculus</strong> — breaking a complex derivative into a product of simple local derivatives computed backward from the loss.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Memory / Compute</span>
+      <p class="interview-q">2. Why must forward-pass activations be saved in GPU memory during training?</p>
+      <p class="interview-a">Because computing local gradients during the backward pass requires the exact intermediate values from the forward pass (that's why training uses far more VRAM than inference!).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Failure Modes</span>
+      <p class="interview-q">3. Vanishing vs Exploding Gradients?</p>
+      <p class="interview-a">Repeatedly multiplying gradients <code>&lt; 1</code> shrinks them to 0 (<strong>vanishing</strong>); multiplying gradients <code>&gt; 1</code> explodes to <code>NaN</code>. Fixes: <strong>ReLU, Residual Connections (ResNet), LayerNorm/BatchNorm, Gradient Clipping</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<h2>PyTorch Autograd</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="pt">PyTorch</button></div>
+<div class="tab-panel" id="tab-pt"><pre><code>import torch
+
+x = torch.tensor(2.0)
+y = torch.tensor(1.0)
+w = torch.tensor(0.5, requires_grad=True)
+b = torch.tensor(-0.2, requires_grad=True)
+
+loss = (torch.sigmoid(w * x + b) - y) ** 2
+loss.backward()  # automatic backpropagation!
+print("dL/dw:", w.grad.item(), "dL/db:", b.grad.item())</code></pre></div>
+
+<script>
+(function () {
+  const svg = document.getElementById("bp-svg");
+  const statusEl = document.getElementById("status");
+  let step = 0, timer = 0;
+
+  const sig = (z) => 1 / (1 + Math.exp(-z));
+
+  function compute() {
+    const x = Number(document.getElementById("in-x").value) || 0;
+    const y = Number(document.getElementById("in-y").value) || 0;
+    const w = Number(document.getElementById("in-w").value) || 0;
+    const b = Number(document.getElementById("in-b").value) || 0;
+    const lr = Number(document.getElementById("in-lr").value) || 0.5;
+    const m = w * x;
+    const z = m + b;
+    const a = sig(z);
+    const loss = (a - y) ** 2;
+    const dL_da = 2 * (a - y);
+    const da_dz = a * (1 - a);
+    const dL_dz = dL_da * da_dz;
+    const dL_dw = dL_dz * x;
+    const dL_db = dL_dz;
+    const wNew = w - lr * dL_dw;
+    const bNew = b - lr * dL_db;
+    return { x, y, w, b, lr, m, z, a, loss, dL_da, da_dz, dL_dz, dL_dw, dL_db, wNew, bNew };
+  }
+
+  function render() {
+    const d = compute();
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const bg = isLight ? "#FFFFFF" : "#121821";
+    const txt = isLight ? "#0F172A" : "#E6EDF3";
+    const muted = isLight ? "#526071" : "#8B98A9";
+    const baseStroke = isLight ? "#CBD5E1" : "#2E3B4E";
+
+    const nodes = [
+      { id: 0, cx: 80,  lbl: "m = w·x",   val: d.m.toFixed(2),    grad: `dw=${d.dL_dw.toFixed(3)}`, fwd: 1, bwd: 6 },
+      { id: 1, cx: 245, lbl: "z = m + b", val: d.z.toFixed(2),    grad: `db=${d.dL_db.toFixed(3)}`, fwd: 2, bwd: 5 },
+      { id: 2, cx: 410, lbl: "a = σ(z)",  val: d.a.toFixed(3),    grad: `dz=${d.dL_dz.toFixed(3)}`, fwd: 3, bwd: 4 },
+      { id: 3, cx: 575, lbl: "L=(a−y)²",  val: d.loss.toFixed(3), grad: `da=${d.dL_da.toFixed(3)}`, fwd: 4, bwd: 4 },
+    ];
+
+    const msgs = [
+      `Step 0 · Ready: x=${d.x}, w=${d.w}, b=${d.b}, target y=${d.y}. Press Next or Play!`,
+      `Step 1 · Forward: multiply m = w·x = ${d.w} × ${d.x} = ${d.m.toFixed(2)}`,
+      `Step 2 · Forward: add bias z = m + b = ${d.z.toFixed(2)}`,
+      `Step 3 · Forward: activation a = σ(z) = ${d.a.toFixed(3)}`,
+      `Step 4 · Forward Loss: L = (a − y)² = ${d.loss.toFixed(3)} — now walk backward!`,
+      `Step 5 · Backward: chain rule dL/dz = ${d.dL_da.toFixed(3)} × ${d.da_dz.toFixed(3)} = ${d.dL_dz.toFixed(3)}`,
+      `Step 6 · Backward: dL/dw = dL/dz · x = ${d.dL_dw.toFixed(3)}, dL/db = ${d.dL_db.toFixed(3)}`,
+      `Step 7 · Update! w: ${d.w} → ${d.wNew.toFixed(3)}, b: ${d.b} → ${d.bNew.toFixed(3)} (loss drops next epoch!)`,
+    ];
+
+    const arrowCol = (fwdStep, bwdStep) => step >= bwdStep && step >= 5 ? "#F5B544" : (step >= fwdStep ? "#22D3EE" : baseStroke);
+
+    svg.innerHTML = `
+      <line x1="145" y1="95" x2="180" y2="95" stroke="${arrowCol(2, 6)}" stroke-width="3" />
+      <line x1="310" y1="95" x2="345" y2="95" stroke="${arrowCol(3, 5)}" stroke-width="3" />
+      <line x1="475" y1="95" x2="510" y2="95" stroke="${arrowCol(4, 5)}" stroke-width="3" />
+
+      <text x="690" y="78" text-anchor="middle" fill="${step === 7 ? "#3DD68C" : muted}" font-size="12" font-weight="700" font-family="ui-monospace,monospace">UPDATE</text>
+      <rect x="646" y="88" width="98" height="46" rx="8" fill="${bg}" stroke="${step === 7 ? "#3DD68C" : baseStroke}" stroke-width="2" />
+      <text x="695" y="108" text-anchor="middle" fill="${step === 7 ? "#3DD68C" : txt}" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">w'=${d.wNew.toFixed(2)}</text>
+      <text x="695" y="124" text-anchor="middle" fill="${muted}" font-size="11" font-family="ui-monospace,monospace">b'=${d.bNew.toFixed(2)}</text>
+
+      ${nodes.map((n) => {
+        const isFwd = step >= n.fwd;
+        const isBwd = step >= 5 && step >= n.bwd;
+        const sc = isBwd ? "#F5B544" : (isFwd ? "#22D3EE" : baseStroke);
+        return `
+          <rect x="${n.cx - 65}" y="60" width="130" height="70" rx="10" fill="${bg}" stroke="${sc}" stroke-width="${isFwd || isBwd ? 2.5 : 1.5}" />
+          <text x="${n.cx}" y="84" text-anchor="middle" fill="${muted}" font-size="11.5" font-weight="600" font-family="ui-monospace,monospace">${n.lbl}</text>
+          <text x="${n.cx}" y="110" text-anchor="middle" fill="${isFwd ? "#22D3EE" : txt}" font-size="15" font-weight="700" font-family="ui-monospace,monospace">${isFwd ? n.val : "?"}</text>
+          <text x="${n.cx}" y="156" text-anchor="middle" fill="${isBwd ? "#F5B544" : "transparent"}" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">${n.grad}</text>
+        `;
+      }).join("")}
+
+      <text x="328" y="28" text-anchor="middle" fill="#22D3EE" font-size="11.5" font-weight="600" font-family="ui-monospace,monospace">FORWARD PASS →</text>
+      <text x="328" y="190" text-anchor="middle" fill="#F5B544" font-size="11.5" font-weight="600" font-family="ui-monospace,monospace">← BACKWARD PASS (Chain Rule Gradients)</text>
+    `;
+
+    statusEl.textContent = msgs[step];
+    statusEl.style.color = step === 7 ? "var(--state-done)" : step >= 5 ? "var(--state-pointer)" : "var(--state-compare)";
+    document.getElementById("k-a").textContent = d.a.toFixed(3);
+    document.getElementById("k-l").textContent = d.loss.toFixed(3);
+    document.getElementById("k-dw").textContent = d.dL_dw.toFixed(3);
+    document.getElementById("k-nw").textContent = d.wNew.toFixed(3);
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } document.getElementById("play-btn").textContent = "Play"; }
+  document.getElementById("apply-btn").addEventListener("click", () => { stop(); step = 0; render(); });
+  document.getElementById("prev-btn").addEventListener("click", () => { stop(); step = Math.max(0, step - 1); render(); });
+  document.getElementById("next-btn").addEventListener("click", () => { stop(); step = Math.min(7, step + 1); render(); });
+  document.getElementById("reset-btn").addEventListener("click", () => { stop(); step = 0; render(); });
+  document.getElementById("play-btn").addEventListener("click", () => {
+    if (timer) { stop(); return; }
+    if (step >= 7) step = 0;
+    document.getElementById("play-btn").textContent = "Pause";
+    timer = setInterval(() => { if (step >= 7) { stop(); return; } step++; render(); }, 950);
+  });
+  render();
+})();
+</script>
+{% endblock %}

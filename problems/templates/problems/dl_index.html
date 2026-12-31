@@ -1,0 +1,206 @@
+{% extends "problems/base.html" %}
+{% block title %}Deep Learning{% endblock %}
+{% block content %}
+
+<style>
+  .dl-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .dl-head h1 {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .dl-head .sub { margin: 0; max-width: 620px; }
+
+  .dl-stat-pill {
+    padding: 7px 13px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .dl-stat-pill strong { color: var(--text); }
+
+  .dl-progress-bar {
+    height: 6px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 22px;
+  }
+  .dl-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--state-compare), var(--state-done));
+    transition: width 0.25s ease;
+  }
+
+  .dl-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dl-card {
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+  .dl-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .dl-card.is-done { border-color: rgba(61, 214, 140, 0.45); }
+
+  .dl-check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-content: center;
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .dl-check::after {
+    content: "";
+    width: 10px;
+    height: 6px;
+    border-left: 2px solid #0B0F14;
+    border-bottom: 2px solid #0B0F14;
+    transform: translateY(-1px) rotate(-45deg) scale(0);
+    opacity: 0;
+    transition: transform 0.16s ease, opacity 0.12s ease;
+  }
+  .dl-check:checked {
+    border-color: var(--state-done);
+    background: var(--state-done);
+    box-shadow: 0 0 10px rgba(61, 214, 140, 0.32);
+  }
+  .dl-check:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); opacity: 1; }
+  :root[data-theme="light"] .dl-check::after { border-color: #FFFFFF; }
+
+  .dl-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--state-compare);
+    opacity: 0.78;
+    min-width: 34px;
+  }
+
+  .dl-body { flex: 1; min-width: 0; }
+  .dl-title {
+    margin: 0 0 3px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .dl-sub { margin: 0; font-size: 13px; color: var(--muted); }
+
+  .dl-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .dl-diff {
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .dl-diff.core { color: var(--state-done); border-color: rgba(61,214,140,0.35); background: rgba(61,214,140,0.08); }
+  .dl-diff.intermediate { color: var(--state-pointer); border-color: rgba(245,181,68,0.35); background: rgba(245,181,68,0.08); }
+  .dl-diff.advanced { color: var(--state-error); border-color: rgba(248,113,113,0.35); background: rgba(248,113,113,0.08); }
+
+  @media (max-width: 680px) {
+    .dl-card { flex-wrap: wrap; }
+    .dl-actions { width: 100%; justify-content: space-between; margin-top: 6px; }
+  }
+</style>
+
+<div class="dl-head">
+  <div>
+    <h1>Deep Learning</h1>
+    <p class="sub">From a single Perceptron to Transformer Self-Attention — interactive visual labs covering the core intuitions behind modern neural networks.</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <span class="dl-stat-pill"><strong id="dl-done-count">0</strong> / {{ total_labs }} mastered</span>
+    <span class="dl-stat-pill"><strong>{{ total_labs }}</strong> interactive labs live</span>
+  </div>
+</div>
+
+<div class="dl-progress-bar" aria-label="DL mastery progress">
+  <div class="dl-progress-fill" id="dl-progress-fill"></div>
+</div>
+
+<section class="dl-list" aria-label="Deep Learning Mastery Index">
+  {% for mod in modules %}
+    <article class="dl-card" data-key="{{ mod.id }}">
+      <input type="checkbox" class="dl-check" data-check-key="{{ mod.id }}" aria-label="Mark {{ mod.title }} as mastered" />
+      <span class="dl-num" aria-hidden="true">{{ mod.num }}</span>
+      <div class="dl-body">
+        <h2 class="dl-title">{{ mod.title }}</h2>
+        <p class="dl-sub">{{ mod.summary }}</p>
+      </div>
+      <div class="dl-actions">
+        <span class="dl-diff {{ mod.difficulty|lower }}">{{ mod.difficulty }}</span>
+        <a class="btn btn-primary" style="padding:7px 14px;font-size:13px;" href="{% url 'dl_detail' mod.slug %}">Open Lab &rarr;</a>
+      </div>
+    </article>
+  {% endfor %}
+</section>
+
+<script>
+(function () {
+  const KEY = "algosketch-dl-mastered";
+  const total = {{ total_labs }};
+  const doneEl = document.getElementById("dl-done-count");
+  const fillEl = document.getElementById("dl-progress-fill");
+  const checks = Array.from(document.querySelectorAll(".dl-check"));
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+  function refresh() {
+    let n = 0;
+    checks.forEach((cb) => {
+      const done = Boolean(saved[cb.dataset.checkKey]);
+      cb.checked = done;
+      if (done) n++;
+      const card = cb.closest(".dl-card");
+      if (card) card.classList.toggle("is-done", done);
+    });
+    if (doneEl) doneEl.textContent = String(n);
+    if (fillEl) fillEl.style.width = total ? `${Math.round((n / total) * 100)}%` : "0%";
+  }
+  checks.forEach((cb) => cb.addEventListener("change", () => {
+    saved[cb.dataset.checkKey] = cb.checked;
+    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    refresh();
+  }));
+  refresh();
+})();
+</script>
+{% endblock %}

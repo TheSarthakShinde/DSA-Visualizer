@@ -1,0 +1,200 @@
+{% extends "problems/base.html" %}
+{% block title %}Perceptron (Single Neuron) Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .preset-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px; }
+  .pill-btn { padding:6px 13px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .p-grid { display:grid; grid-template-columns:1.15fr 1fr; gap:14px; }
+  @media (max-width:860px) { .p-grid { grid-template-columns:1fr; } }
+  .ml-canvas-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .ml-canvas-label { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:8px; font-family:ui-monospace,monospace; }
+  #gate-canvas { width:100%; height:260px; display:block; border-radius:6px; background:#080B10; }
+  :root[data-theme="light"] #gate-canvas { background:#F8FAFC; }
+  .sl-row { margin-bottom:12px; }
+  .sl-head { display:flex; justify-content:space-between; font-size:12.5px; font-family:ui-monospace,monospace; margin-bottom:4px; }
+  .sl-row input[type="range"] { width:100%; accent-color:var(--state-pointer); cursor:pointer; }
+  .truth-table { width:100%; border-collapse:collapse; font-family:ui-monospace,monospace; font-size:12.5px; margin-top:12px; }
+  .truth-table th, .truth-table td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:center; }
+  .truth-table th { color:var(--muted); font-size:11px; }
+  .ok-pill { color:#3DD68C; font-weight:700; }
+  .bad-pill { color:#F87171; font-weight:700; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">DL Lab 01 &middot; Neural Network Building Block</div>
+<h1 class="ml-lab-title">Single Neuron (Perceptron)</h1>
+<p class="sub">Every deep neural network is built from tiny neurons computing <code>z = w₁x₁ + w₂x₂ + b</code> followed by an activation. Slide <strong>w₁, w₂, b</strong> to solve <strong>AND / OR</strong> — then click <strong>XOR</strong> to see why one neuron isn't enough!</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine deciding whether to <strong>go for a run</strong>: <code>x₁ = Good weather</code>, <code>x₂ = Free time</code>. Weights measure how much you care about each factor; <strong>bias (b)</strong> is how motivated you feel overall!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span style="font-size:12px;color:var(--muted);font-weight:600;">Logic Gate:</span>
+    <button type="button" class="pill-btn is-active" data-gate="and">AND Gate</button>
+    <button type="button" class="pill-btn" data-gate="or">OR Gate</button>
+    <button type="button" class="pill-btn" data-gate="xor">XOR Gate (Impossible for 1 Neuron!)</button>
+  </div>
+
+  <div class="p-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Decision Boundary: w₁x₁ + w₂x₂ + b = 0</span>
+        <span id="acc-badge" style="color:var(--state-done);">4 / 4 correct</span>
+      </div>
+      <canvas id="gate-canvas" width="520" height="260"></canvas>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label"><span>Tune Weights &amp; Bias</span><span id="eq-lbl" style="color:var(--state-compare);">-</span></div>
+      <div class="sl-row"><div class="sl-head"><span>Weight w₁</span><strong id="w1-val">1.0</strong></div><input type="range" id="w1" min="-3" max="3" step="0.1" value="1.0" /></div>
+      <div class="sl-row"><div class="sl-head"><span>Weight w₂</span><strong id="w2-val">1.0</strong></div><input type="range" id="w2" min="-3" max="3" step="0.1" value="1.0" /></div>
+      <div class="sl-row"><div class="sl-head"><span>Bias b</span><strong id="b-val">-1.5</strong></div><input type="range" id="b" min="-3" max="3" step="0.1" value="-1.5" /></div>
+
+      <table class="truth-table">
+        <thead><tr><th>x₁</th><th>x₂</th><th>z</th><th>Pred</th><th>Target</th><th>Match</th></tr></thead>
+        <tbody id="truth-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Classic DL History</span>
+      <p class="interview-q">1. Why can't a single Perceptron solve XOR?</p>
+      <p class="interview-a">A single neuron draws only <strong>one straight line</strong>. XOR's positive points <code>(0,1)</code> and <code>(1,0)</code> sit diagonally opposite each other — no single line separates them! Adding a <strong>hidden layer (MLP)</strong> solves it easily.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Core Concept</span>
+      <p class="interview-q">2. Why do we need the bias term <code>b</code>?</p>
+      <p class="interview-a">Without <code>b</code>, the decision line must always pass through the origin <code>(0, 0)</code>. Bias shifts the line freely up/down/left/right.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Non-Linearity</span>
+      <p class="interview-q">3. What happens if you stack 10 layers with NO activation function?</p>
+      <p class="interview-a">They mathematically collapse into <strong>one single linear layer</strong>! Non-linear activations (ReLU, Sigmoid) are what let deep networks learn curves and complex patterns.</p>
+    </div>
+  </div>
+</section>
+
+<h2>PyTorch Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="pt">PyTorch nn.Linear</button></div>
+<div class="tab-panel" id="tab-pt"><pre><code>import torch
+import torch.nn as nn
+
+# Single neuron: z = w1*x1 + w2*x2 + b
+neuron = nn.Linear(in_features=2, out_features=1)
+x = torch.tensor([[1.0, 1.0]])
+out = torch.sigmoid(neuron(x))</code></pre></div>
+
+<script>
+(function () {
+  const GATES = {
+    and: { targets: [0, 0, 0, 1], w1: 1.0, w2: 1.0, b: -1.5 },
+    or:  { targets: [0, 1, 1, 1], w1: 1.0, w2: 1.0, b: -0.5 },
+    xor: { targets: [0, 1, 1, 0], w1: 1.0, w2: 1.0, b: -0.5 },
+  };
+  const INPUTS = [[0,0],[0,1],[1,0],[1,1]];
+  let gate = "and";
+  const w1S = document.getElementById("w1"), w2S = document.getElementById("w2"), bS = document.getElementById("b");
+  const canvas = document.getElementById("gate-canvas");
+
+  function render() {
+    const w1 = Number(w1S.value), w2 = Number(w2S.value), b = Number(bS.value);
+    const targets = GATES[gate].targets;
+    document.getElementById("w1-val").textContent = w1.toFixed(1);
+    document.getElementById("w2-val").textContent = w2.toFixed(1);
+    document.getElementById("b-val").textContent = b.toFixed(1);
+    document.getElementById("eq-lbl").textContent = `${w1.toFixed(1)}x₁+${w2.toFixed(1)}x₂+${b.toFixed(1)}`;
+
+    let ok = 0;
+    document.getElementById("truth-tbody").innerHTML = INPUTS.map(([x1, x2], i) => {
+      const z = w1 * x1 + w2 * x2 + b;
+      const pred = z >= 0 ? 1 : 0;
+      const good = pred === targets[i];
+      if (good) ok++;
+      return `<tr><td>${x1}</td><td>${x2}</td><td>${z.toFixed(1)}</td><td>${pred}</td><td>${targets[i]}</td><td class="${good ? "ok-pill" : "bad-pill"}">${good ? "✓" : "✕"}</td></tr>`;
+    }).join("");
+
+    const badge = document.getElementById("acc-badge");
+    badge.textContent = gate === "xor" && ok < 4 ? `${ok} / 4 (XOR needs 2+ layers!)` : `${ok} / 4 correct`;
+    badge.style.color = ok === 4 ? "var(--state-done)" : "var(--state-error)";
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 480));
+    const cssH = 260;
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) { canvas.width = cssW * dpr; canvas.height = cssH * dpr; }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, cssW, cssH);
+    const pad = 34;
+    const toX = (x) => pad + ((x + 0.4) / 1.8) * (cssW - pad * 2);
+    const toY = (y) => cssH - pad - ((y + 0.4) / 1.8) * (cssH - pad * 2);
+
+    // Shaded decision regions
+    const cell = 10;
+    for (let py = pad; py < cssH - pad; py += cell) {
+      for (let px = pad; px < cssW - pad; px += cell) {
+        const x = ((px - pad) / (cssW - pad * 2)) * 1.8 - 0.4;
+        const y = ((cssH - pad - py) / (cssH - pad * 2)) * 1.8 - 0.4;
+        ctx.fillStyle = (w1 * x + w2 * y + b >= 0) ? "rgba(61,214,140,0.12)" : "rgba(248,113,113,0.10)";
+        ctx.fillRect(px, py, cell, cell);
+      }
+    }
+
+    // Boundary line
+    if (Math.abs(w2) > 0.05) {
+      const y0 = (-b - w1 * (-0.4)) / w2;
+      const y1 = (-b - w1 * 1.4) / w2;
+      ctx.strokeStyle = "#F5B544"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(toX(-0.4), toY(y0)); ctx.lineTo(toX(1.4), toY(y1)); ctx.stroke();
+    } else if (Math.abs(w1) > 0.05) {
+      const x = -b / w1;
+      ctx.strokeStyle = "#F5B544"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(toX(x), pad); ctx.lineTo(toX(x), cssH - pad); ctx.stroke();
+    }
+
+    // Points
+    INPUTS.forEach(([x1, x2], i) => {
+      const t = targets[i];
+      ctx.beginPath(); ctx.arc(toX(x1), toY(x2), 10, 0, Math.PI * 2);
+      ctx.fillStyle = t === 1 ? "#3DD68C" : "#F87171"; ctx.fill();
+      ctx.strokeStyle = isLight ? "#FFFFFF" : "#080B10"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#080B10"; ctx.font = "700 11px ui-monospace,monospace"; ctx.textAlign = "center";
+      ctx.fillText(String(t), toX(x1), toY(x2) + 4); ctx.textAlign = "left";
+    });
+  }
+
+  document.querySelectorAll("[data-gate]").forEach((btn) => btn.addEventListener("click", () => {
+    gate = btn.dataset.gate;
+    document.querySelectorAll("[data-gate]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    w1S.value = GATES[gate].w1; w2S.value = GATES[gate].w2; bS.value = GATES[gate].b;
+    render();
+  }));
+  [w1S, w2S, bS].forEach((s) => s.addEventListener("input", render));
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+  render();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "problems/base.html" %}
+{% block title %}Self-Attention Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .token-row { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-bottom:18px; }
+  .tok-btn { padding:10px 16px; border-radius:10px; border:1.5px solid var(--border); background:var(--bg); color:var(--text); font-family:"Space Grotesk",Inter,sans-serif; font-size:15px; font-weight:700; cursor:pointer; transition:all 0.16s ease; }
+  .tok-btn:hover { border-color:var(--state-compare); }
+  .tok-btn.is-active { border-color:#F5B544; background:rgba(245,181,68,0.16); color:#F5B544; }
+  .att-grid { display:grid; grid-template-columns:1.15fr 1fr; gap:16px; align-items:center; }
+  @media (max-width:860px) { .att-grid { grid-template-columns:1fr; } }
+  .att-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .att-bar-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; font-family:ui-monospace,monospace; font-size:12.5px; }
+  .att-tok { width:60px; font-weight:700; color:var(--text); }
+  .att-track { flex:1; height:12px; border-radius:999px; background:rgba(255,255,255,0.07); overflow:hidden; }
+  :root[data-theme="light"] .att-track { background:rgba(15,23,42,0.09); }
+  .att-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#22D3EE,#3DD68C); transition:width 0.22s ease; }
+  .hm-table { border-collapse:separate; border-spacing:4px; margin:0 auto; font-family:ui-monospace,monospace; font-size:11px; }
+  .hm-table th { color:var(--muted); padding:4px; font-weight:600; }
+  .hm-cell { width:44px; height:36px; border-radius:6px; text-align:center; font-weight:700; color:#E6EDF3; }
+  .hm-row-active th { color:#F5B544; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-error);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">DL Lab 05 &middot; Transformers &amp; LLMs 🎉</div>
+<h1 class="ml-lab-title">Self-Attention (Transformers)</h1>
+<p class="sub"><strong>Self-Attention</strong> lets every word look at every other word in a sentence to understand context. <strong>Click any word below</strong> to see where it places its attention weights!</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> When reading <em>&ldquo;The cat sat because <strong>it</strong> was tired,&rdquo;</em> your brain instantly links <strong>&ldquo;it&rdquo; → &ldquo;cat&rdquo;</strong>. Transformers do this mathematically using <strong>Query (Q)</strong>, <strong>Key (K)</strong>, and <strong>Value (V)</strong> vectors!
+</div>
+
+<section class="lab-panel">
+  <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:10px;font-family:ui-monospace,monospace;">CLICK A QUERY TOKEN TO INSPECT ITS ATTENTION:</div>
+  <div class="token-row" id="tok-row"></div>
+
+  <div class="att-grid">
+    <div class="att-card">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:12px;font-family:ui-monospace,monospace;">
+        SOFTMAX ATTENTION WEIGHTS FOR <span id="active-word" style="color:#F5B544;">"it"</span> (SUM = 100%)
+      </div>
+      <div id="bars-wrap"></div>
+    </div>
+
+    <div class="att-card" style="overflow-x:auto;">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;text-align:center;font-family:ui-monospace,monospace;">6&times;6 ATTENTION HEATMAP</div>
+      <table class="hm-table" id="hm-table"></table>
+    </div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. What is the Scaled Dot-Product Attention formula?</p>
+      <p class="interview-a"><code>Attention(Q, K, V) = softmax(Q·Kᵀ / √dₖ) · V</code>. Dividing by <code>√dₖ</code> prevents huge dot products from pushing Softmax into flat zero-gradient regions.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Intuition</span>
+      <p class="interview-q">2. Explain Query, Key, and Value in simple terms.</p>
+      <p class="interview-a">Like searching YouTube: <strong>Query</strong> = what you type, <strong>Key</strong> = each video's title, <strong>Value</strong> = the actual video content returned weighted by how well Query matches Key!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Complexity</span>
+      <p class="interview-q">3. What is the time/memory complexity of Self-Attention?</p>
+      <p class="interview-a"><strong><code>O(n² · d)</code></strong> in sequence length <code>n</code> because every token attends to every other token — that's why long context windows are expensive (solved partially by FlashAttention / GQA).</p>
+    </div>
+  </div>
+</section>
+
+<h2>PyTorch Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="pt">PyTorch Scaled Dot-Product</button></div>
+<div class="tab-panel" id="tab-pt"><pre><code>import torch
+import torch.nn.functional as F
+
+def attention(Q, K, V):
+    d_k = Q.size(-1)
+    scores = (Q @ K.transpose(-2, -1)) / (d_k ** 0.5)
+    weights = F.softmax(scores, dim=-1)
+    return weights @ V, weights</code></pre></div>
+
+<script>
+(function () {
+  const TOKENS = ["The", "cat", "sat", "because", "it", "slept"];
+  // Illustrative row-normalized softmax attention weights
+  const MATRIX = [
+    [0.42, 0.44, 0.05, 0.03, 0.03, 0.03],
+    [0.14, 0.48, 0.16, 0.04, 0.10, 0.08],
+    [0.05, 0.40, 0.30, 0.06, 0.05, 0.14],
+    [0.03, 0.12, 0.25, 0.22, 0.16, 0.22],
+    [0.04, 0.58, 0.08, 0.08, 0.10, 0.12], // "it" attends strongly to "cat"!
+    [0.04, 0.34, 0.14, 0.10, 0.16, 0.22],
+  ];
+  let active = 4; // start on "it" -> "cat" aha moment!
+
+  function render() {
+    document.getElementById("tok-row").innerHTML = TOKENS.map((t, i) =>
+      `<button type="button" class="tok-btn ${i === active ? "is-active" : ""}" data-i="${i}">${t}</button>`
+    ).join("");
+    document.querySelectorAll("[data-i]").forEach((btn) => btn.addEventListener("click", () => {
+      active = Number(btn.dataset.i);
+      render();
+    }));
+
+    document.getElementById("active-word").textContent = `"${TOKENS[active]}"`;
+    document.getElementById("bars-wrap").innerHTML = MATRIX[active].map((w, j) => `
+      <div class="att-bar-row">
+        <span class="att-tok" style="color:${w >= 0.4 ? "#3DD68C" : "var(--text)"};">${TOKENS[j]}</span>
+        <div class="att-track"><div class="att-fill" style="width:${Math.round(w * 100)}%;${w >= 0.4 ? "background:linear-gradient(90deg,#3DD68C,#F5B544);" : ""}"></div></div>
+        <span style="width:42px;text-align:right;font-weight:700;color:${w >= 0.4 ? "#F5B544" : "var(--muted)"};">${Math.round(w * 100)}%</span>
+      </div>
+    `).join("");
+
+    document.getElementById("hm-table").innerHTML = `
+      <thead><tr><th></th>${TOKENS.map((t) => `<th>${t}</th>`).join("")}</tr></thead>
+      <tbody>
+        ${MATRIX.map((row, r) => `
+          <tr class="${r === active ? "hm-row-active" : ""}">
+            <th>${TOKENS[r]}</th>
+            ${row.map((v) => {
+              const alpha = (0.12 + v * 1.15).toFixed(2);
+              return `<td class="hm-cell" style="background:rgba(34,211,238,${Math.min(0.88, alpha)});${r === active ? "outline:1.5px solid #F5B544;" : ""}">${v.toFixed(2)}</td>`;
+            }).join("")}
+          </tr>
+        `).join("")}
+      </tbody>
+    `;
+  }
+  render();
+})();
+</script>
+{% endblock %}
