@@ -1,0 +1,716 @@
+{% extends "problems/base.html" %}
+{% block title %}K-Means Clustering Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 120px;
+    accent-color: var(--state-compare);
+    cursor: pointer;
+  }
+
+  .ml-canvas-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px) { .ml-canvas-grid { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .ml-canvas-card canvas {
+    width: 100%;
+    height: 290px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] .ml-canvas-card canvas { background: #F8FAFC; }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .kpi-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi-tile-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 03 &middot; Unsupervised Learning</div>
+<h1 class="ml-lab-title">K-Means Clustering</h1>
+<p class="sub">With <strong>no labels</strong>, K-Means automatically groups similar points into <strong>K clusters</strong> by repeating two tiny steps: <strong>Assign</strong> each point to the nearest centroid, then <strong>Move</strong> each centroid to its group's mean.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine placing <strong>K pizza shops</strong> in a city. First, every house orders from its closest shop (<strong>Assign</strong>). Next, each shop moves to the center of the houses it serves (<strong>Update</strong>). Repeat until no house switches shops!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Presets:</span>
+    <button type="button" class="pill-btn is-active" data-preset="blobs3">3 Clear Groups</button>
+    <button type="button" class="pill-btn" data-preset="blobs4">4 Groups</button>
+    <button type="button" class="pill-btn" data-preset="stretched">Elongated (Limit)</button>
+    <button type="button" id="rand-btn" class="btn btn-outline" style="margin-left:auto;padding:6px 13px;font-size:12.5px;">Randomize Centroids &#8635;</button>
+  </div>
+
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>Clusters K = <strong id="k-val" style="color:var(--state-compare);">3</strong></span>
+      <input type="range" id="k-slider" min="2" max="5" step="1" value="3" />
+    </label>
+    <span style="font-size:12.5px;color:var(--muted);">Tip: Press <strong>Play</strong> to watch centroids slide to their cluster centers, or click <strong>Randomize</strong> to test local minima!</span>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Clusters &amp; Moving Centroids (★)</span>
+        <span id="phase-badge" style="color:var(--state-pointer);">Init</span>
+      </div>
+      <canvas id="km-canvas" width="560" height="290"></canvas>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Elbow Method (Inertia vs K)</span>
+        <span id="elbow-badge" style="color:var(--state-done);">Current K=3</span>
+      </div>
+      <canvas id="elbow-canvas" width="440" height="290"></canvas>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Iteration</div><div class="kpi-tile-val" id="k-iter">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Active K</div><div class="kpi-tile-val" id="k-num" style="color:var(--state-compare);">3</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Inertia (WCSS)</div><div class="kpi-tile-val" id="k-wcss" style="color:var(--state-pointer);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Phase</div><div class="kpi-tile-val" id="k-phase" style="font-size:15px;">-</div></div>
+  </div>
+
+  <p id="status" class="lab-status"></p>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1200">0.5×</option>
+        <option value="750" selected>1×</option>
+        <option value="350">2×</option>
+      </select>
+    </label>
+  </div>
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>&larr;</kbd> Prev &middot; <kbd>&rarr;</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">centroids = random_pick(X, K)  # initialize K centers</div>
+      <div class="code-line" data-line="1">labels = argmin_distance(X, centroids)  # E-step: assign</div>
+      <div class="code-line" data-line="2">new_c = [mean(X[labels == k]) for k in range(K)]  # M-step</div>
+      <div class="code-line" data-line="3">if new_c == centroids: break  # converged!</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">Total Points</span><span class="var-val" id="v-n">-</span></div>
+      <div class="var-row"><span class="var-name">Cluster Sizes</span><span class="var-val" id="v-sizes">-</span></div>
+      <div class="var-row"><span class="var-name">Current WCSS</span><span class="var-val" id="v-wcss">-</span></div>
+      <div class="var-row"><span class="var-name">Algorithm</span><span class="var-val">Unsupervised (EM)</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. Unsupervised Learning</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Unlike Supervised Learning, there is <strong>no target column <code>y</code></strong>. K-Means discovers hidden structure purely from how close points sit together.
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Inertia (WCSS)</h3>
+    <div class="formula-box">WCSS = &Sigma; ||x<sub>i</sub> &minus; &mu;<sub>cluster(i)</sub>||²</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Sum of squared distances from every point to its centroid. Every iteration is <strong>guaranteed</strong> to lower (or keep) WCSS until convergence!
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. The Elbow Method</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Adding more clusters <em>always</em> lowers WCSS. Plot WCSS for <code>K = 1..6</code> and pick the <strong>&ldquo;elbow&rdquo;</strong> where adding another cluster stops giving big improvement!
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. How do you choose the right value of K?</p>
+      <p class="interview-a">Use the <strong>Elbow Method</strong> (plot WCSS/Inertia vs K and look for the bend) and <strong>Silhouette Score</strong> (measures how tight each cluster is vs distance to the next cluster, ranging <code>−1</code> to <code>+1</code>).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Initialization</span>
+      <p class="interview-q">2. Why does random initialization hurt K-Means, and what fixes it?</p>
+      <p class="interview-a">Bad starting centroids can trap K-Means in a poor <strong>local minimum</strong>. <strong>K-Means++</strong> (default in scikit-learn) picks starting centroids far apart from each other, plus runs <code>n_init</code> restarts.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Classic Confusion</span>
+      <p class="interview-q">3. What is the difference between K-Means and KNN?</p>
+      <p class="interview-a"><strong>K-Means</strong> is <em>unsupervised clustering</em> (groups unlabeled data into K clusters). <strong>KNN</strong> is <em>supervised classification/regression</em> (predicts a label from K nearest labeled neighbors).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Preprocessing</span>
+      <p class="interview-q">4. Do you need Feature Scaling before K-Means?</p>
+      <p class="interview-a"><strong>Yes!</strong> Because it uses Euclidean distance — a feature with larger numeric scale dominates cluster assignment. Also remove extreme outliers because centroids use the <em>mean</em>.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Limitations</span>
+      <p class="interview-q">5. When does K-Means fail?</p>
+      <p class="interview-a">When clusters are <strong>non-spherical</strong> (rings, moons, elongated strips), vary wildly in size/density, or contain heavy outliers. Try <strong>DBSCAN</strong> or <strong>Gaussian Mixture Models (GMM)</strong> instead.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn</button>
+  <button class="tab-btn" data-tab="numpy">NumPy (from scratch)</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+
+X_scaled = StandardScaler().fit_transform(X)
+kmeans = KMeans(n_clusters=3, init="k-means++", n_init=10, random_state=42)
+labels = kmeans.fit_predict(X_scaled)
+
+print("Centroids:", kmeans.cluster_centers_)
+print("Inertia (WCSS):", kmeans.inertia_)</code></pre></div>
+<div class="tab-panel" id="tab-numpy" style="display:none"><pre><code>import numpy as np
+
+def kmeans(X, k=3, max_iter=20):
+    rng = np.random.default_rng(42)
+    centroids = X[rng.choice(len(X), k, replace=False)]
+    for _ in range(max_iter):
+        dists = np.linalg.norm(X[:, None] - centroids[None, :], axis=2)
+        labels = np.argmin(dists, axis=1)
+        new_c = np.array([X[labels == i].mean(axis=0) for i in range(k)])
+        if np.allclose(centroids, new_c):
+            break
+        centroids = new_c
+    return labels, centroids</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const COLORS = ["#22D3EE", "#F5B544", "#3DD68C", "#A78BFA", "#F87171"];
+  const PRESETS = {
+    blobs3: [
+      { x: 1.5, y: 2.2 }, { x: 2.1, y: 3.1 }, { x: 2.8, y: 2.0 }, { x: 1.9, y: 3.8 }, { x: 3.0, y: 3.2 }, { x: 2.4, y: 2.6 },
+      { x: 7.0, y: 2.3 }, { x: 7.8, y: 3.1 }, { x: 8.5, y: 2.1 }, { x: 7.4, y: 3.9 }, { x: 8.2, y: 3.3 }, { x: 6.8, y: 3.0 },
+      { x: 4.5, y: 7.2 }, { x: 5.2, y: 8.0 }, { x: 5.8, y: 6.9 }, { x: 4.8, y: 8.5 }, { x: 5.9, y: 7.7 }, { x: 4.1, y: 7.8 },
+    ],
+    blobs4: [
+      { x: 1.6, y: 2.0 }, { x: 2.4, y: 2.7 }, { x: 2.0, y: 1.4 }, { x: 2.8, y: 1.9 },
+      { x: 7.4, y: 1.8 }, { x: 8.2, y: 2.6 }, { x: 7.8, y: 1.2 }, { x: 8.6, y: 2.0 },
+      { x: 1.8, y: 7.5 }, { x: 2.6, y: 8.2 }, { x: 2.2, y: 6.9 }, { x: 3.0, y: 7.6 },
+      { x: 7.3, y: 7.4 }, { x: 8.1, y: 8.1 }, { x: 7.7, y: 6.8 }, { x: 8.5, y: 7.5 },
+    ],
+    stretched: [
+      { x: 1.5, y: 3.4 }, { x: 2.6, y: 3.6 }, { x: 3.8, y: 3.5 }, { x: 5.0, y: 3.7 }, { x: 6.2, y: 3.5 }, { x: 7.4, y: 3.6 }, { x: 8.5, y: 3.4 },
+      { x: 1.6, y: 6.4 }, { x: 2.7, y: 6.6 }, { x: 3.9, y: 6.5 }, { x: 5.1, y: 6.7 }, { x: 6.3, y: 6.5 }, { x: 7.5, y: 6.6 }, { x: 8.6, y: 6.4 },
+    ],
+  };
+
+  let points = PRESETS.blobs3.map((p) => ({ ...p }));
+  let K = 3;
+  let steps = [];
+  let elbowData = [];
+  let idx = 0;
+  let timer = 0;
+
+  const kmCanvas = document.getElementById("km-canvas");
+  const elbowCanvas = document.getElementById("elbow-canvas");
+  const kSlider = document.getElementById("k-slider");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const statusEl = document.getElementById("status");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+
+  const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+
+  function assign(pts, centroids) {
+    return pts.map((p) => {
+      let best = 0, bd = Infinity;
+      centroids.forEach((c, i) => {
+        const d = dist2(p, c);
+        if (d < bd) { bd = d; best = i; }
+      });
+      return best;
+    });
+  }
+
+  function wcss(pts, labels, centroids) {
+    return pts.reduce((acc, p, i) => acc + dist2(p, centroids[labels[i]]), 0);
+  }
+
+  function randomCentroids(k) {
+    const pool = [...points].sort(() => Math.random() - 0.5);
+    return pool.slice(0, k).map((p) => ({ x: p.x + (Math.random() - 0.5) * 1.4, y: p.y + (Math.random() - 0.5) * 1.4 }));
+  }
+
+  function buildElbow() {
+    elbowData = [];
+    for (let k = 1; k <= 6; k++) {
+      let bestW = Infinity;
+      for (let trial = 0; trial < 5; trial++) {
+        let cs = randomCentroids(k);
+        for (let it = 0; it < 12; it++) {
+          const labels = assign(points, cs);
+          cs = cs.map((c, j) => {
+            const g = points.filter((_, i) => labels[i] === j);
+            if (!g.length) return c;
+            return { x: g.reduce((a, p) => a + p.x, 0) / g.length, y: g.reduce((a, p) => a + p.y, 0) / g.length };
+          });
+        }
+        const labels = assign(points, cs);
+        bestW = Math.min(bestW, wcss(points, labels, cs));
+      }
+      elbowData.push({ k, w: bestW });
+    }
+  }
+
+  function buildSteps(initC) {
+    steps = [];
+    let cs = initC ? initC.map((c) => ({ ...c })) : randomCentroids(K);
+    let labels = new Array(points.length).fill(-1);
+    steps.push({ iter: 0, phase: "Init", line: 0, centroids: cs.map((c) => ({ ...c })), prevCentroids: null, labels: [...labels], wcss: null, done: false, msg: `Placed ${K} random starting centroids (★). Press Play to cluster!` });
+
+    for (let iter = 1; iter <= 10; iter++) {
+      const nextLabels = assign(points, cs);
+      const curW = wcss(points, nextLabels, cs);
+      steps.push({ iter, phase: "Assign", line: 1, centroids: cs.map((c) => ({ ...c })), prevCentroids: null, labels: [...nextLabels], wcss: curW, done: false, msg: `Iter ${iter} · Assign: each point joined its nearest centroid (WCSS = ${curW.toFixed(1)}).` });
+
+      const nextC = cs.map((c, j) => {
+        const g = points.filter((_, i) => nextLabels[i] === j);
+        if (!g.length) return { ...c };
+        return { x: g.reduce((a, p) => a + p.x, 0) / g.length, y: g.reduce((a, p) => a + p.y, 0) / g.length };
+      });
+      const moved = nextC.some((c, j) => Math.hypot(c.x - cs[j].x, c.y - cs[j].y) > 0.04);
+      const newW = wcss(points, nextLabels, nextC);
+
+      steps.push({
+        iter,
+        phase: moved ? "Move" : "Converged",
+        line: moved ? 2 : 3,
+        centroids: nextC.map((c) => ({ ...c })),
+        prevCentroids: cs.map((c) => ({ ...c })),
+        labels: [...nextLabels],
+        wcss: newW,
+        done: !moved,
+        msg: moved
+          ? `Iter ${iter} · Move: centroids slid to cluster averages (WCSS = ${newW.toFixed(1)}).`
+          : `Converged in ${iter} iteration(s)! Final WCSS = ${newW.toFixed(1)}.`,
+      });
+      cs = nextC;
+      labels = nextLabels;
+      if (!moved) break;
+    }
+    slider.max = String(steps.length - 1);
+    idx = 0;
+  }
+
+  function sizeCanvas(canvas, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 480));
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function drawClusters(s) {
+    const { ctx, W, H } = sizeCanvas(kmCanvas, 290);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const pad = 24;
+    const toX = (x) => pad + (x / 10) * (W - pad * 2);
+    const toY = (y) => H - pad - (y / 10) * (H - pad * 2);
+
+    // Subtle Voronoi territory shading after Init
+    if (s.phase !== "Init") {
+      const cell = 14;
+      for (let py = pad; py < H - pad; py += cell) {
+        for (let px = pad; px < W - pad; px += cell) {
+          const x = ((px + cell / 2 - pad) / (W - pad * 2)) * 10;
+          const y = ((H - pad - (py + cell / 2)) / (H - pad * 2)) * 10;
+          let best = 0, bd = Infinity;
+          s.centroids.forEach((c, ci) => { const d = dist2({ x, y }, c); if (d < bd) { bd = d; best = ci; } });
+          ctx.fillStyle = COLORS[best] + (isLight ? "1A" : "15");
+          ctx.fillRect(px, py, cell, cell);
+        }
+      }
+    }
+
+    // Lines from points to centroid
+    points.forEach((p, i) => {
+      const lbl = s.labels[i];
+      if (lbl < 0) return;
+      const c = s.centroids[lbl];
+      ctx.strokeStyle = COLORS[lbl] + "45";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(toX(p.x), toY(p.y)); ctx.lineTo(toX(c.x), toY(c.y)); ctx.stroke();
+    });
+
+    // Data points
+    points.forEach((p, i) => {
+      const lbl = s.labels[i];
+      ctx.beginPath();
+      ctx.arc(toX(p.x), toY(p.y), 6, 0, Math.PI * 2);
+      ctx.fillStyle = lbl >= 0 ? COLORS[lbl] : (isLight ? "#64748B" : "#8B98A9");
+      ctx.fill();
+      ctx.strokeStyle = isLight ? "#FFFFFF" : "#080B10";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    // Centroid trails
+    if (s.prevCentroids) {
+      s.prevCentroids.forEach((pc, ci) => {
+        const nc = s.centroids[ci];
+        ctx.strokeStyle = COLORS[ci];
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(toX(pc.x), toY(pc.y)); ctx.lineTo(toX(nc.x), toY(nc.y)); ctx.stroke();
+        ctx.setLineDash([]);
+      });
+    }
+
+    // Centroids (★ badges)
+    s.centroids.forEach((c, ci) => {
+      const cx = toX(c.x), cy = toY(c.y);
+      ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+      ctx.fillStyle = isLight ? "#FFFFFF" : "#0B0F14";
+      ctx.fill();
+      ctx.strokeStyle = COLORS[ci];
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = COLORS[ci];
+      ctx.font = "700 12px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("★", cx, cy + 4.5);
+      ctx.textAlign = "left";
+    });
+  }
+
+  function drawElbow() {
+    const { ctx, W, H } = sizeCanvas(elbowCanvas, 290);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 44, padR = 20, padT = 24, padB = 34;
+    const maxW = Math.max(...elbowData.map((d) => d.w), 1);
+    const toX = (k) => padL + ((k - 1) / 5) * (W - padL - padR);
+    const toY = (w) => H - padB - (w / maxW) * (H - padT - padB);
+
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * (H - padT - padB);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText((maxW * (1 - i / 4)).toFixed(0), 8, y + 3);
+    }
+
+    ctx.strokeStyle = "#22D3EE";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    elbowData.forEach((d, i) => { if (i === 0) ctx.moveTo(toX(d.k), toY(d.w)); else ctx.lineTo(toX(d.k), toY(d.w)); });
+    ctx.stroke();
+
+    elbowData.forEach((d) => {
+      const active = d.k === K;
+      ctx.beginPath(); ctx.arc(toX(d.k), toY(d.w), active ? 7.5 : 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = active ? "#F5B544" : "#22D3EE";
+      ctx.fill();
+      if (active) {
+        ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
+      }
+      ctx.fillStyle = active ? "#F5B544" : (isLight ? "#64748B" : "#8B98A9");
+      ctx.font = `${active ? "700" : "500"} 11px ui-monospace, monospace`;
+      ctx.fillText(`K=${d.k}`, toX(d.k) - 10, H - 12);
+    });
+  }
+
+  function render() {
+    const s = steps[idx];
+    if (!s) return;
+    drawClusters(s);
+    drawElbow();
+
+    const sizes = new Array(K).fill(0);
+    s.labels.forEach((l) => { if (l >= 0) sizes[l]++; });
+
+    document.getElementById("phase-badge").textContent = s.phase;
+    document.getElementById("elbow-badge").textContent = `Current K=${K}`;
+    document.getElementById("k-iter").textContent = String(s.iter);
+    document.getElementById("k-num").textContent = String(K);
+    document.getElementById("k-wcss").textContent = s.wcss === null ? "-" : s.wcss.toFixed(1);
+    document.getElementById("k-phase").textContent = s.phase;
+    document.getElementById("v-n").textContent = String(points.length);
+    document.getElementById("v-sizes").textContent = s.phase === "Init" ? "-" : sizes.join(" / ");
+    document.getElementById("v-wcss").textContent = s.wcss === null ? "-" : s.wcss.toFixed(2);
+
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.done ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach((el) => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx >= steps.length - 1) { stop(); return; }
+      idx += 1;
+      render();
+    }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      points = PRESETS[btn.dataset.preset].map((p) => ({ ...p }));
+      if (btn.dataset.preset === "blobs4") { K = 4; kSlider.value = "4"; }
+      else if (btn.dataset.preset === "blobs3") { K = 3; kSlider.value = "3"; }
+      else { K = 2; kSlider.value = "2"; }
+      document.getElementById("k-val").textContent = String(K);
+      stop();
+      buildElbow();
+      buildSteps();
+      render();
+    });
+  });
+
+  kSlider.addEventListener("input", () => {
+    K = Number(kSlider.value);
+    document.getElementById("k-val").textContent = String(K);
+    stop();
+    buildSteps();
+    render();
+  });
+
+  document.getElementById("rand-btn").addEventListener("click", () => {
+    stop();
+    buildSteps();
+    render();
+  });
+
+  prevBtn.addEventListener("click", () => { stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", () => { stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", () => { stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", () => { timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  buildElbow();
+  buildSteps([
+    { x: 5.0, y: 4.5 },
+    { x: 3.0, y: 5.5 },
+    { x: 6.5, y: 5.8 },
+  ]);
+  render();
+})();
+</script>
+{% endblock %}

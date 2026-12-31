@@ -84,7 +84,7 @@ ML_MODULES = [
                 "title": "K-Means Clustering",
                 "summary": "Step through Assign → Move Centroids and test bad random initializations.",
                 "difficulty": "Core",
-                "slug": None,
+                "slug": "kmeans",
             },
             {
                 "key": "pca",
