@@ -106,7 +106,7 @@ ML_MODULES = [
                 "title": "Gradient Descent (1D & Learning Rate)",
                 "summary": "Adjust learning rate α to compare slow convergence, optimal steps, and overshoot.",
                 "difficulty": "Core",
-                "slug": None,
+                "slug": "gradient_descent",
             },
             {
                 "key": "loss_functions",

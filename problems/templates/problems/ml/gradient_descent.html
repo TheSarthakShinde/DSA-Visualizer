@@ -1,0 +1,708 @@
+{% extends "problems/base.html" %}
+{% block title %}Gradient Descent Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip, .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 130px;
+    accent-color: var(--state-pointer);
+    cursor: pointer;
+  }
+
+  .ml-canvas-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px) { .ml-canvas-grid { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .ml-canvas-card canvas {
+    width: 100%;
+    height: 270px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] .ml-canvas-card canvas { background: #F8FAFC; }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .kpi-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi-tile-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .compare-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 780px) { .compare-3 { grid-template-columns: 1fr; } }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 04 &middot; Optimization Algorithms</div>
+<h1 class="ml-lab-title">Gradient Descent (1D &amp; Learning Rate)</h1>
+<p class="sub">Gradient Descent is the engine behind almost all of Machine Learning and Deep Learning. Adjust the <strong>learning rate (α)</strong> below to watch smooth convergence, painful crawling, bouncing overshoot, or total divergence!</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> You're standing on a <strong>foggy mountain</strong> trying to reach the lowest valley. You feel the slope under your boots (<strong>gradient</strong>) and step downhill. Tiny steps take forever; giant leaps launch you right across to the opposite hill!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Landscape:</span>
+    <button type="button" class="pill-btn is-active" data-fn="bowl">Convex Bowl (w²)</button>
+    <button type="button" class="pill-btn" data-fn="bumpy">Bumpy Valley (Local Minima)</button>
+    <span class="pill-label" style="margin-left:10px;">Try α:</span>
+    <button type="button" class="pill-btn" data-lr="0.04">Too Small (0.04)</button>
+    <button type="button" class="pill-btn is-active" data-lr="0.22">Optimal (0.22)</button>
+    <button type="button" class="pill-btn" data-lr="0.90">Overshoot (0.90)</button>
+    <button type="button" class="pill-btn" data-lr="1.08">Diverge! (1.08)</button>
+  </div>
+
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>α (LR) = <strong id="lr-val" style="color:var(--state-pointer);">0.22</strong></span>
+      <input type="range" id="lr-slider" min="0.02" max="1.12" step="0.02" value="0.22" />
+    </label>
+    <label class="slider-chip">
+      <span>Start w₀ = <strong id="w0-val" style="color:var(--state-compare);">-3.6</strong></span>
+      <input type="range" id="w0-slider" min="-4.2" max="4.2" step="0.2" value="-3.6" />
+    </label>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Loss Landscape L(w) &amp; Tangent Slope</span>
+        <span id="slope-badge" style="color:var(--state-pointer);">grad: -</span>
+      </div>
+      <canvas id="gd-canvas" width="540" height="270"></canvas>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Loss vs Iteration</span>
+        <span id="conv-badge" style="color:var(--state-done);">-</span>
+      </div>
+      <canvas id="loss-canvas" width="440" height="270"></canvas>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Weight (w)</div><div class="kpi-tile-val" id="k-w" style="color:var(--state-pointer);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Gradient dL/dw</div><div class="kpi-tile-val" id="k-g" style="color:var(--state-compare);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Loss L(w)</div><div class="kpi-tile-val" id="k-l">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Step Size (−α·g)</div><div class="kpi-tile-val" id="k-step" style="color:var(--state-done);">-</div></div>
+  </div>
+
+  <p id="status" class="lab-status"></p>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <button type="button" id="snap-btn" class="btn btn-outline">Jump to End</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="850">0.5×</option>
+        <option value="450" selected>1×</option>
+        <option value="200">2×</option>
+      </select>
+    </label>
+  </div>
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>&larr;</kbd> Prev &middot; <kbd>&rarr;</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">w = w0  # pick starting point</div>
+      <div class="code-line" data-line="1">grad = dL_dw(w)  # measure local slope</div>
+      <div class="code-line" data-line="2">w = w - lr * grad  # step downhill!</div>
+      <div class="code-line" data-line="3">if abs(grad) &lt; 0.02: break  # converged!</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">Formula</span><span class="var-val">w ← w − α · grad</span></div>
+      <div class="var-row"><span class="var-name">Learning Rate (α)</span><span class="var-val" id="v-lr">-</span></div>
+      <div class="var-row"><span class="var-name">Behavior</span><span class="var-val" id="v-beh">-</span></div>
+      <div class="var-row"><span class="var-name">Total Steps Run</span><span class="var-val" id="v-steps">-</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Learning Rate Comparison (Same Starting Point)</h2>
+<section class="lab-panel compare-3">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Too Small (α = 0.04)</div>
+    <div class="compare-stat" style="color:var(--state-pointer);" id="cmp-small">-</div>
+    <div style="font-size:13px;color:var(--muted);">Very safe but painfully slow to reach minimum.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Optimal (α = 0.22)</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="cmp-opt">-</div>
+    <div style="font-size:13px;color:var(--muted);">Fast, smooth drop directly to the valley floor.</div>
+  </div>
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Too Large (α = 1.08)</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="cmp-big">Diverges!</div>
+    <div style="font-size:13px;color:var(--muted);">Steps jump past the valley and loss explodes.</div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. Why Subtract the Gradient?</h3>
+    <div class="formula-box">w<sub>new</sub> = w &minus; &alpha; &middot; &nabla;L(w)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      If slope is <strong>positive</strong> (uphill right), subtracting moves <strong>left</strong>. If slope is <strong>negative</strong> (uphill left), subtracting a negative moves <strong>right</strong> — always downhill!
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Convex vs Non-Convex</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      <strong>Convex (Linear/Logistic):</strong> one smooth bowl — guaranteed global minimum.<br/>
+      <strong>Non-Convex (Deep Learning):</strong> bumpy landscape with local minima and saddle points!
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Convergence Condition</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      At the valley bottom, slope <code>dL/dw = 0</code>, so step size automatically shrinks to zero and the ball rests smoothly!
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Compare Batch, Stochastic (SGD), and Mini-Batch Gradient Descent.</p>
+      <p class="interview-a"><strong>Batch:</strong> uses all data per step (smooth, slow on huge data). <strong>SGD:</strong> 1 sample per step (fast, noisy). <strong>Mini-Batch (e.g. 32–256):</strong> best balance — fast GPU vectorization + stable updates.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Hyperparameters</span>
+      <p class="interview-q">2. What happens if learning rate α is too high vs too low?</p>
+      <p class="interview-a"><strong>Too low:</strong> crawls slowly and wastes compute. <strong>Too high:</strong> bounces across the valley or diverges to <code>NaN</code>. Fix with learning-rate schedulers (cosine decay) or Adam.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Deep Learning</span>
+      <p class="interview-q">3. What is a Saddle Point and why is it harder than local minima?</p>
+      <p class="interview-a">A point where the gradient is <code>0</code> — curving up in one direction and down in another (like a horse saddle). It stalls plain GD; <strong>Momentum / Adam</strong> help push straight through it.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Preprocessing</span>
+      <p class="interview-q">4. Why does Feature Scaling speed up Gradient Descent?</p>
+      <p class="interview-a">Unscaled features stretch the bowl into a narrow canyon, causing GD to zig-zag back and forth instead of heading straight for the minimum.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Optimizers</span>
+      <p class="interview-q">5. Why is Adam usually preferred over vanilla SGD in practice?</p>
+      <p class="interview-a"><strong>Adam</strong> combines <strong>Momentum</strong> (remembers past velocity to smooth zig-zags) and <strong>RMSProp</strong> (adapts learning rate per parameter), converging faster with less tuning.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="numpy">NumPy (1D Gradient Descent)</button>
+  <button class="tab-btn" data-tab="sklearn">scikit-learn SGD</button>
+</div>
+<div class="tab-panel" id="tab-numpy"><pre><code>w = -3.6
+lr = 0.22
+
+for step in range(25):
+    grad = 2 * w              # derivative of w**2
+    w = w - lr * grad
+    loss = w ** 2
+    if abs(grad) &lt; 0.02:
+        break
+print(f"Converged at w={w:.4f}, loss={loss:.6f}")</code></pre></div>
+<div class="tab-panel" id="tab-sklearn" style="display:none"><pre><code>from sklearn.linear_model import SGDRegressor
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+sgd = Pipeline([
+    ("scaler", StandardScaler()),
+    ("model", SGDRegressor(learning_rate="invscaling", eta0=0.01, max_iter=1000)),
+])
+sgd.fit(X_train, y_train)</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const FNS = {
+    bowl: {
+      f: (w) => w * w,
+      df: (w) => 2 * w,
+      minW: 0,
+      yMax: 22,
+    },
+    bumpy: {
+      f: (w) => 0.45 * w * w + 2.4 * Math.sin(w * 1.45) + 3.0,
+      df: (w) => 0.9 * w + 2.4 * 1.45 * Math.cos(w * 1.45),
+      minW: -1.03,
+      yMax: 16,
+    },
+  };
+
+  let fnName = "bowl";
+  let lr = 0.22;
+  let w0 = -3.6;
+  let steps = [];
+  let idx = 0;
+  let timer = 0;
+
+  const gdCanvas = document.getElementById("gd-canvas");
+  const lossCanvas = document.getElementById("loss-canvas");
+  const lrSlider = document.getElementById("lr-slider");
+  const w0Slider = document.getElementById("w0-slider");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const snapBtn = document.getElementById("snap-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const statusEl = document.getElementById("status");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+
+  function simulate(rate) {
+    const fn = FNS[fnName];
+    const out = [];
+    let w = w0;
+    const maxSteps = 26;
+    for (let i = 0; i <= maxSteps; i++) {
+      const loss = fn.f(w);
+      const grad = fn.df(w);
+      const delta = -rate * grad;
+      const diverged = !Number.isFinite(loss) || Math.abs(w) > 8.5;
+      const converged = !diverged && Math.abs(grad) < 0.06 && i > 0;
+      out.push({ i, w, loss, grad, delta, diverged, converged });
+      if (diverged || converged) break;
+      w = w + delta;
+    }
+    return out;
+  }
+
+  function updateCompare() {
+    const s = simulate(0.04);
+    const o = simulate(0.22);
+    const b = simulate(1.08);
+    const labelOf = (arr) => arr[arr.length - 1].diverged ? "Diverges!" : (arr[arr.length - 1].converged ? `${arr.length - 1} steps` : `>${arr.length - 1} steps`);
+    document.getElementById("cmp-small").textContent = labelOf(s);
+    document.getElementById("cmp-opt").textContent = labelOf(o);
+    document.getElementById("cmp-big").textContent = labelOf(b);
+  }
+
+  function build() {
+    steps = simulate(lr);
+    updateCompare();
+    slider.max = String(Math.max(0, steps.length - 1));
+    idx = Math.min(idx, steps.length - 1);
+  }
+
+  function sizeCanvas(canvas, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 480));
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function drawLandscape(cur) {
+    const fn = FNS[fnName];
+    const { ctx, W, H } = sizeCanvas(gdCanvas, 270);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 36, padR = 18, padT = 22, padB = 30;
+    const toX = (w) => padL + ((w + 5) / 10) * (W - padL - padR);
+    const toY = (y) => H - padB - (Math.min(fn.yMax, Math.max(-0.5, y)) / fn.yMax) * (H - padT - padB);
+
+    // Subtle grid
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    for (let w = -4; w <= 4; w += 2) {
+      ctx.beginPath(); ctx.moveTo(toX(w), padT); ctx.lineTo(toX(w), H - padB); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(String(w), toX(w) - 4, H - 10);
+    }
+
+    // Function curve
+    ctx.save();
+    ctx.strokeStyle = "#22D3EE";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= 140; i++) {
+      const w = -5 + (i / 140) * 10;
+      const y = fn.f(w);
+      if (i === 0) ctx.moveTo(toX(w), toY(y));
+      else ctx.lineTo(toX(w), toY(y));
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Global minimum dot
+    ctx.beginPath();
+    ctx.arc(toX(fn.minW), toY(fn.f(fn.minW)), 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#3DD68C";
+    ctx.fill();
+
+    // Jump path up to idx
+    ctx.strokeStyle = "rgba(245, 181, 68, 0.72)";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    for (let i = 0; i <= idx; i++) {
+      const px = toX(Math.max(-5, Math.min(5, steps[i].w)));
+      const py = toY(steps[i].loss);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Tangent slope line at current w
+    if (!cur.diverged && Math.abs(cur.w) <= 5) {
+      const dw = 1.05;
+      ctx.strokeStyle = "rgba(248, 113, 113, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(toX(cur.w - dw), toY(cur.loss - cur.grad * dw));
+      ctx.lineTo(toX(cur.w + dw), toY(cur.loss + cur.grad * dw));
+      ctx.stroke();
+    }
+
+    // Past & current dots
+    for (let i = 0; i <= idx; i++) {
+      const s = steps[i];
+      const clampedW = Math.max(-5, Math.min(5, s.w));
+      ctx.beginPath();
+      ctx.arc(toX(clampedW), toY(s.loss), i === idx ? 7.5 : 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = i === idx ? (s.diverged ? "#F87171" : s.converged ? "#3DD68C" : "#F5B544") : "rgba(245,181,68,0.7)";
+      ctx.fill();
+      if (i === idx) { ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke(); }
+    }
+  }
+
+  function drawLoss(cur) {
+    const { ctx, W, H } = sizeCanvas(lossCanvas, 270);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 42, padR = 18, padT = 22, padB = 30;
+    const maxI = Math.max(1, steps.length - 1);
+    const maxL = Math.max(...steps.map((s) => Math.min(s.loss, 50)), 1);
+    const toX = (i) => padL + (i / maxI) * (W - padL - padR);
+    const toY = (l) => H - padB - (Math.min(l, 50) / maxL) * (H - padT - padB);
+
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * (H - padT - padB);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText((maxL * (1 - i / 4)).toFixed(1), 6, y + 3);
+    }
+
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, "rgba(61, 214, 140, 0.25)");
+    grad.addColorStop(1, "rgba(61, 214, 140, 0.0)");
+    ctx.beginPath();
+    ctx.moveTo(toX(0), H - padB);
+    for (let i = 0; i <= idx; i++) ctx.lineTo(toX(steps[i].i), toY(steps[i].loss));
+    ctx.lineTo(toX(cur.i), H - padB);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = cur.diverged ? "#F87171" : "#3DD68C";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i <= idx; i++) {
+      if (i === 0) ctx.moveTo(toX(steps[i].i), toY(steps[i].loss));
+      else ctx.lineTo(toX(steps[i].i), toY(steps[i].loss));
+    }
+    ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(toX(cur.i), toY(cur.loss), 6, 0, Math.PI * 2);
+    ctx.fillStyle = cur.diverged ? "#F87171" : "#F5B544"; ctx.fill();
+  }
+
+  function render() {
+    const cur = steps[idx];
+    if (!cur) return;
+    drawLandscape(cur);
+    drawLoss(cur);
+
+    document.getElementById("lr-val").textContent = lr.toFixed(2);
+    document.getElementById("w0-val").textContent = w0.toFixed(1);
+    document.getElementById("slope-badge").textContent = `grad: ${cur.grad.toFixed(2)}`;
+    document.getElementById("k-w").textContent = cur.w.toFixed(2);
+    document.getElementById("k-g").textContent = cur.grad.toFixed(2);
+    document.getElementById("k-l").textContent = cur.loss.toFixed(2);
+    document.getElementById("k-step").textContent = `${cur.delta >= 0 ? "+" : ""}${cur.delta.toFixed(2)}`;
+    document.getElementById("v-lr").textContent = lr.toFixed(2);
+    document.getElementById("v-steps").textContent = String(steps.length - 1);
+
+    const last = steps[steps.length - 1];
+    const beh = last.diverged ? "Diverging!" : lr < 0.08 ? "Slow crawl" : lr > 0.78 ? "Overshooting" : "Smooth drop";
+    document.getElementById("v-beh").textContent = beh;
+    document.getElementById("conv-badge").textContent = beh;
+    document.getElementById("conv-badge").style.color = last.diverged ? "var(--state-error)" : "var(--state-done)";
+
+    statusEl.textContent = cur.diverged
+      ? `Diverged at step ${cur.i}! α=${lr.toFixed(2)} is too big — ball escaped the valley.`
+      : cur.converged
+      ? `Converged in ${cur.i} step(s)! w = ${cur.w.toFixed(3)}, Loss = ${cur.loss.toFixed(4)}.`
+      : `Step ${cur.i}: w=${cur.w.toFixed(2)}, grad=${cur.grad.toFixed(2)} → next jump ${cur.delta >= 0 ? "+" : ""}${cur.delta.toFixed(2)}`;
+    statusEl.style.color = cur.diverged ? "var(--state-error)" : cur.converged ? "var(--state-done)" : "var(--state-compare)";
+
+    const ln = cur.i === 0 ? 0 : cur.converged ? 3 : (cur.i % 2 === 1 ? 1 : 2);
+    lines.forEach((el) => el.classList.toggle("is-active", Number(el.dataset.line) === ln));
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx >= steps.length - 1) { stop(); return; }
+      idx += 1;
+      render();
+    }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-fn]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      fnName = btn.dataset.fn;
+      document.querySelectorAll("[data-fn]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      stop(); idx = 0; build(); render();
+    });
+  });
+
+  document.querySelectorAll("[data-lr]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      lr = Number(btn.dataset.lr);
+      lrSlider.value = String(lr);
+      document.querySelectorAll("[data-lr]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      stop(); build(); idx = Math.min(steps.length - 1, 6); render();
+    });
+  });
+
+  lrSlider.addEventListener("input", () => {
+    lr = Number(lrSlider.value);
+    document.querySelectorAll("[data-lr]").forEach((b) => b.classList.toggle("is-active", Math.abs(Number(b.dataset.lr) - lr) < 0.001));
+    stop(); build(); render();
+  });
+
+  w0Slider.addEventListener("input", () => {
+    w0 = Number(w0Slider.value);
+    stop(); build(); render();
+  });
+
+  prevBtn.addEventListener("click", () => { stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", () => { stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", () => { stop(); idx = 0; render(); });
+  snapBtn.addEventListener("click", () => { stop(); idx = steps.length - 1; render(); });
+  playBtn.addEventListener("click", () => { timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  build();
+  idx = Math.min(4, steps.length - 1);
+  render();
+})();
+</script>
+{% endblock %}
