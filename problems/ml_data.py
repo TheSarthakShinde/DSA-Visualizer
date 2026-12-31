@@ -41,7 +41,7 @@ ML_MODULES = [
                 "title": "Linear Regression",
                 "summary": "Click to add points, watch the best-fit line tilt, and see residuals & MSE shrink.",
                 "difficulty": "Core",
-                "slug": None,
+                "slug": "linear_regression",
             },
             {
                 "key": "logistic_regression",

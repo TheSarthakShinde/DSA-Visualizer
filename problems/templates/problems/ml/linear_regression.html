@@ -1,0 +1,820 @@
+{% extends "problems/base.html" %}
+{% block title %}Linear Regression Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 110px;
+    accent-color: var(--state-compare);
+    cursor: pointer;
+  }
+
+  .ml-canvas-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px) { .ml-canvas-grid { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .ml-canvas-card canvas {
+    width: 100%;
+    height: 270px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  #scatter-canvas { cursor: crosshair; }
+  :root[data-theme="light"] .ml-canvas-card canvas { background: #F8FAFC; }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .mini-check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    cursor: pointer;
+    display: inline-grid;
+    place-content: center;
+    vertical-align: middle;
+  }
+  .mini-check::after {
+    content: "";
+    width: 8px;
+    height: 5px;
+    border-left: 2px solid #0B0F14;
+    border-bottom: 2px solid #0B0F14;
+    transform: translateY(-1px) rotate(-45deg) scale(0);
+    opacity: 0;
+    transition: transform 0.14s ease, opacity 0.12s ease;
+  }
+  .mini-check:checked {
+    background: var(--state-compare);
+    border-color: var(--state-compare);
+  }
+  .mini-check:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); opacity: 1; }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .kpi-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi-tile-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 02 &middot; Supervised Learning</div>
+<h1 class="ml-lab-title">Linear Regression</h1>
+<p class="sub">Predict a continuous number using the best-fitting straight line <code>ŷ = w·x + b</code>. <strong>Click anywhere on the plot</strong> to add your own points and watch the line learn epoch by epoch.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Think of predicting exam score from hours studied. You start with a flat guess line, draw vertical red strings to every real student score (<strong>errors / residuals</strong>), and slowly tilt the line until the total string length squared (<strong>MSE loss</strong>) is as small as possible.
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Presets:</span>
+    <button type="button" class="pill-btn is-active" data-preset="hours">Hours vs Score</button>
+    <button type="button" class="pill-btn" data-preset="house">House Size vs Price</button>
+    <button type="button" class="pill-btn" data-preset="outlier">With Outlier</button>
+    <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="pill-btn" id="undo-btn">Undo Point</button>
+      <button type="button" class="pill-btn" id="clear-btn">Reset Points</button>
+    </div>
+  </div>
+
+  <div class="controls-strip">
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
+      <label class="slider-chip">
+        <span>α (LR) = <strong id="lr-val" style="color:var(--text);">0.012</strong></span>
+        <input type="range" id="lr-slider" min="0.002" max="0.042" step="0.002" value="0.012" />
+      </label>
+      <label class="slider-chip">
+        <span>Epochs = <strong id="ep-val" style="color:var(--text);">60</strong></span>
+        <input type="range" id="ep-slider" min="15" max="100" step="5" value="60" />
+      </label>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;">
+        <input type="checkbox" id="show-res" class="mini-check" checked /> Show Residuals
+      </label>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;">
+        <input type="checkbox" id="show-ols" class="mini-check" checked /> Show Best Fit (OLS)
+      </label>
+    </div>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Scatter Plot &amp; Fitting Line (click to add dot)</span>
+        <span id="eq-label" style="color:var(--state-compare);">ŷ = 0.00x + 0.00</span>
+      </div>
+      <canvas id="scatter-canvas" width="560" height="270"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>Data points</span>
+        <span><span class="legend-dot" style="background:#F5B544;"></span>Current line</span>
+        <span><span class="legend-dot" style="background:#F87171;"></span>Residual error</span>
+        <span><span class="legend-dot" style="background:#3DD68C;"></span>Exact OLS line</span>
+      </div>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>MSE Loss Curve (Error vs Epoch)</span>
+        <span id="loss-drop-badge" style="color:var(--state-done);">-</span>
+      </div>
+      <canvas id="loss-canvas" width="460" height="270"></canvas>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Slope (w)</div><div class="kpi-tile-val" id="k-w" style="color:var(--state-pointer);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Intercept (b)</div><div class="kpi-tile-val" id="k-b">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">MSE Loss</div><div class="kpi-tile-val" id="k-mse" style="color:var(--state-error);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">R² Score</div><div class="kpi-tile-val" id="k-r2" style="color:var(--state-done);">-</div></div>
+  </div>
+
+  <p id="status" class="lab-status"></p>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <button type="button" id="snap-btn" class="btn btn-outline">Jump to Converged</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="260">0.5×</option>
+        <option value="120" selected>1×</option>
+        <option value="50">2×</option>
+      </select>
+    </label>
+  </div>
+  <div class="slider-row">
+    <span id="step-label">Epoch 0 / 60</span>
+    <input type="range" id="step-slider" min="0" max="60" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>&larr;</kbd> Prev &middot; <kbd>&rarr;</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">w, b = 0.0, 0.0  # start with a flat guess</div>
+      <div class="code-line" data-line="1">y_pred = w * X + b  # predicted values</div>
+      <div class="code-line" data-line="2">err = y_pred - y; mse = mean(err ** 2)</div>
+      <div class="code-line" data-line="3">dw = (2/n) * sum(err * X); db = (2/n) * sum(err)</div>
+      <div class="code-line" data-line="4">w -= lr * dw; b -= lr * db  # nudge line closer</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">Data Points (n)</span><span class="var-val" id="v-n">-</span></div>
+      <div class="var-row"><span class="var-name">Gradients (dw, db)</span><span class="var-val" id="v-grad">-</span></div>
+      <div class="var-row"><span class="var-name">OLS Target (w*, b*)</span><span class="var-val" id="v-ols">-</span></div>
+      <div class="var-row"><span class="var-name">Current MSE</span><span class="var-val" id="v-mse">-</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. The Line Equation</h3>
+    <div class="formula-box">ŷ = w · x + b</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      <strong>w (slope / weight):</strong> how steep the line is — how much <code>y</code> increases when <code>x</code> goes up by 1. <strong>b (intercept / bias):</strong> where the line crosses <code>x = 0</code>.
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Measuring Error (MSE)</h3>
+    <div class="formula-box">MSE = (1/n) Σ (ŷ − y)²</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Squaring errors stops positive and negative errors from canceling out, and punishes big misses much harder than small ones!
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. How the Line Learns</h3>
+    <div class="formula-box">w = w − α · ∂MSE/∂w<br/>b = b − α · ∂MSE/∂b</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Gradient Descent computes which direction reduces MSE and takes a small step controlled by <strong>learning rate α</strong>. Too small = slow; too big = line jumps wildly!
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. What are the core assumptions of Linear Regression?</p>
+      <p class="interview-a"><strong>LINE:</strong> <strong>L</strong>inearity (straight-line relationship), <strong>I</strong>ndependence of errors, <strong>N</strong>ormality of residuals, and <strong>E</strong>qual variance (homoscedasticity) — plus low multicollinearity between features.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Metrics</span>
+      <p class="interview-q">2. Why is R² alone not enough — when do you use Adjusted R²?</p>
+      <p class="interview-a">Adding <em>any</em> useless feature never decreases R². <strong>Adjusted R²</strong> penalizes extra features that don't actually improve predictions, so it's much safer for comparing models with different feature counts.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Loss Functions</span>
+      <p class="interview-q">3. MSE vs MAE — what's the practical difference?</p>
+      <p class="interview-a"><strong>MSE</strong> squares errors, so it's smooth/differentiable but heavily pulled by outliers. <strong>MAE</strong> treats errors linearly (more robust to outliers) but isn't smooth at 0. <strong>Huber Loss</strong> blends both!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Training</span>
+      <p class="interview-q">4. When should you use OLS (closed-form) vs Gradient Descent?</p>
+      <p class="interview-a">Use <strong>OLS (Normal Equation)</strong> when the number of features is small (&lt; ~10,000). Use <strong>Gradient Descent</strong> when datasets or feature counts are very large because matrix inversion takes <code>O(d³)</code> time.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Outliers</span>
+      <p class="interview-q">5. Why does a single outlier tilt a Linear Regression line so badly?</p>
+      <p class="interview-a">Try the <strong>With Outlier</strong> preset above! Because MSE squares residuals, one point 5 units off costs <strong>25×</strong> more than a point 1 unit off, forcing the line to rotate toward it.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn</button>
+  <button class="tab-btn" data-tab="numpy">NumPy (from scratch)</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error, r2_score
+
+model = LinearRegression()
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+print("Slope (w):", model.coef_, "Intercept (b):", model.intercept_)
+print("MSE:", mean_squared_error(y_test, y_pred))
+print("R2:", r2_score(y_test, y_pred))</code></pre></div>
+<div class="tab-panel" id="tab-numpy" style="display:none"><pre><code>import numpy as np
+
+w, b = 0.0, 0.0
+lr = 0.012
+for epoch in range(60):
+    y_pred = w * X + b
+    err = y_pred - y
+    dw = (2 / len(X)) * np.sum(err * X)
+    db = (2 / len(X)) * np.sum(err)
+    w -= lr * dw
+    b -= lr * db</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const PRESETS = {
+    hours: [
+      { x: 1.0, y: 2.0 }, { x: 2.0, y: 3.1 }, { x: 3.0, y: 3.8 }, { x: 4.0, y: 5.2 },
+      { x: 5.0, y: 6.0 }, { x: 6.2, y: 6.8 }, { x: 7.4, y: 8.1 }, { x: 8.5, y: 8.9 },
+    ],
+    house: [
+      { x: 1.2, y: 2.4 }, { x: 2.3, y: 3.5 }, { x: 3.4, y: 4.9 }, { x: 4.8, y: 5.7 },
+      { x: 5.5, y: 7.1 }, { x: 7.0, y: 7.9 }, { x: 8.2, y: 9.2 },
+    ],
+    outlier: [
+      { x: 1.0, y: 2.1 }, { x: 2.0, y: 2.9 }, { x: 3.0, y: 3.8 }, { x: 4.0, y: 4.9 },
+      { x: 5.0, y: 5.8 }, { x: 6.0, y: 6.7 }, { x: 8.6, y: 2.1 },
+    ],
+  };
+
+  let activePreset = "hours";
+  let points = PRESETS.hours.map((p) => ({ ...p }));
+  let lr = 0.012;
+  let totalEpochs = 60;
+  let showRes = true;
+  let showOls = true;
+  let history = [];
+  let ols = { w: 0, b: 0 };
+  let idx = 0;
+  let timer = 0;
+
+  const scatterCanvas = document.getElementById("scatter-canvas");
+  const lossCanvas = document.getElementById("loss-canvas");
+  const lrSlider = document.getElementById("lr-slider");
+  const epSlider = document.getElementById("ep-slider");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const snapBtn = document.getElementById("snap-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const statusEl = document.getElementById("status");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+
+  function computeOLS(pts) {
+    if (pts.length < 2) return { w: 0, b: pts[0]?.y || 0 };
+    const mx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+    const my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    let num = 0, den = 0;
+    pts.forEach((p) => { num += (p.x - mx) * (p.y - my); den += (p.x - mx) ** 2; });
+    const w = den === 0 ? 0 : num / den;
+    return { w, b: my - w * mx };
+  }
+
+  function metrics(pts, w, b) {
+    const n = pts.length;
+    const my = pts.reduce((a, p) => a + p.y, 0) / n;
+    let sse = 0, sst = 0;
+    pts.forEach((p) => {
+      const pred = w * p.x + b;
+      sse += (pred - p.y) ** 2;
+      sst += (p.y - my) ** 2;
+    });
+    const mse = sse / n;
+    const r2 = sst === 0 ? 1 : 1 - sse / sst;
+    return { mse, r2 };
+  }
+
+  function train() {
+    ols = computeOLS(points);
+    history = [];
+    let w = 0.0, b = 0.0;
+    const n = points.length;
+    for (let ep = 0; ep <= totalEpochs; ep++) {
+      let dw = 0, db = 0;
+      points.forEach((p) => {
+        const err = (w * p.x + b) - p.y;
+        dw += err * p.x;
+        db += err;
+      });
+      dw = (2 / n) * dw;
+      db = (2 / n) * db;
+      const m = metrics(points, w, b);
+      history.push({ ep, w, b, dw, db, mse: m.mse, r2: m.r2 });
+      w -= lr * dw;
+      b -= lr * db;
+      if (!Number.isFinite(w) || !Number.isFinite(b) || Math.abs(w) > 500) {
+        break;
+      }
+    }
+    slider.max = String(history.length - 1);
+    if (idx >= history.length) idx = history.length - 1;
+  }
+
+  function sizeCanvas(canvas, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 500));
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function scatterMap(W, H) {
+    const padL = 38, padR = 18, padT = 18, padB = 30;
+    const toX = (x) => padL + (x / 10) * (W - padL - padR);
+    const toY = (y) => H - padB - (y / 10) * (H - padT - padB);
+    const fromX = (px) => Math.max(0.2, Math.min(9.8, ((px - padL) / (W - padL - padR)) * 10));
+    const fromY = (py) => Math.max(0.2, Math.min(9.8, ((H - padB - py) / (H - padT - padB)) * 10));
+    return { padL, padR, padT, padB, toX, toY, fromX, fromY };
+  }
+
+  function drawScatter(step) {
+    const { ctx, W, H } = sizeCanvas(scatterCanvas, 270);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const m = scatterMap(W, H);
+
+    // Subtle grid
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.07)" : "rgba(255,255,255,0.05)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i += 2) {
+      ctx.beginPath(); ctx.moveTo(m.toX(i), m.padT); ctx.lineTo(m.toX(i), H - m.padB); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(m.padL, m.toY(i)); ctx.lineTo(W - m.padR, m.toY(i)); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(String(i), m.toX(i) - 3, H - 12);
+      ctx.fillText(String(i), 12, m.toY(i) + 3);
+    }
+
+    // Exact OLS target line
+    if (showOls) {
+      ctx.save();
+      ctx.strokeStyle = isLight ? "rgba(21,128,61,0.55)" : "rgba(61,214,140,0.55)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(m.toX(0), m.toY(ols.b));
+      ctx.lineTo(m.toX(10), m.toY(ols.w * 10 + ols.b));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Residual lines
+    if (showRes) {
+      points.forEach((p) => {
+        const pred = step.w * p.x + step.b;
+        ctx.strokeStyle = "rgba(248, 113, 113, 0.72)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(m.toX(p.x), m.toY(p.y));
+        ctx.lineTo(m.toX(p.x), m.toY(pred));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+    }
+
+    // Current regression line
+    ctx.save();
+    ctx.strokeStyle = "#F5B544";
+    ctx.lineWidth = 2.8;
+    ctx.shadowColor = isLight ? "transparent" : "rgba(245, 181, 68, 0.35)";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(m.toX(0), m.toY(step.b));
+    ctx.lineTo(m.toX(10), m.toY(step.w * 10 + step.b));
+    ctx.stroke();
+    ctx.restore();
+
+    // Points
+    points.forEach((p) => {
+      ctx.beginPath();
+      ctx.arc(m.toX(p.x), m.toY(p.y), 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#22D3EE";
+      ctx.fill();
+      ctx.strokeStyle = isLight ? "#FFFFFF" : "#080B10";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    });
+  }
+
+  function drawLoss(step) {
+    const { ctx, W, H } = sizeCanvas(lossCanvas, 270);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 44, padR = 18, padT = 22, padB = 30;
+    const maxEp = Math.max(1, history.length - 1);
+    const maxLoss = Math.max(...history.map((h) => h.mse), 0.5);
+    const toX = (ep) => padL + (ep / maxEp) * (W - padL - padR);
+    const toY = (l) => H - padB - (Math.min(l, maxLoss) / maxLoss) * (H - padT - padB);
+
+    // Horizontal grid lines
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * (H - padT - padB);
+      const val = maxLoss * (1 - i / 4);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(val >= 10 ? val.toFixed(0) : val.toFixed(1), 8, y + 3);
+    }
+
+    // Ghost full curve
+    ctx.strokeStyle = isLight ? "rgba(100,116,139,0.25)" : "rgba(139,152,169,0.22)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    history.forEach((h, i) => { if (i === 0) ctx.moveTo(toX(h.ep), toY(h.mse)); else ctx.lineTo(toX(h.ep), toY(h.mse)); });
+    ctx.stroke();
+
+    // Area gradient under active curve
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, "rgba(34, 211, 238, 0.28)");
+    grad.addColorStop(1, "rgba(34, 211, 238, 0.0)");
+    ctx.beginPath();
+    ctx.moveTo(toX(0), H - padB);
+    for (let i = 0; i <= idx; i++) ctx.lineTo(toX(history[i].ep), toY(history[i].mse));
+    ctx.lineTo(toX(step.ep), H - padB);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Active line
+    ctx.strokeStyle = "#22D3EE";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= idx; i++) {
+      if (i === 0) ctx.moveTo(toX(history[i].ep), toY(history[i].mse));
+      else ctx.lineTo(toX(history[i].ep), toY(history[i].mse));
+    }
+    ctx.stroke();
+
+    // Current dot
+    ctx.beginPath();
+    ctx.arc(toX(step.ep), toY(step.mse), 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#F5B544";
+    ctx.fill();
+
+    ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.fillText("Epoch →", W - padR - 50, H - 10);
+  }
+
+  function render() {
+    const step = history[idx];
+    if (!step) return;
+    drawScatter(step);
+    drawLoss(step);
+
+    const startMse = history[0].mse || 1;
+    const dropPct = ((startMse - step.mse) / startMse) * 100;
+    document.getElementById("loss-drop-badge").textContent = dropPct > 0 ? `MSE −${dropPct.toFixed(1)}%` : "start";
+    document.getElementById("eq-label").textContent = `ŷ = ${step.w.toFixed(2)}x ${step.b >= 0 ? "+" : "−"} ${Math.abs(step.b).toFixed(2)}`;
+    document.getElementById("k-w").textContent = step.w.toFixed(2);
+    document.getElementById("k-b").textContent = step.b.toFixed(2);
+    document.getElementById("k-mse").textContent = step.mse.toFixed(2);
+    document.getElementById("k-r2").textContent = step.r2.toFixed(2);
+    document.getElementById("v-n").textContent = String(points.length);
+    document.getElementById("v-grad").textContent = `(${step.dw.toFixed(2)}, ${step.db.toFixed(2)})`;
+    document.getElementById("v-ols").textContent = `(${ols.w.toFixed(2)}, ${ols.b.toFixed(2)})`;
+    document.getElementById("v-mse").textContent = step.mse.toFixed(3);
+
+    const diverging = step.mse > history[0].mse * 3 && idx > 2;
+    statusEl.textContent = diverging
+      ? `Learning rate α=${lr.toFixed(3)} is too high — loss is exploding! Lower α and replay.`
+      : idx === 0
+      ? "Epoch 0: Starting with a flat guess line (w=0, b=0). Press Play to watch it fit!"
+      : idx === history.length - 1
+      ? `Done! Fitted ŷ = ${step.w.toFixed(2)}x + ${step.b.toFixed(2)} with R² = ${step.r2.toFixed(2)}.`
+      : `Epoch ${step.ep}: MSE = ${step.mse.toFixed(3)}, R² = ${step.r2.toFixed(2)} — line tilting closer to dots.`;
+    statusEl.style.color = diverging ? "var(--state-error)" : idx === history.length - 1 ? "var(--state-done)" : "var(--state-compare)";
+
+    const lineNum = idx === 0 ? 0 : idx === history.length - 1 ? 4 : ((idx - 1) % 4) + 1;
+    lines.forEach((el) => el.classList.toggle("is-active", Number(el.dataset.line) === lineNum));
+    slider.value = String(idx);
+    stepLabel.textContent = `Epoch ${step.ep} / ${history.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= history.length - 1;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer) return;
+    if (idx >= history.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx >= history.length - 1) { stop(); return; }
+      idx += 1;
+      render();
+    }, Number(speedSel.value));
+  }
+
+  scatterCanvas.addEventListener("click", (e) => {
+    const rect = scatterCanvas.getBoundingClientRect();
+    const m = scatterMap(rect.width, 270);
+    const x = m.fromX(e.clientX - rect.left);
+    const y = m.fromY(e.clientY - rect.top);
+    points.push({ x, y });
+    train();
+    render();
+  });
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activePreset = btn.dataset.preset;
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      points = PRESETS[activePreset].map((p) => ({ ...p }));
+      stop();
+      idx = 12;
+      train();
+      render();
+    });
+  });
+
+  document.getElementById("undo-btn").addEventListener("click", () => {
+    if (points.length <= 2) return;
+    points.pop();
+    train();
+    render();
+  });
+
+  document.getElementById("clear-btn").addEventListener("click", () => {
+    points = PRESETS[activePreset].map((p) => ({ ...p }));
+    stop();
+    idx = 0;
+    train();
+    render();
+  });
+
+  lrSlider.addEventListener("input", () => {
+    lr = Number(lrSlider.value);
+    document.getElementById("lr-val").textContent = lr.toFixed(3).replace(/0$/, "");
+    stop();
+    train();
+    render();
+  });
+
+  epSlider.addEventListener("input", () => {
+    totalEpochs = Number(epSlider.value);
+    document.getElementById("ep-val").textContent = String(totalEpochs);
+    stop();
+    train();
+    render();
+  });
+
+  document.getElementById("show-res").addEventListener("change", (e) => { showRes = e.target.checked; render(); });
+  document.getElementById("show-ols").addEventListener("change", (e) => { showOls = e.target.checked; render(); });
+
+  prevBtn.addEventListener("click", () => { stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", () => { stop(); if (idx < history.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", () => { stop(); idx = 0; render(); });
+  snapBtn.addEventListener("click", () => { stop(); idx = history.length - 1; render(); });
+  playBtn.addEventListener("click", () => { timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < history.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  train();
+  idx = Math.min(4, history.length - 1);
+  render();
+})();
+</script>
+{% endblock %}
