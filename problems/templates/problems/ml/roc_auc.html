@@ -1,0 +1,550 @@
+{% extends "problems/base.html" %}
+{% block title %}ROC Curve & AUC Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 155px;
+    accent-color: var(--state-pointer);
+    cursor: pointer;
+  }
+
+  .ml-canvas-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px) { .ml-canvas-grid { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .ml-canvas-card canvas {
+    width: 100%;
+    height: 280px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] .ml-canvas-card canvas { background: #F8FAFC; }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .kpi-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi-tile-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 05 &middot; Model Evaluation (Final Lab!)</div>
+<h1 class="ml-lab-title">ROC Curve &amp; AUC Intuition</h1>
+<p class="sub">The ROC curve traces <strong>True Positive Rate (Recall)</strong> vs <strong>False Positive Rate</strong> across <em>every possible threshold</em>. Slide both <strong>Threshold</strong> and <strong>Model Separation</strong> to see how the curve and AUC area react.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> <strong>AUC</strong> answers one plain-English question: <em>&ldquo;If I pick 1 random positive case and 1 random negative case, what is the probability my model scores the positive one higher?&rdquo;</em> <strong>0.50 = random coin flip</strong>, <strong>1.00 = perfect ranking!</strong>
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Model Quality:</span>
+    <button type="button" class="pill-btn is-active" data-sep="2.1">Great Model (AUC ≈ 0.93)</button>
+    <button type="button" class="pill-btn" data-sep="1.1">Okay Model (AUC ≈ 0.78)</button>
+    <button type="button" class="pill-btn" data-sep="0.0">Coin Flip (AUC = 0.50)</button>
+    <button type="button" class="pill-btn" data-sep="3.4">Near Perfect (AUC ≈ 0.99)</button>
+  </div>
+
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>Threshold t = <strong id="th-val" style="color:var(--state-pointer);">0.50</strong></span>
+      <input type="range" id="th-slider" min="0.02" max="0.98" step="0.02" value="0.50" />
+    </label>
+    <label class="slider-chip">
+      <span>Separation d' = <strong id="sep-val" style="color:var(--state-compare);">2.1</strong></span>
+      <input type="range" id="sep-slider" min="0.0" max="3.8" step="0.1" value="2.1" />
+    </label>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>ROC Curve (TPR vs FPR)</span>
+        <span id="auc-badge" style="color:var(--state-done);">AUC = -</span>
+      </div>
+      <canvas id="roc-canvas" width="460" height="280"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>ROC Curve &amp; AUC</span>
+        <span><span class="legend-dot" style="background:#F5B544;"></span>Active threshold</span>
+        <span><span class="legend-dot" style="background:#8B98A9;"></span>Random guess</span>
+      </div>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Class Score Distributions (Overlap = Errors)</span>
+        <span id="dist-badge" style="color:var(--state-pointer);">cut: 0.50</span>
+      </div>
+      <canvas id="sep-canvas" width="520" height="280"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#F87171;"></span>FPR (False Alarms)</span>
+        <span><span class="legend-dot" style="background:#3DD68C;"></span>TPR (True Positives)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">AUC Score</div><div class="kpi-tile-val" id="k-auc" style="color:var(--state-done);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">TPR (Recall)</div><div class="kpi-tile-val" id="k-tpr" style="color:var(--state-compare);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">FPR (False Alarm)</div><div class="kpi-tile-val" id="k-fpr" style="color:var(--state-error);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Model Grade</div><div class="kpi-tile-val" id="k-grade" style="font-size:15px;">-</div></div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. TPR (Y-Axis)</h3>
+    <div class="formula-box">TPR = TP / (TP + FN)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Same as <strong>Recall</strong> — fraction of real positives you caught. You want this as close to <strong>1.0</strong> as possible!
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. FPR (X-Axis)</h3>
+    <div class="formula-box">FPR = FP / (FP + TN)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Fraction of real negatives wrongly flagged as positive. You want this as close to <strong>0.0</strong> as possible!
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Area Under Curve (AUC)</h3>
+    <div class="formula-box">0.5 = Random &nbsp;|&nbsp; 1.0 = Perfect</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Single threshold-free score measuring how cleanly your model <strong>separates and ranks</strong> positives above negatives.
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. What is the plain-English meaning of AUC = 0.90?</p>
+      <p class="interview-a">There is a <strong>90% chance</strong> the model ranks a randomly chosen positive example higher than a randomly chosen negative example.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Imbalanced Data</span>
+      <p class="interview-q">2. When should you use PR-AUC instead of ROC-AUC?</p>
+      <p class="interview-a">When negatives hugely outnumber positives (e.g., <strong>0.1% fraud</strong>). Because <code>TN</code> is massive, <code>FPR</code> stays tiny even with many false alarms — <strong>Precision–Recall AUC</strong> is much more honest!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Common Question</span>
+      <p class="interview-q">3. Does changing the classification threshold change AUC?</p>
+      <p class="interview-a"><strong>No!</strong> Sliding the threshold just moves the dot <em>along</em> the ROC curve. AUC summarizes performance across <strong>all</strong> thresholds at once.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Fun Trap</span>
+      <p class="interview-q">4. What does it mean if a model gets AUC = 0.20?</p>
+      <p class="interview-a">It's worse than random because its predictions are <strong>inverted</strong>! Flipping its predicted probabilities (<code>1 − p</code>) immediately gives <strong>AUC = 0.80</strong>.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Optimal Point</span>
+      <p class="interview-q">5. Which point on the ROC curve represents a perfect classifier?</p>
+      <p class="interview-a">The <strong>top-left corner <code>(FPR = 0, TPR = 1)</code></strong> — catching 100% of real positives with zero false alarms!</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.metrics import roc_curve, roc_auc_score
+
+y_prob = model.predict_proba(X_test)[:, 1]
+fpr, tpr, thresholds = roc_curve(y_test, y_prob)
+auc = roc_auc_score(y_test, y_prob)
+
+print(f"ROC-AUC: {auc:.3f}")</code></pre></div>
+
+<script>
+(function () {
+  let sep = 2.1;
+  let threshold = 0.5;
+  const rocCanvas = document.getElementById("roc-canvas");
+  const sepCanvas = document.getElementById("sep-canvas");
+  const thSlider = document.getElementById("th-slider");
+  const sepSlider = document.getElementById("sep-slider");
+
+  // Error function approximation for Gaussian CDF
+  function erf(x) {
+    const sign = x >= 0 ? 1 : -1;
+    x = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * x);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return sign * y;
+  }
+  const normCDF = (x, mu, sd = 1) => 0.5 * (1 + erf((x - mu) / (sd * Math.SQRT2)));
+  const normPDF = (x, mu, sd = 1) => (1 / (sd * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * ((x - mu) / sd) ** 2);
+
+  function ratesAt(t, d) {
+    // Map threshold [0..1] to z in [-3.5..+3.5]
+    const z = (t - 0.5) * 6.4;
+    const muN = -d / 2, muP = d / 2;
+    return {
+      z,
+      fpr: 1 - normCDF(z, muN, 1),
+      tpr: 1 - normCDF(z, muP, 1),
+      muN,
+      muP,
+    };
+  }
+
+  function sizeCanvas(canvas, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 460));
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function drawROC(cur) {
+    const { ctx, W, H } = sizeCanvas(rocCanvas, 280);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 44, padR = 20, padT = 22, padB = 34;
+    const toX = (fpr) => padL + fpr * (W - padL - padR);
+    const toY = (tpr) => H - padB - tpr * (H - padT - padB);
+
+    // Grid
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    [0, 0.25, 0.5, 0.75, 1].forEach((v) => {
+      ctx.beginPath(); ctx.moveTo(padL, toY(v)); ctx.lineTo(W - padR, toY(v)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toX(v), padT); ctx.lineTo(toX(v), H - padB); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.fillText(v.toFixed(1), 12, toY(v) + 3);
+      ctx.fillText(v.toFixed(1), toX(v) - 8, H - 14);
+    });
+
+    // Random guess diagonal
+    ctx.strokeStyle = "rgba(139, 152, 169, 0.5)";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(1), toY(1)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Compute full ROC curve from (0, 0) to (1, 1) over z in [+6.5, -6.5]
+    const muN = -sep / 2, muP = sep / 2;
+    const pts = [{ fpr: 0, tpr: 0 }];
+    for (let z = 6.5; z >= -6.5; z -= 0.1) {
+      pts.push({ fpr: 1 - normCDF(z, muN, 1), tpr: 1 - normCDF(z, muP, 1) });
+    }
+    pts.push({ fpr: 1, tpr: 1 });
+    // Exact analytical AUC for equal-variance Gaussians: Phi(d' / sqrt(2))
+    const auc = normCDF(sep / Math.SQRT2, 0, 1);
+
+    // AUC gradient fill
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, "rgba(34, 211, 238, 0.30)");
+    grad.addColorStop(1, "rgba(34, 211, 238, 0.03)");
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(0));
+    pts.forEach((p) => ctx.lineTo(toX(p.fpr), toY(p.tpr)));
+    ctx.lineTo(toX(1), toY(0));
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Curve stroke
+    ctx.strokeStyle = "#22D3EE";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    pts.forEach((p, i) => { if (i === 0) ctx.moveTo(toX(p.fpr), toY(p.tpr)); else ctx.lineTo(toX(p.fpr), toY(p.tpr)); });
+    ctx.stroke();
+
+    // Perfect corner marker
+    ctx.beginPath(); ctx.arc(toX(0), toY(1), 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#3DD68C"; ctx.fill();
+
+    // Current threshold dot + crosshairs
+    ctx.strokeStyle = "rgba(245, 181, 68, 0.45)";
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(toX(cur.fpr), toY(0)); ctx.lineTo(toX(cur.fpr), toY(cur.tpr));
+    ctx.moveTo(toX(0), toY(cur.tpr)); ctx.lineTo(toX(cur.fpr), toY(cur.tpr));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath(); ctx.arc(toX(cur.fpr), toY(cur.tpr), 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#F5B544"; ctx.fill();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = isLight ? "#526071" : "#8B98A9";
+    ctx.font = "10.5px ui-monospace, monospace";
+    ctx.fillText("FPR →", W - padR - 36, H - 3);
+    return auc;
+  }
+
+  function drawDist(cur) {
+    const { ctx, W, H } = sizeCanvas(sepCanvas, 280);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 24, padR = 24, padT = 26, padB = 34;
+    const zMin = -4.2, zMax = 4.2;
+    const toX = (z) => padL + ((z - zMin) / (zMax - zMin)) * (W - padL - padR);
+    const toY = (d) => H - padB - (d / 0.44) * (H - padT - padB);
+
+    const fillTail = (mu, color) => {
+      ctx.beginPath();
+      ctx.moveTo(toX(Math.max(zMin, cur.z)), H - padB);
+      for (let z = Math.max(zMin, cur.z); z <= zMax; z += 0.08) {
+        ctx.lineTo(toX(z), toY(normPDF(z, mu, 1)));
+      }
+      ctx.lineTo(toX(zMax), H - padB);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+
+    fillTail(cur.muP, "rgba(61, 214, 140, 0.28)");
+    fillTail(cur.muN, "rgba(248, 113, 113, 0.30)");
+
+    const drawBell = (mu, color) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const z = zMin + (i / 120) * (zMax - zMin);
+        if (i === 0) ctx.moveTo(toX(z), toY(normPDF(z, mu, 1)));
+        else ctx.lineTo(toX(z), toY(normPDF(z, mu, 1)));
+      }
+      ctx.stroke();
+    };
+    drawBell(cur.muN, "#22D3EE");
+    drawBell(cur.muP, "#3DD68C");
+
+    // Threshold line
+    const tx = toX(cur.z);
+    ctx.strokeStyle = "#F5B544"; ctx.lineWidth = 2.4; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, H - padB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#F5B544"; ctx.font = "700 11px ui-monospace, monospace";
+    ctx.fillText(`t=${threshold.toFixed(2)}`, Math.max(padL, Math.min(W - 60, tx - 20)), 18);
+
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.2)" : "rgba(255,255,255,0.16)";
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(W - padR, H - padB); ctx.stroke();
+  }
+
+  function render() {
+    const cur = ratesAt(threshold, sep);
+    const auc = drawROC(cur);
+    drawDist(cur);
+
+    const grade = auc >= 0.9 ? "Excellent" : auc >= 0.8 ? "Good" : auc >= 0.7 ? "Fair" : auc >= 0.56 ? "Weak" : "Random";
+    document.getElementById("th-val").textContent = threshold.toFixed(2);
+    document.getElementById("sep-val").textContent = sep.toFixed(1);
+    document.getElementById("dist-badge").textContent = `cut: ${threshold.toFixed(2)}`;
+    document.getElementById("auc-badge").textContent = `AUC = ${auc.toFixed(3)}`;
+    document.getElementById("k-auc").textContent = auc.toFixed(3);
+    document.getElementById("k-tpr").textContent = `${(cur.tpr * 100).toFixed(1)}%`;
+    document.getElementById("k-fpr").textContent = `${(cur.fpr * 100).toFixed(1)}%`;
+    document.getElementById("k-grade").textContent = grade;
+    document.getElementById("k-grade").style.color = auc >= 0.8 ? "var(--state-done)" : auc >= 0.65 ? "var(--state-pointer)" : "var(--state-error)";
+  }
+
+  thSlider.addEventListener("input", () => { threshold = Number(thSlider.value); render(); });
+  sepSlider.addEventListener("input", () => {
+    sep = Number(sepSlider.value);
+    document.querySelectorAll("[data-sep]").forEach((b) => b.classList.toggle("is-active", Math.abs(Number(b.dataset.sep) - sep) < 0.05));
+    render();
+  });
+  document.querySelectorAll("[data-sep]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      sep = Number(btn.dataset.sep);
+      sepSlider.value = String(sep);
+      document.querySelectorAll("[data-sep]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      render();
+    });
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  render();
+})();
+</script>
+{% endblock %}

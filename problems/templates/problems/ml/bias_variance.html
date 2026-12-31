@@ -1,0 +1,348 @@
+{% extends "problems/base.html" %}
+{% block title %}Bias–Variance Tradeoff Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .preset-row, .controls-strip { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .controls-strip { justify-content:space-between; gap:14px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+  .pill-label { font-size:12px; color:var(--muted); font-weight:600; margin-right:2px; }
+  .pill-btn { padding:6px 13px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn:hover { color:var(--text); border-color:var(--border-strong); }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .slider-chip { display:inline-flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .slider-chip input[type="range"] { width:180px; accent-color:var(--state-pointer); cursor:pointer; }
+  .ml-canvas-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:14px; margin-top:16px; }
+  @media (max-width:860px) { .ml-canvas-grid { grid-template-columns:1fr; } }
+  .ml-canvas-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .ml-canvas-label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:8px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .ml-canvas-card canvas { width:100%; height:270px; display:block; border-radius:6px; background:#080B10; }
+  :root[data-theme="light"] .ml-canvas-card canvas { background:#F8FAFC; }
+  .legend-row { display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; font-size:11.5px; color:var(--muted); }
+  .legend-dot { display:inline-block; width:9px; height:9px; border-radius:999px; margin-right:5px; vertical-align:middle; }
+  .kpi-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px; }
+  @media (max-width:720px) { .kpi-strip { grid-template-columns:repeat(2,1fr); } }
+  .kpi-tile { padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg); }
+  .kpi-tile-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; font-weight:600; }
+  .kpi-tile-val { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:18px; font-weight:700; color:var(--text); margin-top:2px; }
+  .theory-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  @media (max-width:820px) { .theory-3 { grid-template-columns:1fr; } }
+  .theory-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:15px 16px; }
+  .formula-box { margin:8px 0; padding:8px 12px; border-radius:8px; background:var(--code-bg); border:1px solid var(--border); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--state-compare); }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 06 &middot; Model Improvement</div>
+<h1 class="ml-lab-title">Overfitting &amp; Bias&ndash;Variance Tradeoff</h1>
+<p class="sub">Slide the <strong>polynomial degree</strong> from <code>1</code> (too simple) to <code>8</code> (memorizing noise!) to watch <strong>Train Error</strong> keep falling while <strong>Test Error</strong> curves back up into a classic U-shape.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine studying for an exam. <strong>Underfitting (High Bias)</strong> = didn't study enough, fails both practice and real exam. <strong>Overfitting (High Variance)</strong> = memorized exact answer keys for practice questions, aces practice, fails the real exam!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Jump to:</span>
+    <button type="button" class="pill-btn" data-deg="1">Degree 1 · Underfit</button>
+    <button type="button" class="pill-btn is-active" data-deg="3">Degree 3 · Just Right</button>
+    <button type="button" class="pill-btn" data-deg="8">Degree 8 · Overfit!</button>
+  </div>
+
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>Polynomial Degree: <strong id="deg-val" style="color:var(--state-pointer);">3</strong></span>
+      <input type="range" id="deg-slider" min="1" max="8" step="1" value="3" />
+    </label>
+    <span id="fit-status" style="font-size:12.5px;font-family:ui-monospace,monospace;color:var(--state-done);">Just right — generalizes cleanly!</span>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Model Fit vs True Pattern (Noisy Sine)</span>
+        <span id="deg-badge" style="color:var(--state-pointer);">deg = 3</span>
+      </div>
+      <canvas id="fit-canvas" width="540" height="270"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>Train pts</span>
+        <span><span class="legend-dot" style="background:#F87171;"></span>Test pts</span>
+        <span><span class="legend-dot" style="background:#3DD68C;"></span>True curve</span>
+        <span><span class="legend-dot" style="background:#F5B544;"></span>Model fit</span>
+      </div>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Train Error vs Test Error (U-Curve)</span>
+        <span style="color:var(--state-done);">sweet spot ≈ deg 3</span>
+      </div>
+      <canvas id="err-canvas" width="440" height="270"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>Train MSE</span>
+        <span><span class="legend-dot" style="background:#F87171;"></span>Test MSE</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Degree</div><div class="kpi-tile-val" id="k-deg" style="color:var(--state-pointer);">3</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Train MSE</div><div class="kpi-tile-val" id="k-tr" style="color:var(--state-compare);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Test MSE</div><div class="kpi-tile-val" id="k-te" style="color:var(--state-error);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Diagnosis</div><div class="kpi-tile-val" id="k-diag" style="font-size:15px;">-</div></div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. High Bias (Underfitting)</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">Model is <strong>too simple</strong> (e.g. straight line on curved data). Both Train Error and Test Error stay <strong>high</strong>.</p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. High Variance (Overfitting)</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">Model is <strong>too complex</strong> — memorizes random noise. Train Error is near <strong>zero</strong>, while Test Error <strong>explodes</strong>!</p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Total Error Formula</h3>
+    <div class="formula-box">Error = Bias² + Variance + Noise</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">You can't kill irreducible noise — your goal is the sweet spot minimizing <strong>Bias² + Variance</strong>.</p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. How do you quickly spot overfitting vs underfitting?</p>
+      <p class="interview-a"><strong>Overfitting:</strong> low train error, high test error (big gap). <strong>Underfitting:</strong> both train and test errors are high.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Fixes</span>
+      <p class="interview-q">2. How do you fix overfitting (High Variance)?</p>
+      <p class="interview-a">Get <strong>more training data</strong>, reduce model complexity (lower depth/degree), add <strong>regularization (L1/L2/Dropout)</strong>, or use <strong>Bagging (Random Forest)</strong>.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Fixes</span>
+      <p class="interview-q">3. How do you fix underfitting (High Bias)?</p>
+      <p class="interview-a">Use a more flexible model, add better features / polynomial terms, reduce regularization strength, or train longer.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Ensembles</span>
+      <p class="interview-q">4. Bagging vs Boosting — which cuts variance vs bias?</p>
+      <p class="interview-a"><strong>Bagging (Random Forest)</strong> mainly reduces <strong>Variance</strong>. <strong>Boosting (XGBoost/GBM)</strong> mainly reduces <strong>Bias</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="sklearn">scikit-learn</button></div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import mean_squared_error
+
+for deg in [1, 3, 8]:
+    model = make_pipeline(PolynomialFeatures(deg), LinearRegression())
+    model.fit(X_train, y_train)
+    print(deg, mean_squared_error(y_train, model.predict(X_train)),
+               mean_squared_error(y_test, model.predict(X_test)))</code></pre></div>
+
+<script>
+(function () {
+  // Fixed noisy sine dataset (10 train, 8 test)
+  const trueFn = (x) => Math.sin(x * Math.PI * 1.15);
+  const trainPts = [
+    [-0.95, 0.45], [-0.74, -0.35], [-0.52, -1.02], [-0.30, -0.68], [-0.08, -0.38],
+    [0.14, 0.62], [0.36, 1.05], [0.58, 0.72], [0.80, 0.14], [0.96, -0.38],
+  ];
+  const testPts = [
+    [-0.84, 0.10], [-0.62, -0.82], [-0.41, -0.95], [-0.18, -0.45],
+    [0.05, 0.22], [0.26, 0.85], [0.47, 0.96], [0.70, 0.56],
+  ];
+
+  // Solve (X^T X + eps*I) w = X^T y via Gaussian elimination
+  function fitPoly(pts, deg) {
+    const m = deg + 1;
+    const A = Array.from({ length: m }, () => Array(m).fill(0));
+    const b = Array(m).fill(0);
+    pts.forEach(([x, y]) => {
+      const phi = Array.from({ length: m }, (_, k) => x ** k);
+      for (let i = 0; i < m; i++) {
+        b[i] += phi[i] * y;
+        for (let j = 0; j < m; j++) A[i][j] += phi[i] * phi[j];
+      }
+    });
+    for (let i = 0; i < m; i++) A[i][i] += 1e-6;
+    for (let i = 0; i < m; i++) {
+      let piv = i;
+      for (let r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+      [A[i], A[piv]] = [A[piv], A[i]]; [b[i], b[piv]] = [b[piv], b[i]];
+      for (let r = i + 1; r < m; r++) {
+        const f = A[r][i] / (A[i][i] || 1e-12);
+        for (let c = i; c < m; c++) A[r][c] -= f * A[i][c];
+        b[r] -= f * b[i];
+      }
+    }
+    const w = Array(m).fill(0);
+    for (let i = m - 1; i >= 0; i--) {
+      let s = b[i];
+      for (let c = i + 1; c < m; c++) s -= A[i][c] * w[c];
+      w[i] = s / (A[i][i] || 1e-12);
+    }
+    return w;
+  }
+
+  const evalPoly = (w, x) => w.reduce((acc, c, k) => acc + c * x ** k, 0);
+  const mseOf = (w, pts) => pts.reduce((acc, [x, y]) => acc + (evalPoly(w, x) - y) ** 2, 0) / pts.length;
+
+  const curveStats = [];
+  for (let d = 1; d <= 8; d++) {
+    const w = fitPoly(trainPts, d);
+    curveStats.push({ d, w, tr: mseOf(w, trainPts), te: Math.min(mseOf(w, testPts), 2.6) });
+  }
+
+  let deg = 3;
+  const degSlider = document.getElementById("deg-slider");
+  const fitCanvas = document.getElementById("fit-canvas");
+  const errCanvas = document.getElementById("err-canvas");
+
+  function sizeCanvas(canvas, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 480));
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function drawFit(st) {
+    const { ctx, W, H } = sizeCanvas(fitCanvas, 270);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 34, padR = 18, padT = 20, padB = 28;
+    const toX = (x) => padL + ((x + 1.05) / 2.1) * (W - padL - padR);
+    const toY = (y) => H - padB - ((y + 1.8) / 3.6) * (H - padT - padB);
+
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    ctx.beginPath(); ctx.moveTo(padL, toY(0)); ctx.lineTo(W - padR, toY(0)); ctx.stroke();
+
+    // True curve
+    ctx.strokeStyle = "rgba(61,214,140,0.65)"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const x = -1.0 + (i / 100) * 2.0;
+      if (i === 0) ctx.moveTo(toX(x), toY(trueFn(x)));
+      else ctx.lineTo(toX(x), toY(trueFn(x)));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // Polynomial fit
+    ctx.strokeStyle = "#F5B544"; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const x = -1.0 + (i / 120) * 2.0;
+      const y = Math.max(-2.2, Math.min(2.2, evalPoly(st.w, x)));
+      if (i === 0) ctx.moveTo(toX(x), toY(y));
+      else ctx.lineTo(toX(x), toY(y));
+    }
+    ctx.stroke();
+
+    // Train & test dots
+    trainPts.forEach(([x, y]) => {
+      ctx.beginPath(); ctx.arc(toX(x), toY(y), 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#22D3EE"; ctx.fill();
+    });
+    testPts.forEach(([x, y]) => {
+      ctx.beginPath(); ctx.arc(toX(x), toY(y), 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#F87171"; ctx.fill();
+      ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.4; ctx.stroke();
+    });
+  }
+
+  function drawErrors(cur) {
+    const { ctx, W, H } = sizeCanvas(errCanvas, 270);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 40, padR = 18, padT = 22, padB = 30;
+    const maxE = Math.max(...curveStats.map((s) => Math.max(s.tr, s.te)), 0.8);
+    const toX = (d) => padL + ((d - 1) / 7) * (W - padL - padR);
+    const toY = (e) => H - padB - (e / maxE) * (H - padT - padB);
+
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * (H - padT - padB);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.fillText((maxE * (1 - i / 4)).toFixed(2), 4, y + 3);
+    }
+
+    const line = (key, color) => {
+      ctx.strokeStyle = color; ctx.lineWidth = 2.4; ctx.beginPath();
+      curveStats.forEach((s, i) => { if (i === 0) ctx.moveTo(toX(s.d), toY(s[key])); else ctx.lineTo(toX(s.d), toY(s[key])); });
+      ctx.stroke();
+    };
+    line("tr", "#22D3EE");
+    line("te", "#F87171");
+
+    // Current degree highlight
+    ctx.strokeStyle = "rgba(245,181,68,0.45)"; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(toX(cur.d), padT); ctx.lineTo(toX(cur.d), H - padB); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath(); ctx.arc(toX(cur.d), toY(cur.tr), 5.5, 0, Math.PI * 2); ctx.fillStyle = "#22D3EE"; ctx.fill();
+    ctx.beginPath(); ctx.arc(toX(cur.d), toY(cur.te), 5.5, 0, Math.PI * 2); ctx.fillStyle = "#F87171"; ctx.fill();
+
+    for (let d = 1; d <= 8; d++) {
+      ctx.fillStyle = d === cur.d ? "#F5B544" : (isLight ? "#64748B" : "#8B98A9");
+      ctx.font = `${d === cur.d ? "700" : "500"} 10.5px ui-monospace, monospace`;
+      ctx.fillText(String(d), toX(d) - 3, H - 10);
+    }
+  }
+
+  function render() {
+    const cur = curveStats[deg - 1];
+    drawFit(cur);
+    drawErrors(cur);
+
+    const diag = deg <= 2 ? "Underfitting" : deg <= 4 ? "Good Fit ✓" : "Overfitting!";
+    const col = deg <= 2 ? "var(--state-pointer)" : deg <= 4 ? "var(--state-done)" : "var(--state-error)";
+    document.getElementById("deg-val").textContent = String(deg);
+    document.getElementById("deg-badge").textContent = `deg = ${deg}`;
+    document.getElementById("k-deg").textContent = String(deg);
+    document.getElementById("k-tr").textContent = cur.tr.toFixed(3);
+    document.getElementById("k-te").textContent = cur.te.toFixed(3);
+    document.getElementById("k-diag").textContent = diag;
+    document.getElementById("k-diag").style.color = col;
+    const st = document.getElementById("fit-status");
+    st.textContent = deg <= 2 ? "High Bias — model too simple!" : deg <= 4 ? "Sweet spot — generalizes cleanly!" : "High Variance — memorizing noise!";
+    st.style.color = col;
+    document.querySelectorAll("[data-deg]").forEach((b) => b.classList.toggle("is-active", Number(b.dataset.deg) === deg));
+  }
+
+  degSlider.addEventListener("input", () => { deg = Number(degSlider.value); render(); });
+  document.querySelectorAll("[data-deg]").forEach((btn) => {
+    btn.addEventListener("click", () => { deg = Number(btn.dataset.deg); degSlider.value = String(deg); render(); });
+  });
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+  render();
+})();
+</script>
+{% endblock %}

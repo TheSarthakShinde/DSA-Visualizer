@@ -1,0 +1,193 @@
+{% extends "problems/base.html" %}
+{% block title %}K-Fold Cross-Validation Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .controls-strip { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
+  .slider-chip { display:inline-flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .slider-chip input[type="range"] { width:160px; accent-color:var(--state-compare); cursor:pointer; }
+  .folds-wrap { margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+  .fold-row { display:grid; grid-template-columns:82px 1fr 74px; gap:10px; align-items:center; opacity:0.55; transition:opacity 0.18s ease, transform 0.18s ease; }
+  .fold-row.is-active { opacity:1; transform:scale(1.005); }
+  .fold-lbl { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; font-weight:600; color:var(--muted); }
+  .fold-row.is-active .fold-lbl { color:var(--text); }
+  .fold-blocks { display:grid; gap:4px; }
+  .f-block { height:28px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; border:1px solid transparent; }
+  .f-train { background:rgba(34,211,238,0.16); border-color:rgba(34,211,238,0.35); color:#22D3EE; }
+  .f-val { background:rgba(245,181,68,0.24); border-color:rgba(245,181,68,0.65); color:#F5B544; }
+  .fold-score { text-align:right; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; font-weight:700; color:var(--state-done); }
+  .kpi-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:16px; }
+  @media (max-width:720px) { .kpi-strip { grid-template-columns:repeat(2,1fr); } }
+  .kpi-tile { padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--bg); }
+  .kpi-tile-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; font-weight:600; }
+  .kpi-tile-val { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:18px; font-weight:700; color:var(--text); margin-top:2px; }
+  .theory-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+  @media (max-width:820px) { .theory-3 { grid-template-columns:1fr; } }
+  .theory-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:15px 16px; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 06 &middot; Model Improvement (Final Lab!)</div>
+<h1 class="ml-lab-title">K-Fold Cross-Validation</h1>
+<p class="sub">A single train/test split can get lucky (or unlucky!). <strong>K-Fold CV</strong> splits data into <strong>K slices</strong> so <em>every single slice</em> takes a turn as the validation set, giving a much more trustworthy score.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Would you judge a student's skill by <strong>1 surprise quiz</strong> or the <strong>average of 5 quizzes</strong>? K-Fold tests your model on <strong>K different quizzes</strong> and averages the scores!
+</div>
+
+<section class="lab-panel">
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>Folds K = <strong id="k-val" style="color:var(--state-compare);">5</strong></span>
+      <input type="range" id="k-slider" min="3" max="8" step="1" value="5" />
+    </label>
+    <div style="display:flex;gap:10px;font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;">
+      <span style="color:#22D3EE;">■ Train</span>
+      <span style="color:#F5B544;">■ Validation</span>
+    </div>
+  </div>
+
+  <div id="folds-wrap" class="folds-wrap"></div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Active Fold</div><div class="kpi-tile-val" id="k-cur" style="color:var(--state-pointer);">1 / 5</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Mean Accuracy</div><div class="kpi-tile-val" id="k-mean" style="color:var(--state-done);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Score Spread (Std)</div><div class="kpi-tile-val" id="k-std" style="color:var(--state-compare);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Single-Split Range</div><div class="kpi-tile-val" id="k-range" style="font-size:15px;">-</div></div>
+  </div>
+
+  <div class="viz-controls" style="margin-top:16px;">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev Fold</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next Fold &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. Why One Split Lies</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">If easy examples happen to land in your test set, accuracy looks artificially high. Rotating folds guarantees every row is validated once!</p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Stratified K-Fold</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">For imbalanced classification, <strong>StratifiedKFold</strong> preserves the exact same class ratio inside every single fold.</p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Final Test Set Rule</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">Use K-Fold CV on <strong>training data</strong> to pick hyperparameters, then evaluate ONCE on a untouched hold-out <strong>test set</strong>.</p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. How do you prevent data leakage when using scaling + K-Fold CV?</p>
+      <p class="interview-a">Put <code>StandardScaler</code> and your model inside a <strong>scikit-learn <code>Pipeline</code></strong> so scaling fits strictly inside each training fold — never on the full dataset beforehand!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Classification</span>
+      <p class="interview-q">2. When should you use Stratified K-Fold over regular K-Fold?</p>
+      <p class="interview-a">Always for <strong>classification</strong> (especially imbalanced data), so no fold ends up missing the minority class.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Time Series</span>
+      <p class="interview-q">3. Can you use normal K-Fold CV on stock prices or time-series data?</p>
+      <p class="interview-a"><strong>No!</strong> Random folds leak <em>future</em> data into the past. Use <strong><code>TimeSeriesSplit</code></strong> (expanding window) instead.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Trade-Off</span>
+      <p class="interview-q">4. Leave-One-Out (LOOCV) vs 5-Fold / 10-Fold CV?</p>
+      <p class="interview-a"><strong>LOOCV</strong> trains <code>n</code> times (super slow on big datasets and high variance). <strong>5-fold or 10-fold</strong> is the practical sweet spot in industry.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="sklearn">scikit-learn Pipeline + StratifiedKFold</button></div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+
+pipe = make_pipeline(StandardScaler(), LogisticRegression())
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+scores = cross_val_score(pipe, X_train, y_train, cv=cv, scoring="f1")
+
+print(f"CV F1: {scores.mean():.3f} +/- {scores.std():.3f}")</code></pre></div>
+
+<script>
+(function () {
+  const BASE_SCORES = [0.89, 0.84, 0.91, 0.86, 0.88, 0.82, 0.90, 0.87];
+  let K = 5;
+  let active = 0;
+  let timer = 0;
+
+  const kSlider = document.getElementById("k-slider");
+  const wrap = document.getElementById("folds-wrap");
+  const playBtn = document.getElementById("play-btn");
+
+  function render() {
+    const scores = BASE_SCORES.slice(0, K);
+    const mean = scores.reduce((a, b) => a + b, 0) / K;
+    const std = Math.sqrt(scores.reduce((a, b) => a + (b - mean) ** 2, 0) / K);
+    const minS = Math.min(...scores), maxS = Math.max(...scores);
+
+    wrap.innerHTML = Array.from({ length: K }, (_, row) => {
+      const blocks = Array.from({ length: K }, (_, col) =>
+        col === row
+          ? `<div class="f-block f-val">VAL</div>`
+          : `<div class="f-block f-train">TR</div>`
+      ).join("");
+      return `
+        <div class="fold-row ${row === active ? "is-active" : ""}">
+          <span class="fold-lbl">Fold ${row + 1}</span>
+          <div class="fold-blocks" style="grid-template-columns:repeat(${K},1fr);">${blocks}</div>
+          <span class="fold-score">${(scores[row] * 100).toFixed(1)}%</span>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("k-val").textContent = String(K);
+    document.getElementById("k-cur").textContent = `${active + 1} / ${K}`;
+    document.getElementById("k-mean").textContent = `${(mean * 100).toFixed(1)}%`;
+    document.getElementById("k-std").textContent = `±${(std * 100).toFixed(1)}%`;
+    document.getElementById("k-range").textContent = `${(minS * 100).toFixed(0)}–${(maxS * 100).toFixed(0)}%`;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer) return;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => { active = (active + 1) % K; render(); }, 950);
+  }
+
+  kSlider.addEventListener("input", () => {
+    K = Number(kSlider.value);
+    active = Math.min(active, K - 1);
+    stop();
+    render();
+  });
+  document.getElementById("prev-btn").addEventListener("click", () => { stop(); active = (active - 1 + K) % K; render(); });
+  document.getElementById("next-btn").addEventListener("click", () => { stop(); active = (active + 1) % K; render(); });
+  document.getElementById("reset-btn").addEventListener("click", () => { stop(); active = 0; render(); });
+  playBtn.addEventListener("click", () => { timer ? stop() : play(); });
+
+  render();
+})();
+</script>
+{% endblock %}
