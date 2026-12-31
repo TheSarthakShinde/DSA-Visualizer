@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 from .models import DailyActivity, UserProblemProgress, UserProfile
 from .ml_data import ML_MODULES
 from .dl_data import DL_MODULES
+from .sd_data import SD_MODULES
 from .pattern_data import PATTERN_GUIDES
 from .problem_meta import PROBLEM_META
 from .sheet_data import PLACEMENT_SHEET
@@ -34,6 +35,7 @@ EXCLUDED_TEMPLATES = {
     "patterns.html",
     "ml_index.html",
     "dl_index.html",
+    "sd_index.html",
 }
 
 
@@ -90,6 +92,19 @@ def dl_detail(request, slug: str):
     if not target.is_file():
         raise Http404("DL lab not found.")
     return render(request, f"problems/dl/{slug}.html", {"dl_slug": slug})
+
+
+def sd_index(request):
+    """Render the upcoming System Design Mastery Index (Coming Soon)."""
+    total_topics = sum(len(m["topics"]) for m in SD_MODULES)
+    return render(
+        request,
+        "problems/sd_index.html",
+        {
+            "modules": SD_MODULES,
+            "total_topics": total_topics,
+        },
+    )
 
 
 def _templates_dir() -> Path:

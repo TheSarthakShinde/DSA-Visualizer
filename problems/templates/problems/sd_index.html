@@ -1,0 +1,335 @@
+{% extends "problems/base.html" %}
+{% block title %}System Design (Coming Soon){% endblock %}
+{% block content %}
+
+<style>
+  .sd-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .sd-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .sd-head h1 {
+    margin: 0;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .sd-soon-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--state-pointer);
+    background: rgba(245, 181, 68, 0.14);
+    border: 1px solid rgba(245, 181, 68, 0.4);
+  }
+
+  .sd-soon-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--state-pointer);
+    box-shadow: 0 0 8px rgba(245, 181, 68, 0.7);
+  }
+
+  .sd-head .sub { margin: 0; max-width: 640px; }
+
+  .sd-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sd-stat-pill {
+    padding: 7px 13px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .sd-stat-pill strong { color: var(--text); }
+
+  .sd-banner {
+    margin-bottom: 22px;
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--surface-translucent);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  .sd-banner strong { color: var(--state-pointer); }
+
+  .sd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 860px) { .sd-grid { grid-template-columns: 1fr; } }
+
+  .sd-card {
+    position: relative;
+    background: var(--surface-translucent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: hidden;
+  }
+
+  .sd-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .sd-card-title {
+    margin: 0 0 4px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .sd-card-sub { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  .sd-card-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--state-pointer);
+    opacity: 0.72;
+    flex-shrink: 0;
+  }
+
+  .sd-topic-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .sd-topic {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    transition: border-color 0.15s ease;
+  }
+
+  .sd-topic.is-saved { border-color: rgba(245, 181, 68, 0.45); }
+
+  .sd-check {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    margin: 2px 0 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-content: center;
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .sd-check::after {
+    content: "";
+    width: 10px;
+    height: 6px;
+    border-left: 2px solid #0B0F14;
+    border-bottom: 2px solid #0B0F14;
+    transform: translateY(-1px) rotate(-45deg) scale(0);
+    opacity: 0;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.12s ease;
+  }
+
+  .sd-check:hover { border-color: var(--state-pointer); background: var(--surface-elevated); }
+  .sd-check:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(245, 181, 68, 0.28); border-color: var(--state-pointer); }
+  .sd-check:checked { border-color: var(--state-pointer); background: var(--state-pointer); box-shadow: 0 0 10px rgba(245, 181, 68, 0.32); }
+  .sd-check:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); opacity: 1; }
+  :root[data-theme="light"] .sd-check::after { border-color: #FFFFFF; }
+
+  .sd-topic-body { flex: 1; min-width: 0; }
+  .sd-topic-name { font-size: 13.5px; font-weight: 600; color: var(--text); line-height: 1.35; }
+  .sd-topic-summary { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+  .sd-topic-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .sd-diff {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .sd-diff.core { color: var(--state-done); border-color: rgba(61, 214, 140, 0.35); background: rgba(61, 214, 140, 0.08); }
+  .sd-diff.intermediate { color: var(--state-pointer); border-color: rgba(245, 181, 68, 0.35); background: rgba(245, 181, 68, 0.08); }
+  .sd-diff.advanced { color: var(--state-error); border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.08); }
+
+  .sd-soon {
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: var(--state-pointer);
+    opacity: 0.85;
+    white-space: nowrap;
+  }
+
+  .sd-explore-live {
+    margin-top: 24px;
+    padding: 18px 22px;
+    border-radius: var(--radius-lg);
+    border: 1px dashed var(--border-strong);
+    background: var(--surface-translucent);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+</style>
+
+<div class="sd-head">
+  <div>
+    <div class="sd-title-row">
+      <h1>System Design</h1>
+      <span class="sd-soon-pill"><span class="sd-soon-dot" aria-hidden="true"></span>Coming Soon</span>
+    </div>
+    <p class="sub">Interactive visual labs for distributed systems — from load balancers, sharding, and caching to rate limiters, consistent hashing, and full interview architectures.</p>
+  </div>
+  <div class="sd-stats">
+    <span class="sd-stat-pill"><strong id="sd-saved-count">0</strong> / {{ total_topics }} bookmarked</span>
+    <span class="sd-stat-pill"><strong>6</strong> modules planned</span>
+  </div>
+</div>
+
+<div class="sd-banner">
+  <div>
+    <strong>In Active Development:</strong> Every topic below will launch with animated request-flow diagrams, failure/traffic sliders, and concise interview notes. Check the boxes below to bookmark the labs you want to try first.
+  </div>
+</div>
+
+<section class="sd-grid" aria-label="System Design Roadmap">
+  {% for mod in modules %}
+    <article class="sd-card" data-module="{{ mod.id }}">
+      <div class="sd-card-top">
+        <div>
+          <h2 class="sd-card-title">{{ mod.title }}</h2>
+          <p class="sd-card-sub">{{ mod.subtitle }}</p>
+        </div>
+        <span class="sd-card-num" aria-hidden="true">{{ mod.num }}</span>
+      </div>
+
+      <div class="sd-topic-list">
+        {% for topic in mod.topics %}
+          <div class="sd-topic" data-key="{{ topic.key }}">
+            <input type="checkbox" class="sd-check" data-check-key="{{ topic.key }}" aria-label="Bookmark {{ topic.title }}" />
+            <div class="sd-topic-body">
+              <div class="sd-topic-name">{{ topic.title }}</div>
+              <p class="sd-topic-summary">{{ topic.summary }}</p>
+            </div>
+            <div class="sd-topic-meta">
+              <span class="sd-diff {{ topic.difficulty|lower }}">{{ topic.difficulty }}</span>
+              <span class="sd-soon">Coming soon</span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+  {% endfor %}
+</section>
+
+<section class="sd-explore-live">
+  <div>
+    <strong style="font-size:14.5px;color:var(--text);">Explore Live Interactive Tracks Meanwhile</strong>
+    <div style="font-size:13px;color:var(--muted);">50 DSA visualizers &middot; 20 Machine Learning labs &middot; 16 Deep Learning labs are ready right now.</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-secondary" style="padding:7px 14px;font-size:13px;" href="{% url 'ml_index' %}">Machine Learning</a>
+    <a class="btn btn-primary" style="padding:7px 14px;font-size:13px;" href="{% url 'dl_index' %}">Deep Learning &rarr;</a>
+  </div>
+</section>
+
+<script>
+(function () {
+  const STORAGE_KEY = "algosketch-sd-wishlist";
+  const countEl = document.getElementById("sd-saved-count");
+  const checks = Array.from(document.querySelectorAll(".sd-check"));
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (e) { saved = {}; }
+
+  function refresh() {
+    let n = 0;
+    checks.forEach((cb) => {
+      const marked = Boolean(saved[cb.dataset.checkKey]);
+      cb.checked = marked;
+      if (marked) n++;
+      const row = cb.closest(".sd-topic");
+      if (row) row.classList.toggle("is-saved", marked);
+    });
+    if (countEl) countEl.textContent = String(n);
+  }
+
+  checks.forEach((cb) => {
+    cb.addEventListener("change", () => {
+      saved[cb.dataset.checkKey] = cb.checked;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (e) {}
+      refresh();
+    });
+  });
+
+  refresh();
+})();
+</script>
+{% endblock %}

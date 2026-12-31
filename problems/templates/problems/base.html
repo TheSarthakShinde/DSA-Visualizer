@@ -114,13 +114,13 @@
     }
 
     .nav-inner {
-      max-width: 1120px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 10px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 14px;
     }
 
     .brand {
@@ -157,17 +157,36 @@
     .nav-center {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13px;
+      gap: 4px;
+      font-size: 12.5px;
       font-weight: 500;
       color: var(--muted);
     }
 
     .nav-center a {
-      padding: 7px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 8px;
       border-radius: var(--radius-md);
       white-space: nowrap;
       transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .nav-soon-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.3;
+      color: var(--state-pointer);
+      background: rgba(245, 181, 68, 0.14);
+      border: 1px solid rgba(245, 181, 68, 0.38);
     }
 
     .nav-center a:hover {
@@ -324,7 +343,7 @@
       background: var(--surface-elevated);
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 1080px) {
       .nav-center { display: none; }
       .nav-menu-btn { display: inline-flex; }
       .theme-label, .nav-logout-desktop, .nav-user-pill { display: none; }
@@ -813,6 +832,7 @@
         <a href="{% url 'patterns' %}" class="{% if request.resolver_match.url_name == 'patterns' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'patterns' %}aria-current="page"{% endif %}>Patterns</a>
         <a href="{% url 'ml_index' %}" class="{% if request.resolver_match.url_name == 'ml_index' or request.resolver_match.url_name == 'ml_detail' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'ml_index' or request.resolver_match.url_name == 'ml_detail' %}aria-current="page"{% endif %}>Machine Learning</a>
         <a href="{% url 'dl_index' %}" class="{% if request.resolver_match.url_name == 'dl_index' or request.resolver_match.url_name == 'dl_detail' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'dl_index' or request.resolver_match.url_name == 'dl_detail' %}aria-current="page"{% endif %}>Deep Learning</a>
+        <a href="{% url 'sd_index' %}" class="{% if request.resolver_match.url_name == 'sd_index' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'sd_index' %}aria-current="page"{% endif %}>System Design <span class="nav-soon-badge">Soon</span></a>
         {% if user.is_authenticated %}
           <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
         {% endif %}
@@ -865,6 +885,7 @@
       <a href="{% url 'patterns' %}" class="{% if request.resolver_match.url_name == 'patterns' %}is-active{% endif %}">Patterns</a>
       <a href="{% url 'ml_index' %}" class="{% if request.resolver_match.url_name == 'ml_index' or request.resolver_match.url_name == 'ml_detail' %}is-active{% endif %}">Machine Learning</a>
       <a href="{% url 'dl_index' %}" class="{% if request.resolver_match.url_name == 'dl_index' or request.resolver_match.url_name == 'dl_detail' %}is-active{% endif %}">Deep Learning</a>
+      <a href="{% url 'sd_index' %}" class="{% if request.resolver_match.url_name == 'sd_index' %}is-active{% endif %}" style="display:flex;align-items:center;gap:6px;">System Design <span class="nav-soon-badge">Soon</span></a>
       {% if user.is_authenticated %}
         <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">Dashboard</a>
         <form method="post" action="{% url 'logout' %}" style="margin:0;">
