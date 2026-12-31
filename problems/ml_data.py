@@ -48,7 +48,7 @@ ML_MODULES = [
                 "title": "Logistic Regression & Sigmoid",
                 "summary": "Understand why linear regression fails on classification and how thresholds work.",
                 "difficulty": "Core",
-                "slug": None,
+                "slug": "logistic_regression",
             },
             {
                 "key": "knn",

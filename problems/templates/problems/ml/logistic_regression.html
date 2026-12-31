@@ -1,0 +1,787 @@
+{% extends "problems/base.html" %}
+{% block title %}Logistic Regression & Sigmoid Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 120px;
+    accent-color: var(--state-pointer);
+    cursor: pointer;
+  }
+
+  .mini-check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    cursor: pointer;
+    display: inline-grid;
+    place-content: center;
+    vertical-align: middle;
+  }
+  .mini-check::after {
+    content: "";
+    width: 8px;
+    height: 5px;
+    border-left: 2px solid #0B0F14;
+    border-bottom: 2px solid #0B0F14;
+    transform: translateY(-1px) rotate(-45deg) scale(0);
+    opacity: 0;
+    transition: transform 0.14s ease, opacity 0.12s ease;
+  }
+  .mini-check:checked {
+    background: var(--state-error);
+    border-color: var(--state-error);
+  }
+  .mini-check:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); opacity: 1; }
+
+  .ml-canvas-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px) { .ml-canvas-grid { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .ml-canvas-card canvas {
+    width: 100%;
+    height: 270px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] .ml-canvas-card canvas { background: #F8FAFC; }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .kpi-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi-tile-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 02 &middot; Supervised Learning</div>
+<h1 class="ml-lab-title">Logistic Regression &amp; Sigmoid</h1>
+<p class="sub">Despite its name, Logistic Regression is a <strong>classification</strong> algorithm. It squashes any linear score <code>z = w·x + b</code> into a probability between <strong>0 and 1</strong> using the S-shaped Sigmoid curve.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine predicting <strong>Pass (1)</strong> vs <strong>Fail (0)</strong> from hours studied. A straight line can weirdly predict <em>&ldquo;130% chance of passing&rdquo;</em> or <em>&ldquo;&minus;20% chance&rdquo;</em>. The <strong>Sigmoid S-curve</strong> gently clamps every prediction into a real probability between <strong>0% and 100%</strong>!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Presets:</span>
+    <button type="button" class="pill-btn is-active" data-preset="pass">Pass / Fail (Hours)</button>
+    <button type="button" class="pill-btn" data-preset="outlier">Outlier Breaks Linear!</button>
+    <button type="button" class="pill-btn" data-preset="noisy">Overlapping Classes</button>
+  </div>
+
+  <div class="controls-strip">
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;">
+      <label class="slider-chip">
+        <span>Threshold = <strong id="th-val" style="color:var(--state-pointer);">0.50</strong></span>
+        <input type="range" id="th-slider" min="0.2" max="0.8" step="0.05" value="0.5" />
+      </label>
+      <label class="slider-chip">
+        <span>Epochs = <strong id="ep-val" style="color:var(--text);">80</strong></span>
+        <input type="range" id="ep-slider" min="20" max="150" step="10" value="80" />
+      </label>
+    </div>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;">
+      <input type="checkbox" id="show-linear" class="mini-check" checked /> Compare Linear Line (Why it fails)
+    </label>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Sigmoid Curve p = σ(w·x + b)</span>
+        <span id="sig-eq" style="color:var(--state-compare);">boundary x* = -</span>
+      </div>
+      <canvas id="sig-canvas" width="560" height="270"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#F87171;"></span>Class 0 / Linear fail</span>
+        <span><span class="legend-dot" style="background:#3DD68C;"></span>Class 1</span>
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>Sigmoid curve</span>
+        <span><span class="legend-dot" style="background:#F5B544;"></span>Threshold &amp; boundary</span>
+      </div>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Binary Cross-Entropy (Log-Loss)</span>
+        <span id="loss-drop-badge" style="color:var(--state-done);">-</span>
+      </div>
+      <canvas id="loss-canvas" width="460" height="270"></canvas>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Accuracy</div><div class="kpi-tile-val" id="k-acc" style="color:var(--state-done);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Log-Loss</div><div class="kpi-tile-val" id="k-loss" style="color:var(--state-compare);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Boundary (x*)</div><div class="kpi-tile-val" id="k-bound" style="color:var(--state-pointer);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">TP / FP / FN / TN</div><div class="kpi-tile-val" id="k-cm" style="font-size:15px;">-</div></div>
+  </div>
+
+  <p id="status" class="lab-status"></p>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <button type="button" id="snap-btn" class="btn btn-outline">Jump to Converged</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="220">0.5×</option>
+        <option value="90" selected>1×</option>
+        <option value="40">2×</option>
+      </select>
+    </label>
+  </div>
+  <div class="slider-row">
+    <span id="step-label">Epoch 0 / 80</span>
+    <input type="range" id="step-slider" min="0" max="80" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>&larr;</kbd> Prev &middot; <kbd>&rarr;</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">z = w * X + b  # linear log-odds score</div>
+      <div class="code-line" data-line="1">p = 1 / (1 + exp(-z))  # squash into [0, 1]</div>
+      <div class="code-line" data-line="2">loss = -mean(y*log(p) + (1-y)*log(1-p))</div>
+      <div class="code-line" data-line="3">dw = mean((p - y) * X); db = mean(p - y)</div>
+      <div class="code-line" data-line="4">pred = 1 if p &gt;= threshold else 0</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">Weights (w, b)</span><span class="var-val" id="v-wb">-</span></div>
+      <div class="var-row"><span class="var-name">Threshold</span><span class="var-val" id="v-th">-</span></div>
+      <div class="var-row"><span class="var-name">Log-Loss</span><span class="var-val" id="v-loss">-</span></div>
+      <div class="var-row"><span class="var-name">Precision / Recall</span><span class="var-val" id="v-pr">-</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. The Sigmoid Function</h3>
+    <div class="formula-box">σ(z) = 1 / (1 + e<sup>−z</sup>)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Big positive <code>z</code> → close to <strong>1</strong>. Big negative <code>z</code> → close to <strong>0</strong>. At <code>z = 0</code> → exactly <strong>0.5</strong>.
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Binary Cross-Entropy Loss</h3>
+    <div class="formula-box">−[ y·log(p) + (1−y)·log(1−p) ]</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Punishes <strong>confident wrong predictions</strong> massively (e.g., predicting 0.99 when true label is 0 gives huge loss!), and keeps the loss bowl convex.
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Decision Threshold</h3>
+    <div class="formula-box">class = 1 if p &ge; threshold else 0</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Default is <code>0.5</code>. Lower it (e.g., <code>0.3</code>) for cancer screening so you don't miss real positives (higher Recall); raise it for spam filters!
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Why is it called Logistic &ldquo;Regression&rdquo; if it does classification?</p>
+      <p class="interview-a">Because under the hood it fits a <strong>linear regression on the log-odds</strong> <code>log(p / (1−p)) = w·x + b</code>, then maps that continuous score into a class probability via Sigmoid.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Classic Trap</span>
+      <p class="interview-q">2. Why not use MSE loss instead of Log-Loss (Binary Cross-Entropy)?</p>
+      <p class="interview-a">Combining Sigmoid + MSE creates a <strong>non-convex loss surface</strong> full of flat regions and local minima, slowing gradient descent. Log-Loss keeps it <strong>convex</strong> with one global minimum!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Outliers</span>
+      <p class="interview-q">3. Why does Linear Regression fail on binary classification?</p>
+      <p class="interview-a">Click <strong>Outlier Breaks Linear!</strong> above — Linear Regression outputs impossible probabilities (<code>&lt; 0</code> or <code>&gt; 1</code>) and a single far-right point tilts its decision boundary massively.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Threshold Tuning</span>
+      <p class="interview-q">4. Is 0.5 always the best classification threshold?</p>
+      <p class="interview-a"><strong>No.</strong> On imbalanced or high-risk problems (fraud, disease detection), tune the threshold using Precision–Recall or ROC curves based on the cost of FP vs FN.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">scikit-learn</span>
+      <p class="interview-q">5. What does parameter <code>C</code> mean in <code>LogisticRegression(C=1.0)</code>?</p>
+      <p class="interview-a"><code>C</code> is the <strong>inverse of regularization strength</strong> (<code>C = 1 / λ</code>). Smaller <code>C</code> = stronger regularization (simpler model); larger <code>C</code> = weaker regularization (risks overfitting).</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn</button>
+  <button class="tab-btn" data-tab="numpy">NumPy (from scratch)</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, log_loss
+
+clf = LogisticRegression(C=1.0)
+clf.fit(X_train, y_train)
+
+probs = clf.predict_proba(X_test)[:, 1]
+threshold = 0.5
+preds = (probs &gt;= threshold).astype(int)
+
+print("Accuracy:", accuracy_score(y_test, preds))
+print("Log-Loss:", log_loss(y_test, probs))</code></pre></div>
+<div class="tab-panel" id="tab-numpy" style="display:none"><pre><code>import numpy as np
+
+def sigmoid(z):
+    return 1.0 / (1.0 + np.exp(-np.clip(z, -30, 30)))
+
+w, b = 0.0, 0.0
+lr = 0.35
+for _ in range(80):
+    p = sigmoid(w * X + b)
+    w -= lr * np.mean((p - y) * X)
+    b -= lr * np.mean(p - y)</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const PRESETS = {
+    pass: [
+      { x: 1.0, y: 0 }, { x: 1.8, y: 0 }, { x: 2.5, y: 0 }, { x: 3.4, y: 0 }, { x: 4.1, y: 0 },
+      { x: 5.2, y: 1 }, { x: 6.0, y: 1 }, { x: 6.8, y: 1 }, { x: 7.7, y: 1 }, { x: 8.8, y: 1 },
+    ],
+    outlier: [
+      { x: 1.0, y: 0 }, { x: 1.8, y: 0 }, { x: 2.5, y: 0 }, { x: 3.3, y: 0 }, { x: 4.0, y: 0 },
+      { x: 5.1, y: 1 }, { x: 5.8, y: 1 }, { x: 6.5, y: 1 }, { x: 11.8, y: 1 },
+    ],
+    noisy: [
+      { x: 1.2, y: 0 }, { x: 2.2, y: 0 }, { x: 3.5, y: 0 }, { x: 4.4, y: 1 }, { x: 4.8, y: 0 },
+      { x: 5.5, y: 0 }, { x: 5.9, y: 1 }, { x: 6.6, y: 1 }, { x: 7.5, y: 1 }, { x: 8.6, y: 1 },
+    ],
+  };
+
+  let points = PRESETS.pass.map((p) => ({ ...p }));
+  let totalEpochs = 80;
+  let threshold = 0.5;
+  let showLinear = true;
+  let history = [];
+  let ols = { w: 0, b: 0 };
+  let xMax = 10;
+  let idx = 0;
+  let timer = 0;
+
+  const sigCanvas = document.getElementById("sig-canvas");
+  const lossCanvas = document.getElementById("loss-canvas");
+  const thSlider = document.getElementById("th-slider");
+  const epSlider = document.getElementById("ep-slider");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const snapBtn = document.getElementById("snap-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const statusEl = document.getElementById("status");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+
+  const sigmoid = (z) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+
+  function computeOLS(pts) {
+    const mx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+    const my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    let num = 0, den = 0;
+    pts.forEach((p) => { num += (p.x - mx) * (p.y - my); den += (p.x - mx) ** 2; });
+    const w = den === 0 ? 0 : num / den;
+    return { w, b: my - w * mx };
+  }
+
+  function train() {
+    xMax = Math.max(10, Math.ceil(Math.max(...points.map((p) => p.x)) + 1));
+    ols = computeOLS(points);
+    history = [];
+    const n = points.length;
+    const mx = points.reduce((a, p) => a + p.x, 0) / n;
+    let w = 0.0, bc = 0.0;
+    const lr = 0.45;
+    const eps = 1e-7;
+
+    for (let ep = 0; ep <= totalEpochs; ep++) {
+      const b = bc - w * mx; // convert centered bias back to raw x scale
+      let dw = 0, db = 0, loss = 0;
+      points.forEach((p) => {
+        const xc = p.x - mx;
+        const prob = sigmoid(w * xc + bc);
+        const pc = Math.max(eps, Math.min(1 - eps, prob));
+        loss += -(p.y * Math.log(pc) + (1 - p.y) * Math.log(1 - pc));
+        dw += (prob - p.y) * xc;
+        db += (prob - p.y);
+      });
+      history.push({ ep, w, b, loss: loss / n });
+      w -= lr * (dw / n);
+      bc -= lr * (db / n);
+    }
+    slider.max = String(history.length - 1);
+    if (idx >= history.length) idx = history.length - 1;
+  }
+
+  function sizeCanvas(canvas, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 500));
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function evalConfusion(step) {
+    let tp = 0, fp = 0, fn = 0, tn = 0;
+    points.forEach((p) => {
+      const pred = sigmoid(step.w * p.x + step.b) >= threshold ? 1 : 0;
+      if (pred === 1 && p.y === 1) tp++;
+      else if (pred === 1 && p.y === 0) fp++;
+      else if (pred === 0 && p.y === 1) fn++;
+      else tn++;
+    });
+    const acc = (tp + tn) / points.length;
+    const prec = tp + fp ? tp / (tp + fp) : 0;
+    const rec = tp + fn ? tp / (tp + fn) : 0;
+    return { tp, fp, fn, tn, acc, prec, rec };
+  }
+
+  function drawSigmoid(step) {
+    const { ctx, W, H } = sizeCanvas(sigCanvas, 270);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 40, padR = 18, padT = 22, padB = 30;
+    const toX = (x) => padL + (x / xMax) * (W - padL - padR);
+    const toY = (y) => H - padB - y * (H - padT - padB);
+
+    // Grid
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    ctx.lineWidth = 1;
+    [0, 0.25, 0.5, 0.75, 1].forEach((yv) => {
+      ctx.beginPath(); ctx.moveTo(padL, toY(yv)); ctx.lineTo(W - padR, toY(yv)); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(yv.toFixed(2), 4, toY(yv) + 3);
+    });
+    for (let x = 0; x <= xMax; x += 2) {
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(String(x), toX(x) - 3, H - 10);
+    }
+
+    // Threshold horizontal line
+    const ty = toY(threshold);
+    ctx.strokeStyle = "#F5B544";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(W - padR, ty); ctx.stroke();
+
+    // Decision boundary vertical line
+    const logitT = Math.log(threshold / (1 - threshold));
+    const bxVal = Math.abs(step.w) > 1e-4 ? (logitT - step.b) / step.w : null;
+    if (bxVal !== null && bxVal >= 0 && bxVal <= xMax) {
+      const bx = toX(bxVal);
+      ctx.beginPath(); ctx.moveTo(bx, padT); ctx.lineTo(bx, H - padB); ctx.stroke();
+      ctx.fillStyle = "#F5B544";
+      ctx.font = "600 11px ui-monospace, monospace";
+      ctx.fillText(`x*=${bxVal.toFixed(1)}`, Math.min(W - 68, Math.max(padL + 2, bx + 4)), padT + 12);
+    }
+    ctx.setLineDash([]);
+
+    // Optional Linear Regression overlay (shows why it fails!)
+    if (showLinear) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(248, 113, 113, 0.72)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(toX(0), toY(ols.b));
+      ctx.lineTo(toX(xMax), toY(ols.w * xMax + ols.b));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Sigmoid curve
+    ctx.save();
+    ctx.strokeStyle = "#22D3EE";
+    ctx.lineWidth = 2.8;
+    ctx.shadowColor = isLight ? "transparent" : "rgba(34, 211, 238, 0.38)";
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const xv = (i / 120) * xMax;
+      const pv = sigmoid(step.w * xv + step.b);
+      if (i === 0) ctx.moveTo(toX(xv), toY(pv));
+      else ctx.lineTo(toX(xv), toY(pv));
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Points
+    points.forEach((p) => {
+      const pred = sigmoid(step.w * p.x + step.b) >= threshold ? 1 : 0;
+      const wrong = pred !== p.y;
+      ctx.beginPath();
+      ctx.arc(toX(p.x), toY(p.y), 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.y === 1 ? "#3DD68C" : "#F87171";
+      ctx.fill();
+      ctx.strokeStyle = wrong ? "#F5B544" : (isLight ? "#FFFFFF" : "#080B10");
+      ctx.lineWidth = wrong ? 2.6 : 1.6;
+      ctx.stroke();
+    });
+  }
+
+  function drawLoss(step) {
+    const { ctx, W, H } = sizeCanvas(lossCanvas, 270);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    const padL = 44, padR = 18, padT = 22, padB = 30;
+    const maxEp = Math.max(1, history.length - 1);
+    const maxLoss = Math.max(...history.map((h) => h.loss), 0.75);
+    const toX = (ep) => padL + (ep / maxEp) * (W - padL - padR);
+    const toY = (l) => H - padB - (l / maxLoss) * (H - padT - padB);
+
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * (H - padT - padB);
+      const val = maxLoss * (1 - i / 4);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(val.toFixed(2), 6, y + 3);
+    }
+
+    ctx.strokeStyle = isLight ? "rgba(100,116,139,0.25)" : "rgba(139,152,169,0.22)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    history.forEach((h, i) => { if (i === 0) ctx.moveTo(toX(h.ep), toY(h.loss)); else ctx.lineTo(toX(h.ep), toY(h.loss)); });
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, "rgba(61, 214, 140, 0.25)");
+    grad.addColorStop(1, "rgba(61, 214, 140, 0.0)");
+    ctx.beginPath();
+    ctx.moveTo(toX(0), H - padB);
+    for (let i = 0; i <= idx; i++) ctx.lineTo(toX(history[i].ep), toY(history[i].loss));
+    ctx.lineTo(toX(step.ep), H - padB);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = "#3DD68C";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (let i = 0; i <= idx; i++) {
+      if (i === 0) ctx.moveTo(toX(history[i].ep), toY(history[i].loss));
+      else ctx.lineTo(toX(history[i].ep), toY(history[i].loss));
+    }
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(toX(step.ep), toY(step.loss), 6, 0, Math.PI * 2);
+    ctx.fillStyle = "#F5B544";
+    ctx.fill();
+
+    ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.fillText("Epoch →", W - padR - 50, H - 10);
+  }
+
+  function render() {
+    const step = history[idx];
+    if (!step) return;
+    drawSigmoid(step);
+    drawLoss(step);
+
+    const cm = evalConfusion(step);
+    const logitT = Math.log(threshold / (1 - threshold));
+    const bx = Math.abs(step.w) > 1e-4 ? (logitT - step.b) / step.w : null;
+    const dropPct = ((history[0].loss - step.loss) / (history[0].loss || 1)) * 100;
+
+    document.getElementById("sig-eq").textContent = bx !== null ? `boundary x* = ${bx.toFixed(2)}` : "boundary: flat";
+    document.getElementById("loss-drop-badge").textContent = dropPct > 0 ? `Loss −${dropPct.toFixed(1)}%` : "start";
+    document.getElementById("k-acc").textContent = `${Math.round(cm.acc * 100)}%`;
+    document.getElementById("k-loss").textContent = step.loss.toFixed(3);
+    document.getElementById("k-bound").textContent = bx !== null ? bx.toFixed(2) : "-";
+    document.getElementById("k-cm").textContent = `${cm.tp} / ${cm.fp} / ${cm.fn} / ${cm.tn}`;
+    document.getElementById("v-wb").textContent = `(${step.w.toFixed(2)}, ${step.b.toFixed(2)})`;
+    document.getElementById("v-th").textContent = threshold.toFixed(2);
+    document.getElementById("v-loss").textContent = step.loss.toFixed(3);
+    document.getElementById("v-pr").textContent = `${Math.round(cm.prec * 100)}% / ${Math.round(cm.rec * 100)}%`;
+
+    statusEl.textContent = idx === history.length - 1
+      ? `Done! Accuracy = ${Math.round(cm.acc * 100)}% at threshold ${threshold.toFixed(2)} (Log-Loss ${step.loss.toFixed(3)}).`
+      : `Epoch ${step.ep}: Sigmoid fitting — Log-Loss = ${step.loss.toFixed(3)}, Accuracy = ${Math.round(cm.acc * 100)}%.`;
+    statusEl.style.color = idx === history.length - 1 ? "var(--state-done)" : "var(--state-compare)";
+
+    const lineNum = idx === 0 ? 0 : idx === history.length - 1 ? 4 : ((idx - 1) % 4) + 1;
+    lines.forEach((el) => el.classList.toggle("is-active", Number(el.dataset.line) === lineNum));
+    slider.value = String(idx);
+    stepLabel.textContent = `Epoch ${step.ep} / ${history.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= history.length - 1;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer) return;
+    if (idx >= history.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx >= history.length - 1) { stop(); return; }
+      idx += 1;
+      render();
+    }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      points = PRESETS[btn.dataset.preset].map((p) => ({ ...p }));
+      stop();
+      train();
+      idx = history.length - 1;
+      render();
+    });
+  });
+
+  thSlider.addEventListener("input", () => {
+    threshold = Number(thSlider.value);
+    document.getElementById("th-val").textContent = threshold.toFixed(2);
+    render();
+  });
+
+  epSlider.addEventListener("input", () => {
+    totalEpochs = Number(epSlider.value);
+    document.getElementById("ep-val").textContent = String(totalEpochs);
+    stop();
+    train();
+    idx = history.length - 1;
+    render();
+  });
+
+  document.getElementById("show-linear").addEventListener("change", (e) => { showLinear = e.target.checked; render(); });
+  prevBtn.addEventListener("click", () => { stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", () => { stop(); if (idx < history.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", () => { stop(); idx = 0; render(); });
+  snapBtn.addEventListener("click", () => { stop(); idx = history.length - 1; render(); });
+  playBtn.addEventListener("click", () => { timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < history.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  train();
+  idx = history.length - 1;
+  render();
+})();
+</script>
+{% endblock %}
