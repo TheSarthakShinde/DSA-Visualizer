@@ -55,7 +55,7 @@ ML_MODULES = [
                 "title": "K-Nearest Neighbors (KNN)",
                 "summary": "Adjust K and move a query point to see voting radius and decision boundaries.",
                 "difficulty": "Core",
-                "slug": None,
+                "slug": "knn",
             },
             {
                 "key": "decision_tree",

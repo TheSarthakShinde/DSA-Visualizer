@@ -1,0 +1,742 @@
+{% extends "problems/base.html" %}
+{% block title %}K-Nearest Neighbors (KNN) Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip, .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 130px;
+    accent-color: var(--state-compare);
+    cursor: pointer;
+  }
+
+  .mini-check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    cursor: pointer;
+    display: inline-grid;
+    place-content: center;
+    vertical-align: middle;
+  }
+  .mini-check::after {
+    content: "";
+    width: 8px;
+    height: 5px;
+    border-left: 2px solid #0B0F14;
+    border-bottom: 2px solid #0B0F14;
+    transform: translateY(-1px) rotate(-45deg) scale(0);
+    opacity: 0;
+    transition: transform 0.14s ease, opacity 0.12s ease;
+  }
+  .mini-check:checked {
+    background: var(--state-compare);
+    border-color: var(--state-compare);
+  }
+  .mini-check:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); opacity: 1; }
+
+  .knn-layout {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 880px) { .knn-layout { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  #knn-canvas {
+    width: 100%;
+    height: 310px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+    cursor: crosshair;
+  }
+  :root[data-theme="light"] #knn-canvas { background: #F8FAFC; }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .vote-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .vote-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .vote-bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .vote-track {
+    height: 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+  :root[data-theme="light"] .vote-track { background: rgba(15, 23, 42, 0.08); }
+  .vote-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+
+  .nb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+  }
+  .nb-table th, .nb-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+  .nb-table th:first-child, .nb-table td:first-child { text-align: left; }
+  .nb-table th { color: var(--muted); font-size: 11px; }
+
+  .cls-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .cls-a { color: #22D3EE; background: rgba(34, 211, 238, 0.14); border: 1px solid rgba(34, 211, 238, 0.35); }
+  .cls-b { color: #F5B544; background: rgba(245, 181, 68, 0.14); border: 1px solid rgba(245, 181, 68, 0.35); }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .kpi-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi-tile-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 02 &middot; Supervised Learning</div>
+<h1 class="ml-lab-title">K-Nearest Neighbors (KNN)</h1>
+<p class="sub">KNN has <strong>no training equation</strong> — to classify a new point, it simply measures distance to every known point, picks the <strong>K closest neighbors</strong>, and takes a majority vote.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> <em>&ldquo;Tell me who your <strong>K closest friends</strong> are, and I&rsquo;ll guess your group.&rdquo;</em> Click anywhere on the canvas to move the query point <strong>?</strong>, then slide <strong>K</strong> from <code>1</code> to <code>11</code> to see overfitting vs smooth boundaries instantly!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Presets:</span>
+    <button type="button" class="pill-btn is-active" data-preset="clear">Clear Clusters</button>
+    <button type="button" class="pill-btn" data-preset="noisy">Noisy Boundary (Try K=1 vs K=7)</button>
+    <button type="button" class="pill-btn" data-preset="curved">Curved Pattern</button>
+  </div>
+
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>K = <strong id="k-val" style="color:var(--state-compare);">5</strong></span>
+      <input type="range" id="k-slider" min="1" max="11" step="1" value="5" />
+    </label>
+
+    <div class="pill-group" role="group" aria-label="Distance metric">
+      <span class="pill-label">Distance:</span>
+      <button type="button" class="pill-btn is-active" data-dist="euclidean">Euclidean (L2)</button>
+      <button type="button" class="pill-btn" data-dist="manhattan">Manhattan (L1)</button>
+    </div>
+
+    <div class="pill-group" role="group" aria-label="Canvas click mode">
+      <span class="pill-label">Click:</span>
+      <button type="button" class="pill-btn is-active" data-click="query">Move Query (?)</button>
+      <button type="button" class="pill-btn" data-click="A">+ Class A</button>
+      <button type="button" class="pill-btn" data-click="B">+ Class B</button>
+    </div>
+
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;">
+      <input type="checkbox" id="show-boundary" class="mini-check" checked /> Decision Boundary
+    </label>
+  </div>
+
+  <div class="knn-layout">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Click canvas to move (?) or add points</span>
+        <span id="pred-badge" style="color:var(--state-done);">Predicted: -</span>
+      </div>
+      <canvas id="knn-canvas" width="580" height="310"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>Class A</span>
+        <span><span class="legend-dot" style="background:#F5B544;"></span>Class B</span>
+        <span><span class="legend-dot" style="background:#FFFFFF;border:1.5px solid #3DD68C;"></span>Query Point (?)</span>
+      </div>
+    </div>
+
+    <div class="ml-canvas-card vote-card">
+      <div class="ml-canvas-label" style="margin-bottom:2px;">
+        <span>Majority Vote Breakdown</span>
+        <span id="radius-label">radius: -</span>
+      </div>
+
+      <div class="vote-bar-row">
+        <div class="vote-bar-head">
+          <span style="color:#22D3EE;font-weight:600;">Class A Votes</span>
+          <span id="vote-a-txt">0 / 5</span>
+        </div>
+        <div class="vote-track"><div id="vote-a-bar" class="vote-fill" style="width:0%;background:linear-gradient(90deg,#0EA5E9,#22D3EE);"></div></div>
+      </div>
+
+      <div class="vote-bar-row">
+        <div class="vote-bar-head">
+          <span style="color:#F5B544;font-weight:600;">Class B Votes</span>
+          <span id="vote-b-txt">0 / 5</span>
+        </div>
+        <div class="vote-track"><div id="vote-b-bar" class="vote-fill" style="width:0%;background:linear-gradient(90deg,#D97706,#F5B544);"></div></div>
+      </div>
+
+      <div style="overflow-x:auto;margin-top:4px;">
+        <table class="nb-table" aria-label="K nearest neighbors">
+          <thead><tr><th>Rank</th><th>Class</th><th>Coords (x, y)</th><th>Distance</th></tr></thead>
+          <tbody id="nb-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Prediction</div><div class="kpi-tile-val" id="k-pred">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Neighbors (K)</div><div class="kpi-tile-val" id="k-num">5</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Votes (A : B)</div><div class="kpi-tile-val" id="k-votes">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">LOO Accuracy</div><div class="kpi-tile-val" id="k-loo" style="color:var(--state-done);">-</div></div>
+  </div>
+
+  <div class="viz-grid" style="margin-top:14px;">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line is-active">dists = [distance(q, pt) for pt in X_train]</div>
+      <div class="code-line">nearest = argsort(dists)[:K]  # pick K closest</div>
+      <div class="code-line">votes = [y_train[i] for i in nearest]</div>
+      <div class="code-line">prediction = majority_vote(votes)</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">Query Point (x, y)</span><span class="var-val" id="v-q">-</span></div>
+      <div class="var-row"><span class="var-name">Distance Metric</span><span class="var-val" id="v-metric">Euclidean (L2)</span></div>
+      <div class="var-row"><span class="var-name">Behavior Hint</span><span class="var-val" id="v-hint">Balanced</span></div>
+      <div class="var-row"><span class="var-name">Training Points</span><span class="var-val" id="v-n">-</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. Distance Formulas</h3>
+    <div class="formula-box">L2: √((x₁−x₂)² + (y₁−y₂)²)<br/>L1: |x₁−x₂| + |y₁−y₂|</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      <strong>Euclidean (L2)</strong> measures straight-line distance (circle). <strong>Manhattan (L1)</strong> measures grid/city-block distance (diamond) — often better in high dimensions!
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Choosing K</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      <strong>Small K (e.g. K=1):</strong> Memorizes noise → jagged boundary → <strong>Overfitting</strong>.<br/>
+      <strong>Large K (e.g. K=11):</strong> Over-smooths → misses local patterns → <strong>Underfitting</strong>.
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Lazy Learner</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Training is instant (<code>O(1)</code> — it just stores points). Prediction is slower (<code>O(n·d)</code> — must compute distance to every training point unless indexed with KD-Tree).
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Why is Feature Scaling mandatory for KNN?</p>
+      <p class="interview-a">KNN relies purely on distance. If Salary ranges <code>0–100,000</code> and Age ranges <code>20–60</code>, Salary completely dominates every distance calculation — Age is practically ignored!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Classic Trap</span>
+      <p class="interview-q">2. Why do we usually pick an odd value of K for binary classification?</p>
+      <p class="interview-a">To avoid <strong>tie votes</strong> (like 2 vs 2 at K=4). You can also use <code>weights="distance"</code> so closer neighbors get stronger votes.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Bias–Variance</span>
+      <p class="interview-q">3. How do Bias and Variance change as K increases?</p>
+      <p class="interview-a">As <strong>K increases</strong>: boundary gets smoother → <strong>Bias increases, Variance decreases</strong>. At <code>K=1</code>, variance is highest (overfitting).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Scalability</span>
+      <p class="interview-q">4. What is the Curse of Dimensionality in KNN?</p>
+      <p class="interview-a">With hundreds of features, all points become almost equally far apart, so "nearest neighbor" loses meaning. Use <strong>PCA or feature selection</strong> first.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Production</span>
+      <p class="interview-q">5. Why can KNN be slow on large datasets?</p>
+      <p class="interview-a">Because it's a lazy learner — computing exact distances to millions of rows per query is expensive. Real systems use <strong>KD-Trees, Ball Trees, or ANN libraries (FAISS)</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn Pipeline</button>
+  <button class="tab-btn" data-tab="numpy">NumPy (from scratch)</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+# Always scale features before KNN!
+model = Pipeline([
+    ("scaler", StandardScaler()),
+    ("knn", KNeighborsClassifier(n_neighbors=5, metric="euclidean")),
+])
+model.fit(X_train, y_train)
+print("Prediction:", model.predict(X_test))</code></pre></div>
+<div class="tab-panel" id="tab-numpy" style="display:none"><pre><code>import numpy as np
+
+def knn_predict(X_train, y_train, q, k=5):
+    dists = np.sqrt(np.sum((X_train - q) ** 2, axis=1))
+    idx = np.argsort(dists)[:k]
+    labels, counts = np.unique(y_train[idx], return_counts=True)
+    return labels[np.argmax(counts)]</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const PRESETS = {
+    clear: [
+      { x: 1.8, y: 2.4, c: "A" }, { x: 2.6, y: 3.1, c: "A" }, { x: 3.2, y: 1.9, c: "A" },
+      { x: 2.0, y: 4.8, c: "A" }, { x: 3.8, y: 4.2, c: "A" }, { x: 1.4, y: 6.2, c: "A" },
+      { x: 4.3, y: 2.8, c: "A" }, { x: 3.1, y: 6.0, c: "A" },
+      { x: 6.4, y: 6.2, c: "B" }, { x: 7.2, y: 7.8, c: "B" }, { x: 8.1, y: 5.8, c: "B" },
+      { x: 7.6, y: 3.9, c: "B" }, { x: 6.2, y: 4.3, c: "B" }, { x: 8.6, y: 7.2, c: "B" },
+      { x: 6.8, y: 8.1, c: "B" }, { x: 8.5, y: 3.5, c: "B" },
+    ],
+    noisy: [
+      { x: 1.6, y: 2.5, c: "A" }, { x: 2.5, y: 3.8, c: "A" }, { x: 3.5, y: 2.6, c: "A" },
+      { x: 4.2, y: 4.5, c: "A" }, { x: 2.8, y: 6.2, c: "A" }, { x: 4.8, y: 6.8, c: "A" },
+      { x: 5.4, y: 3.3, c: "A" }, { x: 3.4, y: 7.5, c: "A" }, { x: 6.8, y: 5.2, c: "A" }, // outlier A
+      { x: 6.1, y: 5.9, c: "B" }, { x: 7.2, y: 6.8, c: "B" }, { x: 8.0, y: 4.8, c: "B" },
+      { x: 7.5, y: 2.8, c: "B" }, { x: 6.2, y: 2.4, c: "B" }, { x: 8.4, y: 7.6, c: "B" },
+      { x: 5.1, y: 5.2, c: "B" }, { x: 3.1, y: 4.7, c: "B" }, // outlier B
+    ],
+    curved: [
+      { x: 1.5, y: 3.0, c: "A" }, { x: 2.5, y: 5.6, c: "A" }, { x: 4.0, y: 7.1, c: "A" },
+      { x: 5.8, y: 7.2, c: "A" }, { x: 7.4, y: 5.8, c: "A" }, { x: 8.4, y: 3.6, c: "A" },
+      { x: 3.2, y: 3.8, c: "A" }, { x: 6.2, y: 4.8, c: "A" },
+      { x: 2.8, y: 1.9, c: "B" }, { x: 4.1, y: 2.7, c: "B" }, { x: 5.0, y: 3.9, c: "B" },
+      { x: 5.2, y: 1.8, c: "B" }, { x: 6.5, y: 2.5, c: "B" }, { x: 7.6, y: 1.9, c: "B" },
+      { x: 4.8, y: 5.4, c: "B" },
+    ],
+  };
+
+  let points = PRESETS.clear.map((p) => ({ ...p }));
+  let query = { x: 5.1, y: 4.8 };
+  let kVal = 5;
+  let metric = "euclidean";
+  let clickMode = "query";
+  let showBoundary = true;
+
+  const canvas = document.getElementById("knn-canvas");
+  const kSlider = document.getElementById("k-slider");
+  const nbTbody = document.getElementById("nb-tbody");
+
+  const dist = (a, b) => metric === "manhattan"
+    ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+    : Math.hypot(a.x - b.x, a.y - b.y);
+
+  function classify(q, pts, k) {
+    const kEff = Math.min(k, pts.length);
+    const ranked = pts.map((p) => ({ ...p, d: dist(q, p) })).sort((a, b) => a.d - b.d);
+    const top = ranked.slice(0, kEff);
+    const aCount = top.filter((p) => p.c === "A").length;
+    const bCount = top.length - aCount;
+    let pred = aCount > bCount ? "A" : bCount > aCount ? "B" : top[0].c;
+    return { top, aCount, bCount, pred, radius: top[top.length - 1]?.d || 0, kEff };
+  }
+
+  function looAccuracy() {
+    let ok = 0;
+    points.forEach((p, i) => {
+      const rest = points.filter((_, j) => j !== i);
+      if (classify(p, rest, kVal).pred === p.c) ok++;
+    });
+    return ok / points.length;
+  }
+
+  function sizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(280, Math.round(rect.width || 560));
+    const cssH = 310;
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function render() {
+    const { ctx, W, H } = sizeCanvas();
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = 26;
+    const toX = (x) => pad + (x / 10) * (W - pad * 2);
+    const toY = (y) => H - pad - (y / 10) * (H - pad * 2);
+    const res = classify(query, points, kVal);
+
+    // Decision boundary heatmap
+    if (showBoundary) {
+      const step = 12;
+      for (let py = pad; py < H - pad; py += step) {
+        for (let px = pad; px < W - pad; px += step) {
+          const x = ((px + step / 2 - pad) / (W - pad * 2)) * 10;
+          const y = ((H - pad - (py + step / 2)) / (H - pad * 2)) * 10;
+          const cls = classify({ x, y }, points, kVal).pred;
+          ctx.fillStyle = cls === "A"
+            ? (isLight ? "rgba(14, 165, 233, 0.14)" : "rgba(34, 211, 238, 0.12)")
+            : (isLight ? "rgba(245, 158, 11, 0.14)" : "rgba(245, 181, 68, 0.12)");
+          ctx.fillRect(px, py, step, step);
+        }
+      }
+    }
+
+    // Subtle grid
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 10; i += 2) {
+      ctx.beginPath(); ctx.moveTo(toX(i), pad); ctx.lineTo(toX(i), H - pad); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad, toY(i)); ctx.lineTo(W - pad, toY(i)); ctx.stroke();
+    }
+
+    const qx = toX(query.x), qy = toY(query.y);
+    const scaleX = (W - pad * 2) / 10;
+    const scaleY = (H - pad * 2) / 10;
+
+    // Neighborhood boundary (circle for L2, diamond for L1)
+    ctx.save();
+    ctx.strokeStyle = res.pred === "A" ? "rgba(34,211,238,0.65)" : "rgba(245,181,68,0.65)";
+    ctx.fillStyle = res.pred === "A" ? "rgba(34,211,238,0.06)" : "rgba(245,181,68,0.06)";
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    if (metric === "euclidean") {
+      ctx.ellipse(qx, qy, res.radius * scaleX, res.radius * scaleY, 0, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(qx, qy - res.radius * scaleY);
+      ctx.lineTo(qx + res.radius * scaleX, qy);
+      ctx.lineTo(qx, qy + res.radius * scaleY);
+      ctx.lineTo(qx - res.radius * scaleX, qy);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Connecting lines to K nearest neighbors
+    res.top.forEach((p) => {
+      ctx.strokeStyle = p.c === "A" ? "rgba(34,211,238,0.6)" : "rgba(245,181,68,0.6)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(qx, qy);
+      ctx.lineTo(toX(p.x), toY(p.y));
+      ctx.stroke();
+    });
+
+    // Data points
+    const topSet = new Set(res.top.map((p) => `${p.x},${p.y},${p.c}`));
+    points.forEach((p) => {
+      const isNb = topSet.has(`${p.x},${p.y},${p.c}`);
+      ctx.beginPath();
+      ctx.arc(toX(p.x), toY(p.y), isNb ? 7.5 : 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.c === "A" ? "#22D3EE" : "#F5B544";
+      ctx.fill();
+      if (isNb) {
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    });
+
+    // Query point (?)
+    ctx.beginPath();
+    ctx.arc(qx, qy, 10, 0, Math.PI * 2);
+    ctx.fillStyle = res.pred === "A" ? "#083344" : "#451A03";
+    ctx.fill();
+    ctx.strokeStyle = res.pred === "A" ? "#22D3EE" : "#F5B544";
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 12px Inter, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("?", qx, qy + 4);
+    ctx.textAlign = "left";
+
+    // Update UI readouts
+    const predLabel = `Class ${res.pred}`;
+    const predColor = res.pred === "A" ? "#22D3EE" : "#F5B544";
+    const badge = document.getElementById("pred-badge");
+    badge.textContent = `Predicted: ${predLabel}`;
+    badge.style.color = predColor;
+    document.getElementById("radius-label").textContent = `radius: ${res.radius.toFixed(2)}`;
+    document.getElementById("vote-a-txt").textContent = `${res.aCount} / ${res.kEff}`;
+    document.getElementById("vote-b-txt").textContent = `${res.bCount} / ${res.kEff}`;
+    document.getElementById("vote-a-bar").style.width = `${(res.aCount / res.kEff) * 100}%`;
+    document.getElementById("vote-b-bar").style.width = `${(res.bCount / res.kEff) * 100}%`;
+
+    nbTbody.innerHTML = res.top.slice(0, 6).map((p, i) => `
+      <tr>
+        <td style="color:var(--muted);">#${i + 1}</td>
+        <td><span class="cls-pill ${p.c === "A" ? "cls-a" : "cls-b"}">Class ${p.c}</span></td>
+        <td>(${p.x.toFixed(1)}, ${p.y.toFixed(1)})</td>
+        <td>${p.d.toFixed(2)}</td>
+      </tr>
+    `).join("");
+
+    document.getElementById("k-pred").textContent = predLabel;
+    document.getElementById("k-pred").style.color = predColor;
+    document.getElementById("k-num").textContent = String(res.kEff);
+    document.getElementById("k-votes").textContent = `${res.aCount} : ${res.bCount}`;
+    document.getElementById("k-loo").textContent = `${Math.round(looAccuracy() * 100)}%`;
+    document.getElementById("v-q").textContent = `(${query.x.toFixed(1)}, ${query.y.toFixed(1)})`;
+    document.getElementById("v-metric").textContent = metric === "manhattan" ? "Manhattan (L1)" : "Euclidean (L2)";
+    document.getElementById("v-hint").textContent = kVal <= 2 ? "High variance (Overfit)" : kVal >= 9 ? "High bias (Smooth)" : "Balanced";
+    document.getElementById("v-n").textContent = String(points.length);
+  }
+
+  canvas.addEventListener("click", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const pad = 26;
+    const x = Math.max(0.2, Math.min(9.8, ((e.clientX - rect.left - pad) / (rect.width - pad * 2)) * 10));
+    const y = Math.max(0.2, Math.min(9.8, ((310 - pad - (e.clientY - rect.top)) / (310 - pad * 2)) * 10));
+    if (clickMode === "query") query = { x, y };
+    else points.push({ x, y, c: clickMode });
+    render();
+  });
+
+  kSlider.addEventListener("input", () => {
+    kVal = Number(kSlider.value);
+    document.getElementById("k-val").textContent = String(kVal);
+    render();
+  });
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      points = PRESETS[btn.dataset.preset].map((p) => ({ ...p }));
+      query = { x: 5.1, y: 4.8 };
+      render();
+    });
+  });
+
+  document.querySelectorAll("[data-dist]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      metric = btn.dataset.dist;
+      document.querySelectorAll("[data-dist]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      render();
+    });
+  });
+
+  document.querySelectorAll("[data-click]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      clickMode = btn.dataset.click;
+      document.querySelectorAll("[data-click]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    });
+  });
+
+  document.getElementById("show-boundary").addEventListener("change", (e) => { showBoundary = e.target.checked; render(); });
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  render();
+})();
+</script>
+{% endblock %}
