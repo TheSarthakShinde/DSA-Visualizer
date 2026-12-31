@@ -1,0 +1,159 @@
+{% extends "problems/base.html" %}
+{% block title %}Dropout & Batch Normalization Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .db-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:860px) { .db-grid { grid-template-columns:1fr; } }
+  .db-card { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .db-title { margin:0 0 8px; font-family:"Space Grotesk",sans-serif; font-size:17px; font-weight:700; }
+  .pill-btn { padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--surface); color:var(--muted); font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .neuron-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:14px 0; }
+  .neuron { height:56px; border-radius:10px; border:1.5px solid var(--state-done); background:rgba(61,214,140,0.12); display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:ui-monospace,monospace; font-size:11.5px; font-weight:700; transition:all 0.18s ease; }
+  .neuron.is-off { border-style:dashed; border-color:var(--border-strong); background:transparent; color:var(--muted); opacity:0.42; }
+  .bn-table { width:100%; border-collapse:collapse; font-family:ui-monospace,monospace; font-size:12px; margin-top:10px; }
+  .bn-table th, .bn-table td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:center; }
+  .bn-table th { color:var(--muted); font-size:11px; }
+  .sl-head { display:flex; justify-content:space-between; font-size:12px; font-family:ui-monospace,monospace; margin-bottom:4px; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 03 &middot; Optimizers &amp; Regularization</div>
+<h1 class="ml-lab-title">Dropout &amp; Batch Normalization</h1>
+<p class="sub">Two everyday superpowers in PyTorch: <strong>Dropout</strong> randomly switches off neurons during training to stop memorization, while <strong>BatchNorm</strong> re-centers layer outputs to <code>μ = 0, σ = 1</code> so networks train faster and more stably.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> <strong>Dropout</strong> is like banning random players during practice so the whole team learns to contribute (not just one star player). <strong>BatchNorm</strong> is like grading on a curve before each next class so no layer gets flooded with huge numbers!
+</div>
+
+<section class="lab-panel">
+  <div class="db-grid">
+    <!-- Dropout -->
+    <div class="db-card">
+      <div class="db-title">1. Inverted Dropout</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;">
+        <button type="button" class="pill-btn is-active" id="mode-train">Train Mode</button>
+        <button type="button" class="pill-btn" id="mode-eval">Eval Mode</button>
+        <button type="button" class="btn btn-secondary" id="resample-btn" style="padding:5px 10px;font-size:12px;margin-left:auto;">New Mask</button>
+      </div>
+      <div class="sl-head"><span>Drop probability p</span><strong id="p-val">0.40</strong></div>
+      <input type="range" id="drop-p" min="0" max="0.8" step="0.1" value="0.4" style="width:100%;accent-color:var(--state-pointer);" />
+      <div class="neuron-grid" id="neuron-grid"></div>
+      <div id="drop-summary" style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);"></div>
+    </div>
+
+    <!-- BatchNorm -->
+    <div class="db-card">
+      <div class="db-title">2. Batch Normalization</div>
+      <div class="sl-head"><span>Scale γ (gamma)</span><strong id="gamma-val">1.0</strong></div>
+      <input type="range" id="bn-gamma" min="0.5" max="2.5" step="0.1" value="1.0" style="width:100%;accent-color:var(--state-compare);margin-bottom:8px;" />
+      <div class="sl-head"><span>Shift β (beta)</span><strong id="beta-val">0.0</strong></div>
+      <input type="range" id="bn-beta" min="-2.0" max="2.0" step="0.1" value="0.0" style="width:100%;accent-color:var(--state-compare);" />
+      <table class="bn-table">
+        <thead><tr><th>Sample</th><th>Raw x</th><th>Norm x̂</th><th>γx̂ + β</th></tr></thead>
+        <tbody id="bn-tbody"></tbody>
+      </table>
+      <div id="bn-stats" style="font-family:ui-monospace,monospace;font-size:12px;color:var(--state-done);margin-top:8px;"></div>
+    </div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Common Bug</span>
+      <p class="interview-q">1. Why MUST you call <code>model.eval()</code> before testing?</p>
+      <p class="interview-a">Both layers behave differently at inference: <strong>Dropout turns off</strong> (uses 100% of neurons), and <strong>BatchNorm switches</strong> from mini-batch stats to running average mean/variance collected during training.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">BatchNorm vs LayerNorm</span>
+      <p class="interview-q">2. Why do Transformers use LayerNorm instead of BatchNorm?</p>
+      <p class="interview-a">BatchNorm normalizes across the <strong>batch dimension</strong> (sensitive to small batch sizes and variable sequence lengths). <strong>LayerNorm</strong> normalizes across features <em>within each single token</em> — independent of batch size!</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const BASE = [1.2, 0.8, 2.0, 1.5, 0.6, 1.8, 1.1, 1.4];
+  let mode = "train", mask = [];
+
+  function makeMask(p) {
+    mask = BASE.map(() => Math.random() >= p);
+  }
+
+  function renderDrop() {
+    const p = Number(document.getElementById("drop-p").value);
+    document.getElementById("p-val").textContent = p.toFixed(2);
+    const scale = mode === "train" && p < 1 ? 1 / (1 - p) : 1;
+    let activeCount = 0;
+    document.getElementById("neuron-grid").innerHTML = BASE.map((val, i) => {
+      const on = mode === "eval" || mask[i];
+      if (on) activeCount++;
+      const out = on ? (val * scale).toFixed(2) : "0.00";
+      return `<div class="neuron ${on ? "" : "is-off"}"><span>N${i + 1}</span><span>${out}</span></div>`;
+    }).join("");
+    document.getElementById("drop-summary").innerHTML = mode === "train"
+      ? `Active: <strong>${activeCount}/8</strong> &middot; Inverted scale = <strong>1/(1−${p.toFixed(1)}) = ${scale.toFixed(2)}×</strong>`
+      : `Eval mode: <strong>8/8 active</strong> &middot; No scaling needed (expected value already matches!).`;
+  }
+
+  const RAW = [12, 18, 24, 30, 36, 48];
+  function renderBN() {
+    const gamma = Number(document.getElementById("bn-gamma").value);
+    const beta = Number(document.getElementById("bn-beta").value);
+    document.getElementById("gamma-val").textContent = gamma.toFixed(1);
+    document.getElementById("beta-val").textContent = beta.toFixed(1);
+    const mean = RAW.reduce((a, b) => a + b, 0) / RAW.length;
+    const std = Math.sqrt(RAW.reduce((a, b) => a + (b - mean) ** 2, 0) / RAW.length);
+    const rows = RAW.map((x, i) => {
+      const xh = (x - mean) / std;
+      const y = gamma * xh + beta;
+      return `<tr><td>#${i + 1}</td><td>${x.toFixed(1)}</td><td style="color:#22D3EE;">${xh.toFixed(2)}</td><td style="color:#3DD68C;">${y.toFixed(2)}</td></tr>`;
+    }).join("");
+    document.getElementById("bn-tbody").innerHTML = rows;
+    document.getElementById("bn-stats").textContent = `Raw μ=${mean.toFixed(1)}, σ=${std.toFixed(1)}  →  Output μ=${beta.toFixed(1)}, σ=${gamma.toFixed(1)}`;
+  }
+
+  document.getElementById("mode-train").addEventListener("click", (e) => {
+    mode = "train";
+    e.target.classList.add("is-active");
+    document.getElementById("mode-eval").classList.remove("is-active");
+    renderDrop();
+  });
+  document.getElementById("mode-eval").addEventListener("click", (e) => {
+    mode = "eval";
+    e.target.classList.add("is-active");
+    document.getElementById("mode-train").classList.remove("is-active");
+    renderDrop();
+  });
+  document.getElementById("drop-p").addEventListener("input", () => {
+    makeMask(Number(document.getElementById("drop-p").value));
+    renderDrop();
+  });
+  document.getElementById("resample-btn").addEventListener("click", () => {
+    makeMask(Number(document.getElementById("drop-p").value));
+    renderDrop();
+  });
+  document.getElementById("bn-gamma").addEventListener("input", renderBN);
+  document.getElementById("bn-beta").addEventListener("input", renderBN);
+
+  makeMask(0.4);
+  renderDrop();
+  renderBN();
+})();
+</script>
+{% endblock %}

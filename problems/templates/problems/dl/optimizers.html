@@ -1,0 +1,211 @@
+{% extends "problems/base.html" %}
+{% block title %}Optimizers (SGD, Momentum, RMSProp, Adam) Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .ctrl-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:14px; }
+  #opt-canvas { width:100%; height:310px; display:block; border-radius:10px; background:#080B10; border:1px solid var(--border); }
+  :root[data-theme="light"] #opt-canvas { background:#F8FAFC; }
+  .opt-legend { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:12px; }
+  @media (max-width:740px) { .opt-legend { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .opt-stat { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-family:ui-monospace,monospace; font-size:12px; }
+  .opt-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 03 &middot; Optimizers &amp; Regularization</div>
+<h1 class="ml-lab-title">SGD vs Momentum vs RMSProp vs Adam</h1>
+<p class="sub">Race four optimizers simultaneously across an elongated ravine loss surface <code>L(x, y) = 0.08x² + 1.8y²</code> toward the global minimum <code>(0, 0)</code>. Notice how SGD zig-zags while <strong>Adam</strong> adapts smoothly!</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Rolling downhill in a steep canyon: <strong>SGD</strong> walks blindly step-by-step and bounces side-to-side; <strong>Momentum</strong> builds forward velocity; <strong>RMSProp</strong> scales down steep walls; <strong>Adam</strong> combines <em>both</em> momentum and adaptive step sizes!
+</div>
+
+<section class="lab-panel">
+  <div class="ctrl-bar">
+    <button type="button" class="btn btn-primary" id="opt-play" style="padding:7px 16px;font-size:13px;">&#9654; Play Race</button>
+    <button type="button" class="btn btn-secondary" id="opt-step" style="padding:7px 14px;font-size:13px;">Step +1</button>
+    <button type="button" class="btn btn-secondary" id="opt-reset" style="padding:7px 14px;font-size:13px;">Reset</button>
+    <div style="display:flex;align-items:center;gap:8px;margin-left:auto;font-family:ui-monospace,monospace;font-size:12.5px;">
+      <span>Step: <strong id="opt-step-num">0</strong> / 60</span>
+      <span>LR α: <strong id="opt-lr-val">0.20</strong></span>
+      <input type="range" id="opt-lr" min="0.05" max="0.45" step="0.05" value="0.20" style="width:110px;accent-color:var(--state-pointer);" />
+    </div>
+  </div>
+  <canvas id="opt-canvas" width="920" height="310"></canvas>
+  <div class="opt-legend" id="opt-legend"></div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. What does Adam stand for and what two ideas does it combine?</p>
+      <p class="interview-a"><strong>Adaptive Moment Estimation</strong>: combines <strong>1st moment</strong> (exponential moving average of gradients = Momentum) and <strong>2nd moment</strong> (moving average of squared gradients = RMSProp) plus bias correction at early steps.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Practical Choice</span>
+      <p class="interview-q">2. Why do some papers still use SGD + Momentum over Adam?</p>
+      <p class="interview-a">Adam converges much faster and needs less tuning, making it the default for Transformers/NLP. On some CNN vision benchmarks, well-tuned <strong>SGD + Momentum + Cosine LR</strong> can find flatter minima with slightly better test generalization. For LLMs, <strong>AdamW</strong> (decoupled weight decay) is standard.</p>
+    </div>
+  </div>
+</section>
+
+<h2>PyTorch Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="pt">PyTorch Optimizers</button></div>
+<div class="tab-panel" id="tab-pt"><pre><code>import torch.optim as optim
+
+opt_sgd = optim.SGD(model.parameters(), lr=0.01, momentum=0.9)
+opt_rms = optim.RMSprop(model.parameters(), lr=0.001)
+opt_adam = optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.01)</code></pre></div>
+
+<script>
+(function () {
+  const MAX_STEPS = 60;
+  const A = 0.08, B = 1.8;
+  const loss = (x, y) => A * x * x + B * y * y;
+  const grad = (x, y) => [2 * A * x, 2 * B * y];
+  const START = [-8.5, 3.2];
+  const canvas = document.getElementById("opt-canvas");
+  let lr = 0.20, step = 0, timer = null, opts = [];
+
+  function initOpts() {
+    step = 0;
+    opts = [
+      { name: "SGD", color: "#F87171", x: START[0], y: START[1], path: [START.slice()], vx: 0, vy: 0, sx: 0, sy: 0 },
+      { name: "Momentum", color: "#F5B544", x: START[0], y: START[1], path: [START.slice()], vx: 0, vy: 0, sx: 0, sy: 0 },
+      { name: "RMSProp", color: "#22D3EE", x: START[0], y: START[1], path: [START.slice()], vx: 0, vy: 0, sx: 0, sy: 0 },
+      { name: "Adam", color: "#3DD68C", x: START[0], y: START[1], path: [START.slice()], vx: 0, vy: 0, sx: 0, sy: 0 },
+    ];
+  }
+
+  function tick() {
+    if (step >= MAX_STEPS) { stop(); return; }
+    step++;
+    const eps = 1e-8;
+    opts.forEach((o) => {
+      const [gx, gy] = grad(o.x, o.y);
+      if (o.name === "SGD") {
+        o.x -= lr * gx;
+        o.y -= lr * gy;
+      } else if (o.name === "Momentum") {
+        o.vx = 0.78 * o.vx - lr * gx;
+        o.vy = 0.78 * o.vy - lr * gy;
+        o.x += o.vx;
+        o.y += o.vy;
+      } else if (o.name === "RMSProp") {
+        o.sx = 0.9 * o.sx + 0.1 * gx * gx;
+        o.sy = 0.9 * o.sy + 0.1 * gy * gy;
+        o.x -= (lr * 2.1) * gx / (Math.sqrt(o.sx) + eps);
+        o.y -= (lr * 2.1) * gy / (Math.sqrt(o.sy) + eps);
+      } else {
+        o.vx = 0.9 * o.vx + 0.1 * gx;
+        o.vy = 0.9 * o.vy + 0.1 * gy;
+        o.sx = 0.99 * o.sx + 0.01 * gx * gx;
+        o.sy = 0.99 * o.sy + 0.01 * gy * gy;
+        const mhx = o.vx / (1 - Math.pow(0.9, step));
+        const mhy = o.vy / (1 - Math.pow(0.9, step));
+        const vhx = o.sx / (1 - Math.pow(0.99, step));
+        const vhy = o.sy / (1 - Math.pow(0.99, step));
+        o.x -= (lr * 2.4) * mhx / (Math.sqrt(vhx) + eps);
+        o.y -= (lr * 2.4) * mhy / (Math.sqrt(vhy) + eps);
+      }
+      o.x = Math.max(-10, Math.min(10, o.x));
+      o.y = Math.max(-5, Math.min(5, o.y));
+      o.path.push([o.x, o.y]);
+    });
+    render();
+  }
+
+  function render() {
+    document.getElementById("opt-step-num").textContent = String(step);
+    document.getElementById("opt-lr-val").textContent = lr.toFixed(2);
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const light = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const toX = (x) => ((x + 10) / 20) * W;
+    const toY = (y) => ((5 - y) / 10) * H;
+
+    // Draw loss contours
+    [0.5, 1.8, 4.5, 9, 16, 26].forEach((level) => {
+      const rx = Math.sqrt(level / A) * (W / 20);
+      const ry = Math.sqrt(level / B) * (H / 10);
+      ctx.beginPath();
+      ctx.ellipse(toX(0), toY(0), rx, ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = light ? "rgba(15,23,42,0.14)" : "rgba(148,163,184,0.18)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    });
+
+    // Global minimum star
+    ctx.beginPath();
+    ctx.arc(toX(0), toY(0), 6, 0, Math.PI * 2);
+    ctx.fillStyle = light ? "#0F172A" : "#FFFFFF";
+    ctx.fill();
+    ctx.font = "bold 11px ui-monospace, monospace";
+    ctx.fillText("min (0,0)", toX(0) + 10, toY(0) + 4);
+
+    // Paths
+    opts.forEach((o) => {
+      ctx.beginPath();
+      o.path.forEach(([x, y], i) => {
+        if (i === 0) ctx.moveTo(toX(x), toY(y));
+        else ctx.lineTo(toX(x), toY(y));
+      });
+      ctx.strokeStyle = o.color;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(toX(o.x), toY(o.y), 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = o.color;
+      ctx.fill();
+      ctx.strokeStyle = "#080B10";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    document.getElementById("opt-legend").innerHTML = opts.map((o) => {
+      const l = loss(o.x, o.y);
+      return `<div class="opt-stat">
+        <div><span class="opt-dot" style="background:${o.color};"></span><strong>${o.name}</strong></div>
+        <div style="color:var(--muted);margin-top:4px;">Loss: <strong style="color:var(--text);">${l.toFixed(3)}</strong></div>
+      </div>`;
+    }).join("");
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    document.getElementById("opt-play").innerHTML = "&#9654; Play Race";
+  }
+
+  document.getElementById("opt-play").addEventListener("click", () => {
+    if (timer) { stop(); return; }
+    if (step >= MAX_STEPS) initOpts();
+    document.getElementById("opt-play").innerHTML = "&#10074;&#10074; Pause";
+    timer = setInterval(tick, 95);
+  });
+  document.getElementById("opt-step").addEventListener("click", () => { stop(); tick(); });
+  document.getElementById("opt-reset").addEventListener("click", () => { stop(); initOpts(); render(); });
+  document.getElementById("opt-lr").addEventListener("input", (e) => {
+    lr = Number(e.target.value);
+    stop(); initOpts(); render();
+  });
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  initOpts();
+  render();
+})();
+</script>
+{% endblock %}

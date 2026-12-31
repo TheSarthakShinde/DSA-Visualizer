@@ -1,0 +1,277 @@
+{% extends "problems/base.html" %}
+{% block title %}Multi-Layer Perceptron (XOR) Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .preset-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px; }
+  .pill-btn { padding:6px 13px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .mlp-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  @media (max-width:860px) { .mlp-grid { grid-template-columns:1fr; } }
+  .ml-canvas-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .ml-canvas-label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:8px; font-family:ui-monospace,monospace; }
+  .mlp-canvas { width:100%; height:260px; display:block; border-radius:6px; background:#080B10; }
+  :root[data-theme="light"] .mlp-canvas { background:#F8FAFC; }
+  .sl-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  @media (max-width:720px) { .sl-grid { grid-template-columns:1fr; } }
+  .sl-box { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .sl-box-title { font-size:11.5px; font-weight:700; color:var(--state-compare); font-family:ui-monospace,monospace; margin-bottom:8px; }
+  .sl-row { margin-bottom:8px; }
+  .sl-row:last-child { margin-bottom:0; }
+  .sl-head { display:flex; justify-content:space-between; font-size:12px; font-family:ui-monospace,monospace; margin-bottom:2px; }
+  .sl-row input[type="range"] { width:100%; accent-color:var(--state-pointer); cursor:pointer; }
+  .truth-table { width:100%; border-collapse:collapse; font-family:ui-monospace,monospace; font-size:12.5px; margin-top:12px; }
+  .truth-table th, .truth-table td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:center; }
+  .truth-table th { color:var(--muted); font-size:11px; }
+  .ok-pill { color:#3DD68C; font-weight:700; }
+  .bad-pill { color:#F87171; font-weight:700; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 01 &middot; Neural Network Foundations</div>
+<h1 class="ml-lab-title">Multi-Layer Perceptron (Solving XOR)</h1>
+<p class="sub">One straight line cannot separate XOR. Add <strong>one hidden layer with 2 neurons (h₁, h₂)</strong>: the hidden layer <strong>warps the input space</strong> so that the output neuron can separate <code>(0,1), (1,0)</code> from <code>(0,0), (1,1)</code> with a single line!</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Think of XOR as two simple rules combined: <code>h₁ = OR(x₁, x₂)</code> (at least one is ON) and <code>h₂ = NAND(x₁, x₂)</code> (not both are ON). The output neuron simply checks <strong>AND(h₁, h₂)</strong>!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span style="font-size:12px;color:var(--muted);font-weight:600;">Preset:</span>
+    <button type="button" class="pill-btn is-active" data-preset="xor">Solved XOR (OR + NAND → AND)</button>
+    <button type="button" class="pill-btn" data-preset="linear">Collapsed / Untrained</button>
+    <button type="button" class="pill-btn" data-preset="and">AND Gate</button>
+    <span id="mlp-acc" style="margin-left:auto;font-family:ui-monospace,monospace;font-size:12.5px;font-weight:700;color:var(--state-done);">4 / 4 correct</span>
+  </div>
+
+  <div class="mlp-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Input Space (x₁, x₂) — Non-Linear Boundary</span>
+        <span style="color:var(--state-compare);">Sigmoid + 2 Hidden</span>
+      </div>
+      <canvas id="input-canvas" class="mlp-canvas" width="460" height="260"></canvas>
+    </div>
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Hidden Space (h₁, h₂) — Now Linearly Separable!</span>
+        <span style="color:var(--state-pointer);">Output Line</span>
+      </div>
+      <canvas id="hidden-canvas" class="mlp-canvas" width="460" height="260"></canvas>
+    </div>
+  </div>
+
+  <div class="sl-grid">
+    <div class="sl-box">
+      <div class="sl-box-title">Hidden Neuron h₁ (e.g. OR)</div>
+      <div class="sl-row"><div class="sl-head"><span>w₁₁</span><strong id="v-w11">6.0</strong></div><input type="range" id="w11" min="-8" max="8" step="0.2" value="6" /></div>
+      <div class="sl-row"><div class="sl-head"><span>w₁₂</span><strong id="v-w12">6.0</strong></div><input type="range" id="w12" min="-8" max="8" step="0.2" value="6" /></div>
+      <div class="sl-row"><div class="sl-head"><span>b₁</span><strong id="v-b1">-2.5</strong></div><input type="range" id="b1" min="-8" max="8" step="0.2" value="-2.5" /></div>
+    </div>
+    <div class="sl-box">
+      <div class="sl-box-title">Hidden Neuron h₂ (e.g. NAND)</div>
+      <div class="sl-row"><div class="sl-head"><span>w₂₁</span><strong id="v-w21">-6.0</strong></div><input type="range" id="w21" min="-8" max="8" step="0.2" value="-6" /></div>
+      <div class="sl-row"><div class="sl-head"><span>w₂₂</span><strong id="v-w22">-6.0</strong></div><input type="range" id="w22" min="-8" max="8" step="0.2" value="-6" /></div>
+      <div class="sl-row"><div class="sl-head"><span>b₂</span><strong id="v-b2">8.5</strong></div><input type="range" id="b2" min="-8" max="10" step="0.2" value="8.5" /></div>
+    </div>
+    <div class="sl-box">
+      <div class="sl-box-title">Output Neuron y (AND of h₁, h₂)</div>
+      <div class="sl-row"><div class="sl-head"><span>v₁</span><strong id="v-v1">6.0</strong></div><input type="range" id="v1" min="-8" max="8" step="0.2" value="6" /></div>
+      <div class="sl-row"><div class="sl-head"><span>v₂</span><strong id="v-v2">6.0</strong></div><input type="range" id="v2" min="-8" max="8" step="0.2" value="6" /></div>
+      <div class="sl-row"><div class="sl-head"><span>c</span><strong id="v-c">-9.0</strong></div><input type="range" id="c" min="-12" max="8" step="0.2" value="-9" /></div>
+    </div>
+  </div>
+
+  <table class="truth-table">
+    <thead><tr><th>x₁</th><th>x₂</th><th>h₁ = σ(z₁)</th><th>h₂ = σ(z₂)</th><th>Output ŷ</th><th>Target</th><th>Match</th></tr></thead>
+    <tbody id="mlp-tbody"></tbody>
+  </table>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Core Intuition</span>
+      <p class="interview-q">1. What do hidden layers actually do geometrically?</p>
+      <p class="interview-a">Each hidden layer performs a <strong>learned coordinate transformation</strong> (linear map + non-linearity) that bends and separates tangled data so the final layer can draw a simple straight hyperplane.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Theory</span>
+      <p class="interview-q">2. What is the Universal Approximation Theorem?</p>
+      <p class="interview-a">An MLP with even <strong>one sufficiently wide hidden layer</strong> and a non-linear activation can approximate any continuous function on a bounded domain — though deep networks do it with far fewer parameters.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Parameter Count</span>
+      <p class="interview-q">3. How many trainable parameters are in this 2 → 2 → 1 MLP?</p>
+      <p class="interview-a">Layer 1: <code>(2×2 weights) + 2 biases = 6</code>. Layer 2: <code>(2×1 weights) + 1 bias = 3</code>. Total = <strong>9 parameters</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<h2>PyTorch Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="pt">PyTorch MLP</button></div>
+<div class="tab-panel" id="tab-pt"><pre><code>import torch.nn as nn
+
+xor_mlp = nn.Sequential(
+    nn.Linear(2, 2),
+    nn.Sigmoid(),
+    nn.Linear(2, 1),
+    nn.Sigmoid(),
+)</code></pre></div>
+
+<script>
+(function () {
+  const sig = (z) => 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+  const INPUTS = [[0,0],[0,1],[1,0],[1,1]];
+  const PRESETS = {
+    xor:    { targets: [0,1,1,0], w11:6, w12:6, b1:-2.5, w21:-6, w22:-6, b2:8.5, v1:6, v2:6, c:-9 },
+    linear: { targets: [0,1,1,0], w11:1.4, w12:1.4, b1:-0.8, w21:1.2, w22:1.0, b2:-0.5, v1:2.0, v2:-1.0, c:-0.4 },
+    and:    { targets: [0,0,0,1], w11:5, w12:5, b1:-7.5, w21:5, w22:5, b2:-7.5, v1:5, v2:5, c:-5 },
+  };
+  const ids = ["w11","w12","b1","w21","w22","b2","v1","v2","c"];
+  let activeTargets = PRESETS.xor.targets;
+  const inC = document.getElementById("input-canvas");
+  const hiC = document.getElementById("hidden-canvas");
+
+  function params() {
+    const p = {};
+    ids.forEach((k) => { p[k] = Number(document.getElementById(k).value); });
+    return p;
+  }
+
+  function forward(x1, x2, p) {
+    const h1 = sig(p.w11 * x1 + p.w12 * x2 + p.b1);
+    const h2 = sig(p.w21 * x1 + p.w22 * x2 + p.b2);
+    const y = sig(p.v1 * h1 + p.v2 * h2 + p.c);
+    return { h1, h2, y };
+  }
+
+  function render() {
+    const p = params();
+    ids.forEach((k) => { document.getElementById("v-" + k).textContent = p[k].toFixed(1); });
+    const light = document.documentElement.getAttribute("data-theme") === "light";
+
+    // 1. Input space heatmap
+    const ictx = inC.getContext("2d");
+    const W = inC.width, H = inC.height;
+    const pad = 34, pw = W - pad * 2, ph = H - pad * 2;
+    ictx.clearRect(0, 0, W, H);
+    const step = 6;
+    for (let px = 0; px < pw; px += step) {
+      for (let py = 0; py < ph; py += step) {
+        const x1 = -0.35 + (px / pw) * 1.7;
+        const x2 = 1.35 - (py / ph) * 1.7;
+        const { y } = forward(x1, x2, p);
+        ictx.fillStyle = y >= 0.5
+          ? `rgba(61, 214, 140, ${0.14 + (y - 0.5) * 0.6})`
+          : `rgba(248, 113, 113, ${0.12 + (0.5 - y) * 0.5})`;
+        ictx.fillRect(pad + px, pad + py, step, step);
+      }
+    }
+    const toIX = (v) => pad + ((v + 0.35) / 1.7) * pw;
+    const toIY = (v) => pad + ((1.35 - v) / 1.7) * ph;
+    ictx.strokeStyle = light ? "rgba(15,23,42,0.22)" : "rgba(255,255,255,0.18)";
+    ictx.strokeRect(pad, pad, pw, ph);
+
+    let correct = 0;
+    const rows = [];
+    const hPts = [];
+    INPUTS.forEach(([x1, x2], i) => {
+      const { h1, h2, y } = forward(x1, x2, p);
+      const pred = y >= 0.5 ? 1 : 0;
+      const t = activeTargets[i];
+      const ok = pred === t;
+      if (ok) correct++;
+      hPts.push({ h1, h2, t, ok, label: `(${x1},${x2})` });
+
+      ictx.beginPath();
+      ictx.arc(toIX(x1), toIY(x2), 10, 0, Math.PI * 2);
+      ictx.fillStyle = t === 1 ? "#3DD68C" : "#F87171";
+      ictx.fill();
+      ictx.lineWidth = 2.5;
+      ictx.strokeStyle = ok ? "#FFFFFF" : "#F5B544";
+      ictx.stroke();
+      ictx.fillStyle = light ? "#0F172A" : "#EDF2F8";
+      ictx.font = "bold 11px ui-monospace, monospace";
+      ictx.fillText(`(${x1},${x2})`, toIX(x1) + 13, toIY(x2) + 4);
+
+      rows.push(`<tr><td>${x1}</td><td>${x2}</td><td>${h1.toFixed(2)}</td><td>${h2.toFixed(2)}</td><td>${y.toFixed(2)} (${pred})</td><td>${t}</td><td class="${ok ? "ok-pill" : "bad-pill"}">${ok ? "✓" : "✗"}</td></tr>`);
+    });
+    ictx.fillStyle = light ? "#334155" : "#94A3B8";
+    ictx.font = "11px ui-monospace, monospace";
+    ictx.fillText("x₁", W - 20, H - 14);
+    ictx.fillText("x₂", 10, pad + 6);
+
+    // 2. Hidden space plot + linear separator v1*h1 + v2*h2 + c = 0
+    const hctx = hiC.getContext("2d");
+    const HW = hiC.width, HH = hiC.height;
+    const hpw = HW - pad * 2, hph = HH - pad * 2;
+    hctx.clearRect(0, 0, HW, HH);
+    const toHX = (v) => pad + ((v + 0.1) / 1.2) * hpw;
+    const toHY = (v) => pad + ((1.1 - v) / 1.2) * hph;
+    hctx.strokeStyle = light ? "rgba(15,23,42,0.22)" : "rgba(255,255,255,0.18)";
+    hctx.strokeRect(pad, pad, hpw, hph);
+
+    // Output neuron line
+    if (Math.abs(p.v2) > 0.05) {
+      hctx.beginPath();
+      const yA = -(p.v1 * -0.1 + p.c) / p.v2;
+      const yB = -(p.v1 * 1.1 + p.c) / p.v2;
+      hctx.moveTo(toHX(-0.1), toHY(yA));
+      hctx.lineTo(toHX(1.1), toHY(yB));
+      hctx.strokeStyle = "#F5B544";
+      hctx.lineWidth = 2.5;
+      hctx.setLineDash([6, 4]);
+      hctx.stroke();
+      hctx.setLineDash([]);
+    }
+    hPts.forEach((pt, idx) => {
+      hctx.beginPath();
+      hctx.arc(toHX(pt.h1), toHY(pt.h2), 9, 0, Math.PI * 2);
+      hctx.fillStyle = pt.t === 1 ? "#3DD68C" : "#F87171";
+      hctx.fill();
+      hctx.lineWidth = 2;
+      hctx.strokeStyle = pt.ok ? "#FFFFFF" : "#F5B544";
+      hctx.stroke();
+      hctx.fillStyle = light ? "#0F172A" : "#EDF2F8";
+      hctx.font = "bold 10.5px ui-monospace, monospace";
+      const dy = idx === 1 ? -12 : 16;
+      hctx.fillText(pt.label, toHX(pt.h1) - 16, toHY(pt.h2) + dy);
+    });
+    hctx.fillStyle = light ? "#334155" : "#94A3B8";
+    hctx.font = "11px ui-monospace, monospace";
+    hctx.fillText("h₁", HW - 20, HH - 14);
+    hctx.fillText("h₂", 10, pad + 6);
+
+    const accEl = document.getElementById("mlp-acc");
+    accEl.textContent = correct === 4 ? "4 / 4 correct ✓" : `${correct} / 4 correct`;
+    accEl.style.color = correct === 4 ? "var(--state-done)" : "var(--state-error)";
+    document.getElementById("mlp-tbody").innerHTML = rows.join("");
+  }
+
+  ids.forEach((k) => document.getElementById(k).addEventListener("input", render));
+  document.querySelectorAll("[data-preset]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    const pr = PRESETS[btn.dataset.preset];
+    activeTargets = pr.targets;
+    ids.forEach((k) => { document.getElementById(k).value = pr[k]; });
+    render();
+  }));
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  render();
+})();
+</script>
+{% endblock %}

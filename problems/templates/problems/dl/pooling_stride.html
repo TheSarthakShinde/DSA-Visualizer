@@ -1,0 +1,146 @@
+{% extends "problems/base.html" %}
+{% block title %}Stride, Padding & Pooling Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .ps-controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  @media (max-width:760px) { .ps-controls { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .ps-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .sl-head { display:flex; justify-content:space-between; font-size:12px; font-family:ui-monospace,monospace; margin-bottom:4px; }
+  .formula-box { padding:14px 18px; border-radius:10px; background:var(--bg); border:1px solid rgba(76,201,240,0.35); font-family:ui-monospace,monospace; font-size:14px; text-align:center; margin-bottom:18px; }
+  .pool-grid { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:24px; }
+  .mat { display:grid; gap:6px; }
+  .cell { width:46px; height:46px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-family:ui-monospace,monospace; font-weight:700; font-size:14px; border:1.5px solid var(--border); background:var(--surface); }
+  .pill-btn { padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .q0 { border-color:#22D3EE; background:rgba(34,211,238,0.14); }
+  .q1 { border-color:#F5B544; background:rgba(245,181,68,0.14); }
+  .q2 { border-color:#3DD68C; background:rgba(61,214,140,0.14); }
+  .q3 { border-color:#A78BFA; background:rgba(167,139,250,0.16); }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 04 &middot; Convolutional Neural Networks</div>
+<h1 class="ml-lab-title">Stride, Padding &amp; Pooling</h1>
+<p class="sub">CNN output shape is one of the <strong>#1 most common interview questions</strong>. Play with <strong>Input N, Kernel K, Padding P, Stride S</strong> below, and compare <strong>Max Pooling</strong> vs <strong>Average Pooling</strong> on a color-coded 4×4 feature map.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> <strong>Padding</strong> adds a border of zeros so corners aren't ignored; <strong>Stride</strong> is how big a jump the filter takes; <strong>Max Pooling</strong> zooms out while keeping the strongest detected feature in each quadrant!
+</div>
+
+<section class="lab-panel">
+  <h3 style="margin:0 0 10px;font-size:15px;">1. Output Shape Calculator</h3>
+  <div class="ps-controls">
+    <div class="ps-card"><div class="sl-head"><span>Input N</span><strong id="v-n">32</strong></div><input type="range" id="in-n" min="8" max="64" step="1" value="32" style="width:100%;accent-color:var(--state-compare);" /></div>
+    <div class="ps-card"><div class="sl-head"><span>Kernel K</span><strong id="v-k">3</strong></div><input type="range" id="in-k" min="1" max="7" step="2" value="3" style="width:100%;accent-color:var(--state-pointer);" /></div>
+    <div class="ps-card"><div class="sl-head"><span>Padding P</span><strong id="v-p">1</strong></div><input type="range" id="in-p" min="0" max="3" step="1" value="1" style="width:100%;accent-color:var(--state-done);" /></div>
+    <div class="ps-card"><div class="sl-head"><span>Stride S</span><strong id="v-s">1</strong></div><input type="range" id="in-s" min="1" max="4" step="1" value="1" style="width:100%;accent-color:var(--state-error);" /></div>
+  </div>
+  <div class="formula-box" id="shape-out"></div>
+
+  <h3 style="margin:18px 0 10px;font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+    <span>2. 2×2 Pooling (Stride 2)</span>
+    <button type="button" class="pill-btn is-active" data-pool="max">Max Pooling</button>
+    <button type="button" class="pill-btn" data-pool="avg">Average Pooling</button>
+  </h3>
+  <div class="pool-grid">
+    <div>
+      <div style="text-align:center;font-size:11.5px;color:var(--muted);margin-bottom:6px;font-family:ui-monospace,monospace;">4×4 Input Feature Map</div>
+      <div class="mat" id="pool-in" style="grid-template-columns:repeat(4,46px);"></div>
+    </div>
+    <div style="font-size:24px;color:var(--state-compare);font-weight:700;">&rarr;</div>
+    <div>
+      <div style="text-align:center;font-size:11.5px;color:var(--muted);margin-bottom:6px;font-family:ui-monospace,monospace;">2×2 Pooled Output</div>
+      <div class="mat" id="pool-out" style="grid-template-columns:repeat(2,46px);"></div>
+    </div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Must Memorize</span>
+      <p class="interview-q">1. What is the exact formula for Conv2d output size?</p>
+      <p class="interview-a"><code>O = ⌊(N − K + 2P) / S⌋ + 1</code>. For "same" padding with <code>S = 1</code>, set <code>P = (K − 1) / 2</code> (e.g., <code>K=3 → P=1</code> keeps size identical).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Core Concept</span>
+      <p class="interview-q">2. How many learnable parameters does a MaxPool2d layer have?</p>
+      <p class="interview-a"><strong>Zero!</strong> Pooling is a fixed mathematical operation (max or average) — it only reduces spatial dimensions and adds small translation invariance.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const MAT = [
+    [1, 3, 2, 4],
+    [5, 6, 1, 2],
+    [3, 2, 8, 5],
+    [1, 4, 2, 3],
+  ];
+  let poolMode = "max";
+
+  function renderShape() {
+    const N = Number(document.getElementById("in-n").value);
+    const K = Number(document.getElementById("in-k").value);
+    const P = Number(document.getElementById("in-p").value);
+    const S = Number(document.getElementById("in-s").value);
+    document.getElementById("v-n").textContent = N;
+    document.getElementById("v-k").textContent = K;
+    document.getElementById("v-p").textContent = P;
+    document.getElementById("v-s").textContent = S;
+    const out = Math.floor((N - K + 2 * P) / S) + 1;
+    const sameNote = out === N ? ' <span style="color:#3DD68C;">("Same" size!)</span>' : "";
+    document.getElementById("shape-out").innerHTML =
+      `Output = ⌊(${N} − ${K} + 2×${P}) / ${S}⌋ + 1 = <strong style="color:#22D3EE;">${out} × ${out}</strong>${sameNote}`;
+  }
+
+  function renderPool() {
+    const inHtml = [];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const q = (r >= 2 ? 2 : 0) + (c >= 2 ? 1 : 0);
+        inHtml.push(`<div class="cell q${q}">${MAT[r][c]}</div>`);
+      }
+    }
+    document.getElementById("pool-in").innerHTML = inHtml.join("");
+
+    const outHtml = [];
+    for (let qr = 0; qr < 2; qr++) {
+      for (let qc = 0; qc < 2; qc++) {
+        const vals = [
+          MAT[qr * 2][qc * 2], MAT[qr * 2][qc * 2 + 1],
+          MAT[qr * 2 + 1][qc * 2], MAT[qr * 2 + 1][qc * 2 + 1],
+        ];
+        const res = poolMode === "max"
+          ? Math.max(...vals)
+          : (vals.reduce((a, b) => a + b, 0) / 4).toFixed(1);
+        outHtml.push(`<div class="cell q${qr * 2 + qc}">${res}</div>`);
+      }
+    }
+    document.getElementById("pool-out").innerHTML = outHtml.join("");
+  }
+
+  ["in-n","in-k","in-p","in-s"].forEach((id) => document.getElementById(id).addEventListener("input", renderShape));
+  document.querySelectorAll("[data-pool]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-pool]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    poolMode = btn.dataset.pool; renderPool();
+  }));
+  renderShape();
+  renderPool();
+})();
+</script>
+{% endblock %}

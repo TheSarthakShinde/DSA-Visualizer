@@ -1,0 +1,130 @@
+{% extends "problems/base.html" %}
+{% block title %}Positional Encoding (Sin / Cos) Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  #pe-canvas { width:100%; height:240px; display:block; border-radius:8px; background:#080B10; border:1px solid var(--border); cursor:crosshair; }
+  :root[data-theme="light"] #pe-canvas { background:#F8FAFC; }
+  #wave-canvas { width:100%; height:170px; display:block; border-radius:8px; background:#080B10; border:1px solid var(--border); margin-top:12px; }
+  :root[data-theme="light"] #wave-canvas { background:#F8FAFC; }
+  .pe-info { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; font-family:ui-monospace,monospace; font-size:12.5px; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-error);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 06 &middot; Transformers &amp; Attention</div>
+<h1 class="ml-lab-title">Positional Encoding (Sin / Cos)</h1>
+<p class="sub">Self-Attention treats tokens like a bag of words — it has <strong>zero sense of order</strong>! Adding unique sine &amp; cosine waves to each position lets the Transformer tell <em>"dog bites man"</em> from <em>"man bites dog"</em>.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Think of a <strong>binary clock</strong>! Low dimensions tick super fast (like seconds) while high dimensions tick slowly (like hours). Every position gets a unique fingerprint across frequencies.
+</div>
+
+<section class="lab-panel">
+  <div class="pe-info">
+    <span>Selected Position: <strong id="pos-lbl" style="color:#F5B544;">pos = 6</strong> (click heatmap or drag slider)</span>
+    <input type="range" id="pos-slider" min="0" max="23" step="1" value="6" style="width:200px;accent-color:#F5B544;" />
+  </div>
+  <canvas id="pe-canvas" width="920" height="240"></canvas>
+  <canvas id="wave-canvas" width="920" height="170"></canvas>
+  <div style="margin-top:8px;font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;text-align:center;">
+    Top: 24 Positions (rows) × 16 Dimensions (cols). Coral = −1, Dark = 0, Cyan = +1. Bottom: Live encoding vector for selected position.
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Why did the original Transformer use sine and cosine instead of integers 1, 2, 3…?</p>
+      <p class="interview-a">Raw integers grow unbounded for long sequences and distort embeddings. Sinusoids stay bounded in <code>[-1, 1]</code>, generalize to unseen lengths, and let relative offsets (<code>pos + k</code>) be represented as a linear transformation.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Modern LLMs</span>
+      <p class="interview-q">2. What positional encoding do modern LLMs like LLaMA use?</p>
+      <p class="interview-a"><strong>RoPE (Rotary Positional Embeddings)</strong>, which rotates Query and Key vectors directly by position angle so attention scores naturally depend on <em>relative distance</em> between tokens.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const POS = 24, DIM = 16;
+  let selPos = 6;
+  const peCanvas = document.getElementById("pe-canvas");
+  const wCanvas = document.getElementById("wave-canvas");
+  const slider = document.getElementById("pos-slider");
+
+  function peVal(pos, i) {
+    const angle = pos / Math.pow(10000, (2 * Math.floor(i / 2)) / DIM);
+    return i % 2 === 0 ? Math.sin(angle) : Math.cos(angle);
+  }
+
+  function render() {
+    document.getElementById("pos-lbl").textContent = `pos = ${selPos}`;
+    slider.value = selPos;
+    const ctx = peCanvas.getContext("2d");
+    const W = peCanvas.width, H = peCanvas.height;
+    const cw = W / DIM, ch = H / POS;
+    ctx.clearRect(0, 0, W, H);
+
+    for (let r = 0; r < POS; r++) {
+      for (let c = 0; c < DIM; c++) {
+        const v = peVal(r, c);
+        if (v >= 0) {
+          ctx.fillStyle = `rgba(34, 211, 238, ${0.15 + v * 0.85})`;
+        } else {
+          ctx.fillStyle = `rgba(248, 113, 113, ${0.15 + (-v) * 0.78})`;
+        }
+        ctx.fillRect(c * cw, r * ch, cw - 1, ch - 1);
+      }
+    }
+    // Highlight selected row
+    ctx.strokeStyle = "#F5B544";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(1, selPos * ch + 1, W - 2, ch - 2);
+
+    // Draw vector bar/wave for selected position
+    const wctx = wCanvas.getContext("2d");
+    const WW = wCanvas.width, WH = wCanvas.height;
+    const light = document.documentElement.getAttribute("data-theme") === "light";
+    wctx.clearRect(0, 0, WW, WH);
+    const mid = WH / 2;
+    wctx.strokeStyle = light ? "rgba(15,23,42,0.2)" : "rgba(255,255,255,0.16)";
+    wctx.beginPath(); wctx.moveTo(0, mid); wctx.lineTo(WW, mid); wctx.stroke();
+
+    const stepX = WW / DIM;
+    for (let c = 0; c < DIM; c++) {
+      const v = peVal(selPos, c);
+      const bh = v * (WH * 0.38);
+      wctx.fillStyle = v >= 0 ? "#22D3EE" : "#F87171";
+      wctx.fillRect(c * stepX + 8, v >= 0 ? mid - bh : mid, stepX - 16, Math.abs(bh));
+      wctx.fillStyle = light ? "#334155" : "#94A3B8";
+      wctx.font = "10.5px ui-monospace, monospace";
+      wctx.fillText(`d${c}`, c * stepX + stepX / 2 - 7, WH - 6);
+    }
+  }
+
+  peCanvas.addEventListener("click", (e) => {
+    const rect = peCanvas.getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    selPos = Math.max(0, Math.min(POS - 1, Math.floor((y / rect.height) * POS)));
+    render();
+  });
+  slider.addEventListener("input", () => { selPos = Number(slider.value); render(); });
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  render();
+})();
+</script>
+{% endblock %}

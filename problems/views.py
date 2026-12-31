@@ -68,13 +68,16 @@ def ml_detail(request, slug: str):
 
 
 def dl_index(request):
-    """Render the Deep Learning Mastery Index."""
+    """Render the 6-module Deep Learning Mastery Index."""
+    total_topics = sum(len(m["topics"]) for m in DL_MODULES)
+    live_labs = sum(1 for m in DL_MODULES for t in m["topics"] if t.get("slug"))
     return render(
         request,
         "problems/dl_index.html",
         {
             "modules": DL_MODULES,
-            "total_labs": len(DL_MODULES),
+            "total_topics": total_topics,
+            "live_labs": live_labs,
         },
     )
 

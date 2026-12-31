@@ -1,0 +1,169 @@
+{% extends "problems/base.html" %}
+{% block title %}Vanishing & Exploding Gradients Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .ctrl-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
+  @media (max-width:780px) { .ctrl-row { grid-template-columns:1fr; } }
+  .ctrl-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+  .sl-head { display:flex; justify-content:space-between; font-size:12.5px; font-family:ui-monospace,monospace; margin-bottom:6px; }
+  .ctrl-card input[type="range"] { width:100%; accent-color:var(--state-pointer); cursor:pointer; }
+  .pill-row { display:flex; gap:6px; flex-wrap:wrap; }
+  .pill-btn { padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--surface); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .status-banner { padding:10px 14px; border-radius:10px; font-family:ui-monospace,monospace; font-size:13px; font-weight:700; margin-bottom:14px; border:1px solid var(--border); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+  .bar-chart { display:flex; align-items:flex-end; gap:8px; height:220px; padding:16px 14px 10px; background:var(--bg); border:1px solid var(--border); border-radius:10px; overflow-x:auto; }
+  .bar-col { flex:1; min-width:34px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px; }
+  .bar-val { font-family:ui-monospace,monospace; font-size:10px; color:var(--muted); white-space:nowrap; }
+  .bar-fill { width:100%; max-width:44px; border-radius:6px 6px 2px 2px; transition:height 0.2s ease, background 0.2s ease; min-height:3px; }
+  .bar-lbl { font-family:ui-monospace,monospace; font-size:11px; color:var(--text); font-weight:700; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-pointer);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 02 &middot; Training &amp; Backpropagation</div>
+<h1 class="ml-lab-title">Vanishing &amp; Exploding Gradients</h1>
+<p class="sub">During backprop, gradients multiply layer by layer: <code>∂L/∂w₁ = Π (wᵢ · f′(zᵢ))</code>. Even a tiny multiplier below 1 shrinks exponentially toward <strong>0</strong>, while above 1 explodes to <strong>∞</strong>.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine passing a message through 12 people in a whisper game. If each person keeps only <strong>25%</strong> of the volume (like Sigmoid's max derivative <code>0.25</code>), by person 12 the message is <code>0.25¹² = 0.00000006</code> — completely silent!
+</div>
+
+<section class="lab-panel">
+  <div class="ctrl-row">
+    <div class="ctrl-card">
+      <div class="sl-head"><span>Activation Derivative f′(z)</span></div>
+      <div class="pill-row">
+        <button type="button" class="pill-btn is-active" data-act="sigmoid">Sigmoid (0.25)</button>
+        <button type="button" class="pill-btn" data-act="tanh">Tanh (0.65)</button>
+        <button type="button" class="pill-btn" data-act="relu">ReLU (1.0)</button>
+      </div>
+    </div>
+    <div class="ctrl-card">
+      <div class="sl-head"><span>Network Depth (Layers)</span><strong id="depth-val">10</strong></div>
+      <input type="range" id="depth" min="3" max="15" step="1" value="10" />
+    </div>
+    <div class="ctrl-card">
+      <div class="sl-head"><span>Weight Scale |w|</span><strong id="scale-val">1.0</strong></div>
+      <input type="range" id="wscale" min="0.4" max="2.5" step="0.1" value="1.0" />
+    </div>
+  </div>
+
+  <div class="status-banner" id="vg-status"></div>
+  <div class="bar-chart" id="vg-bars"></div>
+  <div style="margin-top:8px;font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;">
+    Log-scaled bar heights from Output Layer (L) backward to First Layer (1). Multiplier per layer = <strong id="mult-val">0.25</strong>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. How do modern deep networks solve vanishing gradients?</p>
+      <p class="interview-a">Four main fixes: <strong>(1) ReLU/GELU activations</strong> (derivative = 1), <strong>(2) Residual / Skip connections (ResNet)</strong> giving gradients a direct highway, <strong>(3) BatchNorm / LayerNorm</strong>, and <strong>(4) Xavier/He weight initialization</strong>.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Fix for Exploding</span>
+      <p class="interview-q">2. How do you fix exploding gradients (common in RNNs)?</p>
+      <p class="interview-a"><strong>Gradient Clipping</strong> (<code>torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)</code>) caps the gradient vector's magnitude before each optimizer update so weights don't become <code>NaN</code>.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Math</span>
+      <p class="interview-q">3. Why does Sigmoid specifically cause vanishing gradients?</p>
+      <p class="interview-a">Its maximum derivative is only <code>σ(0)·(1-σ(0)) = 0.25</code> (and near 0 at large |z|). Multiplying numbers ≤ 0.25 across depth guarantees exponential decay toward zero.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const ACTS = {
+    sigmoid: { name: "Sigmoid", deriv: 0.25 },
+    tanh:    { name: "Tanh",    deriv: 0.65 },
+    relu:    { name: "ReLU",    deriv: 1.0  },
+  };
+  let act = "sigmoid";
+  const depthEl = document.getElementById("depth");
+  const scaleEl = document.getElementById("wscale");
+
+  function fmt(v) {
+    if (v >= 1e5 || (v > 0 && v < 1e-3)) return v.toExponential(1);
+    return v.toFixed(2);
+  }
+
+  function render() {
+    const L = Number(depthEl.value);
+    const w = Number(scaleEl.value);
+    const d = ACTS[act].deriv;
+    const mult = w * d;
+
+    document.getElementById("depth-val").textContent = String(L);
+    document.getElementById("scale-val").textContent = w.toFixed(1);
+    document.getElementById("mult-val").textContent = `${w.toFixed(1)} × ${d} = ${mult.toFixed(2)}`;
+
+    const grads = [];
+    let g = 1.0;
+    for (let i = L; i >= 1; i--) {
+      grads.push({ layer: i, val: g });
+      g *= mult;
+    }
+
+    const firstG = grads[grads.length - 1].val;
+    const banner = document.getElementById("vg-status");
+    if (firstG < 0.01) {
+      banner.style.background = "rgba(248,113,113,0.12)";
+      banner.style.borderColor = "rgba(248,113,113,0.45)";
+      banner.style.color = "#F87171";
+      banner.innerHTML = `<span>⚠ VANISHING GRADIENT — Layer 1 learns almost nothing!</span><span>Layer 1 grad = ${fmt(firstG)}</span>`;
+    } else if (firstG > 50) {
+      banner.style.background = "rgba(245,181,68,0.14)";
+      banner.style.borderColor = "rgba(245,181,68,0.45)";
+      banner.style.color = "#F5B544";
+      banner.innerHTML = `<span>⚠ EXPLODING GRADIENT — Risk of NaN weights! (Use grad clipping)</span><span>Layer 1 grad = ${fmt(firstG)}</span>`;
+    } else {
+      banner.style.background = "rgba(61,214,140,0.12)";
+      banner.style.borderColor = "rgba(61,214,140,0.45)";
+      banner.style.color = "#3DD68C";
+      banner.innerHTML = `<span>✓ HEALTHY GRADIENT FLOW — Early layers learn cleanly!</span><span>Layer 1 grad = ${fmt(firstG)}</span>`;
+    }
+
+    // Log-normalized visual height
+    const barsHtml = grads.map((item) => {
+      const logV = Math.log10(Math.max(item.val, 1e-8));
+      const pct = Math.max(2, Math.min(100, ((logV + 8) / 14) * 100));
+      let color = "#3DD68C";
+      if (item.val < 0.05) color = "#F87171";
+      else if (item.val > 20) color = "#F5B544";
+      else color = "#22D3EE";
+      return `<div class="bar-col">
+        <span class="bar-val">${fmt(item.val)}</span>
+        <div class="bar-fill" style="height:${pct}%;background:${color};"></div>
+        <span class="bar-lbl">L${item.layer}</span>
+      </div>`;
+    }).join("");
+    document.getElementById("vg-bars").innerHTML = barsHtml;
+  }
+
+  document.querySelectorAll("[data-act]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-act]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    act = btn.dataset.act;
+    render();
+  }));
+  depthEl.addEventListener("input", render);
+  scaleEl.addEventListener("input", render);
+  render();
+})();
+</script>
+{% endblock %}

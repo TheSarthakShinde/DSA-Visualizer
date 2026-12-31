@@ -1,0 +1,158 @@
+{% extends "problems/base.html" %}
+{% block title %}Learning Rate Schedules & Warmup Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .preset-row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; align-items:center; }
+  .pill-btn { padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  #lr-canvas { width:100%; height:260px; display:block; border-radius:10px; background:#080B10; border:1px solid var(--border); }
+  :root[data-theme="light"] #lr-canvas { background:#F8FAFC; }
+  .sl-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+  @media (max-width:700px) { .sl-grid { grid-template-columns:1fr; } }
+  .sl-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; }
+  .sl-head { display:flex; justify-content:space-between; font-size:12.5px; font-family:ui-monospace,monospace; margin-bottom:4px; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 03 &middot; Optimizers &amp; Regularization</div>
+<h1 class="ml-lab-title">Learning Rate Schedules &amp; Warmup</h1>
+<p class="sub">Start with bigger steps to explore quickly, then shrink the learning rate to settle cleanly into the valley bottom. Compare <strong>Constant</strong>, <strong>Step Decay</strong>, <strong>Cosine Annealing</strong>, and <strong>Warmup + Cosine</strong> (used in GPT/LLaMA training).</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> When searching for your keys in a dark room, you take <strong>big strides</strong> at first to reach the right corner, then <strong>tiny careful steps</strong> once you're close. Warmup prevents huge random updates on the very first step!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span style="font-size:12px;color:var(--muted);font-weight:600;">Schedule:</span>
+    <button type="button" class="pill-btn" data-sched="constant">Constant</button>
+    <button type="button" class="pill-btn" data-sched="step">Step Decay</button>
+    <button type="button" class="pill-btn" data-sched="cosine">Cosine Annealing</button>
+    <button type="button" class="pill-btn is-active" data-sched="warmup">Warmup + Cosine</button>
+  </div>
+  <canvas id="lr-canvas" width="920" height="260"></canvas>
+  <div class="sl-grid">
+    <div class="sl-card">
+      <div class="sl-head"><span>Peak Learning Rate</span><strong id="maxlr-val">3.0e-4</strong></div>
+      <input type="range" id="maxlr" min="1" max="10" step="1" value="3" style="width:100%;accent-color:var(--state-compare);" />
+    </div>
+    <div class="sl-card">
+      <div class="sl-head"><span>Warmup Epochs (out of 100)</span><strong id="wu-val">10</strong></div>
+      <input type="range" id="wu" min="0" max="25" step="1" value="10" style="width:100%;accent-color:var(--state-pointer);" />
+    </div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">LLM Training</span>
+      <p class="interview-q">1. Why do Transformers use linear learning rate Warmup?</p>
+      <p class="interview-a">At step 0, weights are random and Adam's variance estimates haven't stabilized yet. Jumping straight to a high LR can cause massive gradient spikes and loss divergence; warming up over ~5–10% of steps stabilizes early updates.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">PyTorch</span>
+      <p class="interview-q">2. What is the advantage of Cosine Annealing over Step Decay?</p>
+      <p class="interview-a">Cosine decays smoothly with no arbitrary sudden drops, spending plenty of time at moderate and low learning rates to settle smoothly into flatter minima.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  let sched = "warmup";
+  const T = 100;
+  const canvas = document.getElementById("lr-canvas");
+
+  function lrAt(t, maxLr, wu) {
+    if (sched === "constant") return maxLr;
+    if (sched === "step") {
+      if (t < 33) return maxLr;
+      if (t < 66) return maxLr * 0.35;
+      return maxLr * 0.1;
+    }
+    if (sched === "cosine") {
+      return maxLr * 0.5 * (1 + Math.cos(Math.PI * t / T));
+    }
+    // warmup + cosine
+    if (wu > 0 && t < wu) return maxLr * (t / wu);
+    const prog = (t - wu) / Math.max(1, T - wu);
+    return maxLr * (0.05 + 0.475 * (1 + Math.cos(Math.PI * prog)));
+  }
+
+  function render() {
+    const maxLr = Number(document.getElementById("maxlr").value) * 1e-4;
+    const wu = Number(document.getElementById("wu").value);
+    document.getElementById("maxlr-val").textContent = maxLr.toExponential(1);
+    document.getElementById("wu-val").textContent = String(wu);
+
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const padL = 62, padR = 24, padT = 24, padB = 34;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const light = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = light ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * ph;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = light ? "#475569" : "#94A3B8";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.fillText(((1 - i / 4) * maxLr).toExponential(1), 6, y + 4);
+    }
+
+    // Fill area
+    const toX = (t) => padL + (t / T) * pw;
+    const toY = (v) => padT + ph - (v / maxLr) * ph;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), padT + ph);
+    for (let t = 0; t <= T; t++) ctx.lineTo(toX(t), toY(lrAt(t, maxLr, wu)));
+    ctx.lineTo(toX(T), padT + ph);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(34,211,238,0.14)";
+    ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    for (let t = 0; t <= T; t++) {
+      const x = toX(t), y = toY(lrAt(t, maxLr, wu));
+      if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "#22D3EE";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = light ? "#334155" : "#94A3B8";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.fillText("Epoch 0", padL, H - 10);
+    ctx.fillText("Epoch 50", toX(50) - 24, H - 10);
+    ctx.fillText("Epoch 100", W - padR - 58, H - 10);
+  }
+
+  document.querySelectorAll("[data-sched]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-sched]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    sched = btn.dataset.sched; render();
+  }));
+  document.getElementById("maxlr").addEventListener("input", render);
+  document.getElementById("wu").addEventListener("input", render);
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  render();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,140 @@
+{% extends "problems/base.html" %}
+{% block title %}LSTM Gates Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .preset-row { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .pill-btn { padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .lstm-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:820px) { .lstm-grid { grid-template-columns:1fr; } }
+  .lstm-card { background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  .sl-row { margin-bottom:12px; }
+  .sl-head { display:flex; justify-content:space-between; font-size:12.5px; font-family:ui-monospace,monospace; margin-bottom:4px; }
+  .pipe-box { padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--surface); margin-bottom:10px; font-family:ui-monospace,monospace; font-size:13px; }
+  .pipe-bar { height:10px; border-radius:999px; background:rgba(255,255,255,0.08); margin-top:6px; overflow:hidden; }
+  .pipe-fill { height:100%; transition:width 0.2s ease; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-error);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 05 &middot; Sequence Models (RNN &amp; LSTM)</div>
+<h1 class="ml-lab-title">LSTM Gates (Forget, Input, Output)</h1>
+<p class="sub">An LSTM fixes vanilla RNN forgetting by adding a protected <strong>Cell State highway (cₜ)</strong> controlled by three sigmoid gates (0 = closed, 1 = open): <code>cₜ = fₜ · cₜ₋₁ + iₜ · c̃ₜ</code>.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine reading a book with a notebook (<strong>Cell State cₜ</strong>). <strong>Forget gate</strong> erases old characters no longer needed; <strong>Input gate</strong> writes down new plot twists; <strong>Output gate</strong> decides what to say out loud right now!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <button type="button" class="pill-btn is-active" data-p="keep">Remember Long-Term (f=1, i=0)</button>
+    <button type="button" class="pill-btn" data-p="reset">Topic Changed! (f=0.05, i=1)</button>
+    <button type="button" class="pill-btn" data-p="blend">Blend Both (f=0.6, i=0.7)</button>
+  </div>
+
+  <div class="lstm-grid">
+    <div class="lstm-card">
+      <div class="sl-row"><div class="sl-head"><span>Previous Memory cₜ₋₁</span><strong id="v-cprev">0.90</strong></div><input type="range" id="cprev" min="0" max="1" step="0.05" value="0.90" style="width:100%;accent-color:#94A3B8;" /></div>
+      <div class="sl-row"><div class="sl-head"><span style="color:#F87171;">Forget Gate fₜ</span><strong id="v-f">0.95</strong></div><input type="range" id="gf" min="0" max="1" step="0.05" value="0.95" style="width:100%;accent-color:#F87171;" /></div>
+      <div class="sl-row"><div class="sl-head"><span style="color:#3DD68C;">Input Gate iₜ</span><strong id="v-i">0.10</strong></div><input type="range" id="gi" min="0" max="1" step="0.05" value="0.10" style="width:100%;accent-color:#3DD68C;" /></div>
+      <div class="sl-row"><div class="sl-head"><span>New Candidate c̃ₜ</span><strong id="v-cand">0.80</strong></div><input type="range" id="cand" min="-1" max="1" step="0.05" value="0.80" style="width:100%;accent-color:#22D3EE;" /></div>
+      <div class="sl-row"><div class="sl-head"><span style="color:#F5B544;">Output Gate oₜ</span><strong id="v-o">0.85</strong></div><input type="range" id="go" min="0" max="1" step="0.05" value="0.85" style="width:100%;accent-color:#F5B544;" /></div>
+    </div>
+
+    <div class="lstm-card">
+      <div class="pipe-box">
+        <div>1. Kept old memory: <code>fₜ · cₜ₋₁</code> = <strong id="out-kept" style="color:#F87171;">0.86</strong></div>
+        <div class="pipe-bar"><div class="pipe-fill" id="bar-kept" style="background:#F87171;"></div></div>
+      </div>
+      <div class="pipe-box">
+        <div>2. Added new memory: <code>iₜ · c̃ₜ</code> = <strong id="out-add" style="color:#3DD68C;">0.08</strong></div>
+        <div class="pipe-bar"><div class="pipe-fill" id="bar-add" style="background:#3DD68C;"></div></div>
+      </div>
+      <div class="pipe-box" style="border-color:rgba(34,211,238,0.45);">
+        <div>3. New Cell State: <code>cₜ</code> = <strong id="out-ct" style="color:#22D3EE;font-size:17px;">0.94</strong></div>
+        <div class="pipe-bar"><div class="pipe-fill" id="bar-ct" style="background:#22D3EE;"></div></div>
+      </div>
+      <div class="pipe-box" style="border-color:rgba(245,181,68,0.45);margin-bottom:0;">
+        <div>4. Hidden Output: <code>hₜ = oₜ · tanh(cₜ)</code> = <strong id="out-ht" style="color:#F5B544;font-size:17px;">0.62</strong></div>
+        <div class="pipe-bar"><div class="pipe-fill" id="bar-ht" style="background:#F5B544;"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. How exactly does an LSTM solve vanishing gradients?</p>
+      <p class="interview-a">The cell state update is <strong>additive</strong> (<code>cₜ = fₜ·cₜ₋₁ + iₜ·c̃ₜ</code>) instead of purely multiplicative. When the forget gate <code>fₜ ≈ 1</code>, gradients flow backward across dozens of steps almost unchanged!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">LSTM vs GRU</span>
+      <p class="interview-q">2. How is a GRU different from an LSTM?</p>
+      <p class="interview-a">A <strong>GRU</strong> merges the forget + input gates into a single update gate and combines cell + hidden state — fewer parameters, faster to train, and often similar accuracy on smaller datasets.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const PRESETS = {
+    keep:  { cprev: 0.90, gf: 0.95, gi: 0.05, cand: 0.80, go: 0.85 },
+    reset: { cprev: 0.90, gf: 0.05, gi: 0.95, cand: 0.85, go: 0.90 },
+    blend: { cprev: 0.80, gf: 0.60, gi: 0.70, cand: 0.60, go: 0.75 },
+  };
+  const ids = ["cprev", "gf", "gi", "cand", "go"];
+
+  function render() {
+    const cprev = Number(document.getElementById("cprev").value);
+    const f = Number(document.getElementById("gf").value);
+    const i = Number(document.getElementById("gi").value);
+    const cand = Number(document.getElementById("cand").value);
+    const o = Number(document.getElementById("go").value);
+
+    document.getElementById("v-cprev").textContent = cprev.toFixed(2);
+    document.getElementById("v-f").textContent = f.toFixed(2);
+    document.getElementById("v-i").textContent = i.toFixed(2);
+    document.getElementById("v-cand").textContent = cand.toFixed(2);
+    document.getElementById("v-o").textContent = o.toFixed(2);
+
+    const kept = f * cprev;
+    const add = i * cand;
+    const ct = kept + add;
+    const ht = o * Math.tanh(ct);
+
+    document.getElementById("out-kept").textContent = kept.toFixed(2);
+    document.getElementById("out-add").textContent = add.toFixed(2);
+    document.getElementById("out-ct").textContent = ct.toFixed(2);
+    document.getElementById("out-ht").textContent = ht.toFixed(2);
+
+    document.getElementById("bar-kept").style.width = `${Math.min(100, Math.abs(kept) * 100)}%`;
+    document.getElementById("bar-add").style.width = `${Math.min(100, Math.abs(add) * 100)}%`;
+    document.getElementById("bar-ct").style.width = `${Math.min(100, Math.abs(ct) * 70)}%`;
+    document.getElementById("bar-ht").style.width = `${Math.min(100, Math.abs(ht) * 100)}%`;
+  }
+
+  ids.forEach((id) => document.getElementById(id).addEventListener("input", render));
+  document.querySelectorAll("[data-p]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-p]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    const pr = PRESETS[btn.dataset.p];
+    ids.forEach((k) => { document.getElementById(k).value = pr[k]; });
+    render();
+  }));
+  render();
+})();
+</script>
+{% endblock %}

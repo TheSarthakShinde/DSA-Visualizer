@@ -1,0 +1,126 @@
+{% extends "problems/base.html" %}
+{% block title %}Receptive Field Across Layers Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .rf-layout { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:center; }
+  @media (max-width:820px) { .rf-layout { grid-template-columns:1fr; } }
+  .rf-grid { display:grid; grid-template-columns:repeat(11,1fr); gap:4px; max-width:360px; margin:0 auto; }
+  .rf-px { aspect-ratio:1; border-radius:4px; border:1px solid var(--border); background:var(--surface); transition:all 0.18s ease; }
+  .rf-px.is-seen { background:rgba(34,211,238,0.28); border-color:#22D3EE; }
+  .rf-px.is-dil { background:rgba(245,181,68,0.45); border-color:#F5B544; }
+  .rf-px.is-center { background:#3DD68C; border-color:#FFFFFF; }
+  .pill-btn { padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .rf-stat-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .rf-big { font-family:"Space Grotesk",sans-serif; font-size:32px; font-weight:700; color:#22D3EE; margin:4px 0; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-error);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 04 &middot; Convolutional Neural Networks</div>
+<h1 class="ml-lab-title">Receptive Field Across Layers</h1>
+<p class="sub">Even with tiny <strong>3×3 filters</strong>, stacking CNN layers exponentially expands what a single deep neuron can "see" in the original image — from edges → textures → eyes → full faces!</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Think of looking through a small cardboard tube (3×3). One layer sees a brick; a second layer looking at the first layer's notes sees a wall; a fifth layer sees the whole house!
+</div>
+
+<section class="lab-panel">
+  <div class="rf-layout">
+    <div>
+      <div style="text-align:center;font-size:11.5px;color:var(--muted);margin-bottom:8px;font-family:ui-monospace,monospace;">11×11 INPUT IMAGE PATCH SEEN BY CENTER NEURON</div>
+      <div class="rf-grid" id="rf-grid"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="rf-stat-card">
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;font-family:ui-monospace,monospace;margin-bottom:4px;">
+          <span>Stacked 3×3 Conv Layers (L)</span><strong id="rf-l-val">2</strong>
+        </div>
+        <input type="range" id="rf-l" min="1" max="5" step="1" value="2" style="width:100%;accent-color:var(--state-pointer);" />
+        <div style="display:flex;gap:8px;align-items:center;margin-top:12px;">
+          <span style="font-size:12px;color:var(--muted);font-weight:600;">Dilation:</span>
+          <button type="button" class="pill-btn is-active" data-dil="1">d = 1 (Standard)</button>
+          <button type="button" class="pill-btn" data-dil="2">d = 2 (Dilated)</button>
+        </div>
+      </div>
+      <div class="rf-stat-card">
+        <div style="font-size:12px;color:var(--muted);font-family:ui-monospace,monospace;">EFFECTIVE RECEPTIVE FIELD</div>
+        <div class="rf-big" id="rf-size">5 × 5</div>
+        <div id="rf-detail" style="font-size:13px;color:var(--muted);"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">VGGNet Insight</span>
+      <p class="interview-q">1. Why are two stacked 3×3 convolutions better than one 5×5 convolution?</p>
+      <p class="interview-a">Both have the exact same <strong>5×5 receptive field</strong>, but two 3×3 layers use <strong>28% fewer parameters</strong> (<code>18C²</code> vs <code>25C²</code>) AND add an extra non-linearity (ReLU) in between!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Dilated Conv</span>
+      <p class="interview-q">2. Why do segmentation models use dilated (atrous) convolutions?</p>
+      <p class="interview-a">Dilation inserts gaps between kernel weights so the receptive field grows <strong>exponentially</strong> without shrinking image resolution or adding extra parameters.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  let dil = 1;
+  const lEl = document.getElementById("rf-l");
+  const grid = document.getElementById("rf-grid");
+
+  function render() {
+    const L = Number(lEl.value);
+    document.getElementById("rf-l-val").textContent = L;
+    // Standard 3x3 stride 1 with dilation d: k_eff = 2*d + 1, RF = 1 + L*(2*d)
+    const rf = 1 + L * (2 * dil);
+    const half = Math.floor(rf / 2);
+    const clampedRF = Math.min(11, rf);
+    document.getElementById("rf-size").textContent = `${rf} × ${rf}`;
+    const p33 = L * 9;
+    const pSingle = rf * rf;
+    document.getElementById("rf-detail").innerHTML =
+      `Parameters per channel: <strong>${p33}</strong> (vs ${pSingle} for a single ${rf}×${rf} kernel — ${Math.round((1 - p33 / pSingle) * 100)}% fewer!)`;
+
+    const cells = [];
+    for (let r = 0; r < 11; r++) {
+      for (let c = 0; c < 11; c++) {
+        const dr = Math.abs(r - 5), dc = Math.abs(c - 5);
+        let cls = "rf-px";
+        if (dr === 0 && dc === 0) cls += " is-center";
+        else if (dr <= half && dc <= half) {
+          if (dil === 2 && dr % 2 === 0 && dc % 2 === 0) cls += " is-dil";
+          else if (dil === 1) cls += " is-seen";
+          else cls += " is-seen";
+        }
+        cells.push(`<div class="${cls}"></div>`);
+      }
+    }
+    grid.innerHTML = cells.join("");
+  }
+
+  lEl.addEventListener("input", render);
+  document.querySelectorAll("[data-dil]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-dil]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    dil = Number(btn.dataset.dil); render();
+  }));
+  render();
+})();
+</script>
+{% endblock %}

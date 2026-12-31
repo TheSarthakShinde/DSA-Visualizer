@@ -1,0 +1,208 @@
+{% extends "problems/base.html" %}
+{% block title %}Weight Initialization (Xavier vs He) Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px; }
+  .ml-lab-back:hover { color:var(--text); }
+  .ml-lab-title { margin:0 0 8px; font-family:"Space Grotesk",Inter,system-ui,sans-serif; font-size:clamp(26px,3.8vw,36px); font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+  .analogy-box { margin:12px 0 18px; padding:12px 16px; border-radius:10px; border:1px solid rgba(76,201,240,0.35); border-left:3px solid var(--state-compare); background:var(--surface-translucent); font-size:13.5px; color:var(--text); line-height:1.55; }
+  .analogy-box strong { color:var(--state-compare); }
+  .preset-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:14px; }
+  .pill-btn { padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border); background:var(--bg); color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .pill-btn.is-active { color:var(--text); border-color:var(--state-compare); background:rgba(76,201,240,0.12); }
+  .wi-cards { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+  @media (max-width:900px) { .wi-cards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:520px) { .wi-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .wi-card { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px; text-align:center; }
+  .wi-layer { font-family:ui-monospace,monospace; font-size:11px; color:var(--muted); font-weight:700; }
+  .wi-std { font-family:"Space Grotesk",sans-serif; font-size:20px; font-weight:700; margin:4px 0 2px; }
+  .wi-sub { font-family:ui-monospace,monospace; font-size:10.5px; color:var(--muted); }
+  #wi-canvas { width:100%; height:240px; display:block; border-radius:8px; background:#080B10; border:1px solid var(--border); }
+  :root[data-theme="light"] #wi-canvas { background:#F8FAFC; }
+  .interview-list { display:flex; flex-direction:column; gap:10px; }
+  .interview-item { padding:14px 16px; border-radius:10px; border:1px solid var(--border); border-left:3px solid var(--state-pointer); background:var(--bg); }
+  .interview-q { font-size:14px; font-weight:700; color:var(--text); margin:0 0 5px; }
+  .interview-a { font-size:13.5px; color:var(--muted); margin:0; line-height:1.55; }
+  .tag-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid rgba(245,181,68,0.35); background:rgba(245,181,68,0.1); color:var(--state-pointer); margin-bottom:6px; }
+</style>
+
+<a class="ml-lab-back" href="{% url 'dl_index' %}">&larr; Deep Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-pointer);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 02 &middot; Training &amp; Backpropagation</div>
+<h1 class="ml-lab-title">Weight Initialization (Xavier vs He)</h1>
+<p class="sub">Before training even begins, random starting weights decide whether signals stay alive (<strong>std ≈ 1</strong>), collapse to <strong>0</strong>, or saturate into flat gradients. Compare 5 strategies across a 6-layer MLP (width 256).</p>
+
+<div class="analogy-box">
+  <strong>Rule of thumb:</strong> Use <strong>Xavier (Glorot)</strong> for <strong>Tanh / Sigmoid</strong> (<code>std = √(1 / n_in)</code>) and <strong>He (Kaiming)</strong> for <strong>ReLU</strong> (<code>std = √(2 / n_in)</code> — the extra <code>2</code> compensates because ReLU zeroes out half the neurons!).
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span style="font-size:12px;color:var(--muted);font-weight:600;">Init:</span>
+    <button type="button" class="pill-btn" data-init="zero">Zeros (Symmetry Trap!)</button>
+    <button type="button" class="pill-btn" data-init="small">Tiny (0.01)</button>
+    <button type="button" class="pill-btn" data-init="large">Too Large (0.2)</button>
+    <button type="button" class="pill-btn" data-init="xavier">Xavier / Glorot</button>
+    <button type="button" class="pill-btn is-active" data-init="he">He / Kaiming</button>
+    <span style="margin-left:auto;display:flex;gap:6px;align-items:center;">
+      <span style="font-size:12px;color:var(--muted);font-weight:600;">Activation:</span>
+      <button type="button" class="pill-btn is-active" data-act="relu">ReLU</button>
+      <button type="button" class="pill-btn" data-act="tanh">Tanh</button>
+    </span>
+  </div>
+
+  <div class="wi-cards" id="wi-cards"></div>
+  <canvas id="wi-canvas" width="940" height="240"></canvas>
+  <div id="wi-verdict" style="margin-top:10px;font-size:13px;font-weight:600;color:var(--text);"></div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Classic Trap</span>
+      <p class="interview-q">1. Why can't we initialize all weights to 0?</p>
+      <p class="interview-a"><strong>Symmetry problem:</strong> Every neuron in a layer computes the exact same output and receives the exact same gradient forever — the whole layer behaves like a single neuron. (Biases <em>can</em> be initialized to 0 safely.)</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Frequently Asked</span>
+      <p class="interview-q">2. Why does He initialization have a factor of <code>√2</code> over Xavier?</p>
+      <p class="interview-a">ReLU sets all negative activations to 0, cutting the variance in half at every layer. Multiplying weight variance by <code>2</code> (std by <code>√2</code>) keeps activation variance stable across depth.</p>
+    </div>
+  </div>
+</section>
+
+<h2>PyTorch Implementation</h2>
+<div class="tabs"><button class="tab-btn active" data-tab="pt">PyTorch nn.init</button></div>
+<div class="tab-panel" id="tab-pt"><pre><code>import torch.nn as nn
+
+layer = nn.Linear(256, 256)
+nn.init.kaiming_normal_(layer.weight, nonlinearity="relu")  # He init
+# nn.init.xavier_uniform_(layer.weight)                     # Xavier init
+nn.init.zeros_(layer.bias)</code></pre></div>
+
+<script>
+(function () {
+  let init = "he", act = "relu";
+  const N = 256, LAYERS = 6;
+  const canvas = document.getElementById("wi-canvas");
+
+  // Deterministic pseudo-random Gaussian (Box-Muller)
+  function makeRng(seed) {
+    let s = seed;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      const u1 = Math.max(1e-7, s / 4294967296);
+      s = (s * 1664525 + 1013904223) >>> 0;
+      const u2 = s / 4294967296;
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    };
+  }
+
+  function simulate() {
+    const rng = makeRng(42);
+    // Simulate activation std evolution analytically + small sample jitter
+    let varA = 1.0;
+    const stats = [];
+    const wStd = init === "zero" ? 0
+      : init === "small" ? 0.01
+      : init === "large" ? 0.2
+      : init === "xavier" ? Math.sqrt(1 / N)
+      : Math.sqrt(2 / N);
+
+    for (let l = 1; l <= LAYERS; l++) {
+      if (init === "zero") {
+        varA = 0;
+      } else {
+        let varZ = N * wStd * wStd * varA;
+        if (act === "relu") varA = varZ * 0.5;
+        else varA = Math.min(1.0, varZ / (1 + varZ * 0.92)); // smooth tanh saturation approx
+      }
+      const std = Math.sqrt(Math.max(0, varA));
+      const jitter = std === 0 ? 0 : (rng() * 0.03 * std);
+      stats.push({ l, std: Math.max(0, std + jitter) });
+    }
+    return stats;
+  }
+
+  function render() {
+    const stats = simulate();
+    const cards = stats.map((s) => {
+      let c = "#3DD68C";
+      if (s.std < 0.12) c = "#F87171";
+      else if (s.std > 1.8) c = "#F5B544";
+      return `<div class="wi-card">
+        <div class="wi-layer">LAYER ${s.l}</div>
+        <div class="wi-std" style="color:${c};">${s.std < 0.001 && s.std > 0 ? s.std.toExponential(1) : s.std.toFixed(2)}</div>
+        <div class="wi-sub">act std</div>
+      </div>`;
+    }).join("");
+    document.getElementById("wi-cards").innerHTML = cards;
+
+    // Draw line plot of std vs layer
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const padL = 56, padR = 24, padT = 24, padB = 34;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const light = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    const maxY = Math.max(1.6, ...stats.map((s) => s.std * 1.15));
+    const toX = (i) => padL + (i / (LAYERS - 1)) * pw;
+    const toY = (v) => padT + ph - (Math.min(v, maxY) / maxY) * ph;
+
+    // Ideal std = 1.0 reference line
+    ctx.strokeStyle = "rgba(61,214,140,0.45)";
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, toY(1.0));
+    ctx.lineTo(W - padR, toY(1.0));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#3DD68C";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.fillText("ideal std = 1.0", padL + 6, toY(1.0) - 6);
+
+    // Curve
+    ctx.beginPath();
+    stats.forEach((s, i) => {
+      if (i === 0) ctx.moveTo(toX(i), toY(s.std));
+      else ctx.lineTo(toX(i), toY(s.std));
+    });
+    ctx.strokeStyle = "#22D3EE";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    stats.forEach((s, i) => {
+      ctx.beginPath();
+      ctx.arc(toX(i), toY(s.std), 6, 0, Math.PI * 2);
+      ctx.fillStyle = s.std < 0.12 ? "#F87171" : s.std > 1.8 ? "#F5B544" : "#22D3EE";
+      ctx.fill();
+      ctx.fillStyle = light ? "#0F172A" : "#EDF2F8";
+      ctx.font = "bold 11px ui-monospace, monospace";
+      ctx.fillText(`L${s.l}`, toX(i) - 7, H - 12);
+    });
+
+    const last = stats[stats.length - 1].std;
+    const verdict = document.getElementById("wi-verdict");
+    if (init === "zero") verdict.innerHTML = `<span style="color:#F87171;">Symmetry Trap:</span> All activations are exactly 0 — every neuron learns identically and training stalls.`;
+    else if (last < 0.12) verdict.innerHTML = `<span style="color:#F87171;">Signal collapsed:</span> Deeper layers receive near-zero activations (${last.toExponential(1)}). Try <strong>${act === "relu" ? "He" : "Xavier"}</strong> initialization!`;
+    else if (last > 1.8) verdict.innerHTML = `<span style="color:#F5B544;">Variance exploding:</span> Activations grow rapidly across depth (${last.toFixed(2)}), saturating gradients.`;
+    else verdict.innerHTML = `<span style="color:#3DD68C;">Balanced variance:</span> Activations stay healthy right through Layer 6 (std = ${last.toFixed(2)}). Great match for <strong>${act.toUpperCase()}</strong>!`;
+  }
+
+  document.querySelectorAll("[data-init]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-init]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    init = btn.dataset.init; render();
+  }));
+  document.querySelectorAll("[data-act]").forEach((btn) => btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-act]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    act = btn.dataset.act; render();
+  }));
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  render();
+})();
+</script>
+{% endblock %}
