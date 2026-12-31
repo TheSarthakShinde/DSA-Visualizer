@@ -1,0 +1,583 @@
+{% extends "problems/base.html" %}
+{% block title %}PCA (2D → 1D) Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 190px;
+    accent-color: var(--state-pointer);
+    cursor: pointer;
+  }
+
+  .ml-canvas-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px) { .ml-canvas-grid { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .ml-canvas-card canvas {
+    width: 100%;
+    height: 290px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] .ml-canvas-card canvas { background: #F8FAFC; }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .kpi-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi-tile-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 03 &middot; Unsupervised Learning (Final Lab!)</div>
+<h1 class="ml-lab-title">PCA (2D &rarr; 1D Projection)</h1>
+<p class="sub">Principal Component Analysis shrinks high-dimensional data while keeping as much information as possible. <strong>Rotate the projection line</strong> below to discover that <strong>maximum variance</strong> = <strong>minimum reconstruction error</strong>.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine casting the <strong>shadow of a 3D object onto a flat wall</strong>. You rotate the flashlight until the shadow keeps the clearest shape! That best direction is <strong>PC1</strong> — the line where projected dots spread out the most and red drop-lines are shortest.
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Presets:</span>
+    <button type="button" class="pill-btn is-active" data-preset="strong">Strong Correlation</button>
+    <button type="button" class="pill-btn" data-preset="moderate">Moderate Spread</button>
+    <button type="button" class="pill-btn" data-preset="circle">Circular (No Redundancy)</button>
+    <button type="button" id="snap-btn" class="btn btn-primary" style="margin-left:auto;padding:7px 14px;font-size:12.5px;">Snap to Best PC1 &#9733;</button>
+  </div>
+
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>Axis Angle: <strong id="ang-val" style="color:var(--state-pointer);">0°</strong></span>
+      <input type="range" id="ang-slider" min="0" max="180" step="1" value="0" />
+    </label>
+    <span id="pca-status" style="font-size:12.5px;color:var(--state-compare);font-family:ui-monospace,monospace;">Rotate to maximize spread!</span>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>2D Data Projected onto 1D Axis</span>
+        <span id="opt-badge" style="color:var(--state-done);">PC1: -</span>
+      </div>
+      <canvas id="pca-canvas" width="540" height="290"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>Original point</span>
+        <span><span class="legend-dot" style="background:#F5B544;"></span>Projected dot &amp; axis</span>
+        <span><span class="legend-dot" style="background:#F87171;"></span>Lost info (error)</span>
+        <span><span class="legend-dot" style="background:#3DD68C;"></span>True PC1</span>
+      </div>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Captured Variance % vs Angle (0°–180°)</span>
+        <span id="var-badge" style="color:var(--state-pointer);">-</span>
+      </div>
+      <canvas id="var-canvas" width="440" height="290"></canvas>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Variance Kept</div><div class="kpi-tile-val" id="k-var" style="color:var(--state-done);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Recon. Error (MSE)</div><div class="kpi-tile-val" id="k-err" style="color:var(--state-error);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Your Angle</div><div class="kpi-tile-val" id="k-ang" style="color:var(--state-pointer);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Optimal PC1</div><div class="kpi-tile-val" id="k-opt" style="color:var(--state-compare);">-</div></div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. What PCA Actually Does</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Centers the data at <code>(0, 0)</code>, builds the covariance matrix, and finds new perpendicular axes ordered by how much spread (<strong>variance</strong>) they capture.
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Two Equivalent Goals</h3>
+    <div class="formula-box">max Var(u<sup>T</sup>x) &nbsp;&harr;&nbsp; min ||x &minus; x̂||²</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      By Pythagoras' theorem, maximizing the spread of projected dots is <strong>mathematically identical</strong> to minimizing the squared length of the red error drop-lines!
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. Explained Variance Ratio</h3>
+    <div class="formula-box">EVR<sub>i</sub> = &lambda;<sub>i</sub> / &Sigma; &lambda;<sub>j</sub></div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Tells you what % of original information each principal component keeps (commonly pick enough PCs to retain <strong>95%</strong> variance).
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Why must you standardize features before running PCA?</p>
+      <p class="interview-a">PCA chases maximum variance. If Salary is in <code>100,000s</code> and Age is in <code>10s</code>, PC1 will blindly point straight along Salary simply because its numeric variance is bigger!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Classic Confusion</span>
+      <p class="interview-q">2. Is PCA the same as Feature Selection?</p>
+      <p class="interview-a"><strong>No!</strong> Feature Selection drops columns while keeping original features interpretable. PCA performs <strong>Feature Extraction</strong> — creating new linear combinations (PC1, PC2) that are harder to interpret.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Orthogonality</span>
+      <p class="interview-q">3. Are Principal Components correlated with each other?</p>
+      <p class="interview-a"><strong>No — they are mutually orthogonal (90° apart) and uncorrelated.</strong> That's why PCA also helps eliminate multicollinearity before linear models.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Limitations</span>
+      <p class="interview-q">4. When does PCA fail?</p>
+      <p class="interview-a">When data lives on a curved/non-linear manifold (like Swiss rolls or concentric circles) or when all directions have equal variance (try the <strong>Circular</strong> preset!). Use <strong>t-SNE, UMAP, or Autoencoders</strong> instead.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Data Leakage</span>
+      <p class="interview-q">5. How do you avoid data leakage with PCA?</p>
+      <p class="interview-a">Split train/test first, then call <code>fit_transform()</code> on <strong>training data only</strong> and <code>.transform()</code> on validation/test data (ideally inside a scikit-learn <code>Pipeline</code> with <code>StandardScaler</code>).</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn Pipeline</button>
+  <button class="tab-btn" data-tab="numpy">NumPy (Eigenvalues)</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.decomposition import PCA
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+pca_pipe = Pipeline([
+    ("scaler", StandardScaler()),
+    ("pca", PCA(n_components=0.95)),  # keep 95% variance
+])
+X_train_pca = pca_pipe.fit_transform(X_train)
+X_test_pca = pca_pipe.transform(X_test)
+print("Explained variance:", pca_pipe.named_steps["pca"].explained_variance_ratio_)</code></pre></div>
+<div class="tab-panel" id="tab-numpy" style="display:none"><pre><code>import numpy as np
+
+Xc = X - X.mean(axis=0)
+cov = np.cov(Xc, rowvar=False)
+eigvals, eigvecs = np.linalg.eigh(cov)
+pc1 = eigvecs[:, np.argmax(eigvals)]
+X_1d = Xc @ pc1</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const PRESETS = {
+    strong: [
+      [-3.4, -2.5], [-2.7, -2.0], [-2.1, -1.3], [-1.5, -1.4], [-0.9, -0.5],
+      [-0.4, -0.7], [0.1, 0.2], [0.7, 0.4], [1.2, 1.1], [1.9, 1.3],
+      [2.4, 2.0], [3.0, 2.2], [3.6, 2.9], [-1.8, -0.8], [0.8, 1.0], [2.0, 1.0],
+    ],
+    moderate: [
+      [-3.2, -1.1], [-2.4, -2.2], [-1.9, 0.1], [-1.2, -1.6], [-0.8, 0.6],
+      [-0.2, -1.0], [0.3, 1.4], [0.9, -0.5], [1.5, 1.9], [2.1, 0.2],
+      [2.8, 2.1], [3.2, 0.8], [-1.5, -0.2], [1.1, 0.9], [0.1, 0.1],
+    ],
+    circle: [
+      [2.5, 0.1], [1.8, 1.8], [0.1, 2.4], [-1.7, 1.9], [-2.5, 0.2],
+      [-1.8, -1.7], [-0.1, -2.5], [1.8, -1.6], [1.2, 0.5], [-0.4, 1.1],
+      [-1.3, -0.4], [0.5, -1.2], [0.2, 0.1], [-0.2, -0.1],
+    ],
+  };
+
+  let rawPts = PRESETS.strong;
+  let angle = 0;
+
+  const angSlider = document.getElementById("ang-slider");
+  const pcaCanvas = document.getElementById("pca-canvas");
+  const varCanvas = document.getElementById("var-canvas");
+
+  function center(pts) {
+    const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+    const my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    return pts.map((p) => [p[0] - mx, p[1] - my]);
+  }
+
+  function evalAngle(ptsC, deg) {
+    const rad = (deg * Math.PI) / 180;
+    const ux = Math.cos(rad), uy = Math.sin(rad);
+    let projVar = 0, errSum = 0, totalVar = 0;
+    ptsC.forEach(([x, y]) => {
+      const dot = x * ux + y * uy;
+      projVar += dot * dot;
+      totalVar += x * x + y * y;
+      const ex = x - dot * ux, ey = y - dot * uy;
+      errSum += ex * ex + ey * ey;
+    });
+    const n = ptsC.length;
+    return {
+      ux, uy,
+      pct: totalVar === 0 ? 0 : (projVar / totalVar) * 100,
+      err: errSum / n,
+    };
+  }
+
+  function optimalPC1(ptsC) {
+    let bestDeg = 0, bestPct = -1;
+    for (let d = 0; d < 180; d++) {
+      const r = evalAngle(ptsC, d);
+      if (r.pct > bestPct) { bestPct = r.pct; bestDeg = d; }
+    }
+    return { deg: bestDeg, pct: bestPct };
+  }
+
+  function sizeCanvas(canvas, cssH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(260, Math.round(rect.width || 480));
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function drawPCA(ptsC, cur, opt) {
+    const { ctx, W, H } = sizeCanvas(pcaCanvas, 290);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+    const scale = Math.min(W, H) / 9.2;
+    const toX = (x) => cx + x * scale;
+    const toY = (y) => cy - y * scale;
+
+    // Axes
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.10)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+
+    // True PC1 dashed emerald line
+    const oRad = (opt.deg * Math.PI) / 180;
+    const ox = Math.cos(oRad), oy = Math.sin(oRad);
+    ctx.save();
+    ctx.strokeStyle = "rgba(61, 214, 140, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(toX(-ox * 5.2), toY(-oy * 5.2));
+    ctx.lineTo(toX(ox * 5.2), toY(oy * 5.2));
+    ctx.stroke();
+    ctx.restore();
+
+    // Active projection line
+    ctx.save();
+    ctx.strokeStyle = "#F5B544";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(toX(-cur.ux * 5.2), toY(-cur.uy * 5.2));
+    ctx.lineTo(toX(cur.ux * 5.2), toY(cur.uy * 5.2));
+    ctx.stroke();
+    ctx.restore();
+
+    // Drop lines + projections + original points
+    ptsC.forEach(([x, y]) => {
+      const dot = x * cur.ux + y * cur.uy;
+      const px = dot * cur.ux, py = dot * cur.uy;
+
+      ctx.strokeStyle = "rgba(248, 113, 113, 0.62)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(toX(x), toY(y)); ctx.lineTo(toX(px), toY(py)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath(); ctx.arc(toX(px), toY(py), 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#F5B544"; ctx.fill();
+
+      ctx.beginPath(); ctx.arc(toX(x), toY(y), 5.8, 0, Math.PI * 2);
+      ctx.fillStyle = "#22D3EE"; ctx.fill();
+    });
+  }
+
+  function drawVarianceCurve(ptsC, cur, opt) {
+    const { ctx, W, H } = sizeCanvas(varCanvas, 290);
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 42, padR = 18, padT = 24, padB = 34;
+    const toX = (d) => padL + (d / 180) * (W - padL - padR);
+    const toY = (pct) => H - padB - (pct / 100) * (H - padT - padB);
+
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.06)";
+    [0, 25, 50, 75, 100].forEach((p) => {
+      ctx.beginPath(); ctx.moveTo(padL, toY(p)); ctx.lineTo(W - padR, toY(p)); ctx.stroke();
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(`${p}%`, 6, toY(p) + 3);
+    });
+
+    const pts = [];
+    for (let d = 0; d <= 180; d += 2) pts.push({ d, pct: evalAngle(ptsC, d).pct });
+
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, "rgba(34, 211, 238, 0.25)");
+    grad.addColorStop(1, "rgba(34, 211, 238, 0.0)");
+    ctx.beginPath();
+    ctx.moveTo(toX(0), H - padB);
+    pts.forEach((p) => ctx.lineTo(toX(p.d), toY(p.pct)));
+    ctx.lineTo(toX(180), H - padB);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.strokeStyle = "#22D3EE";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    pts.forEach((p, i) => { if (i === 0) ctx.moveTo(toX(p.d), toY(p.pct)); else ctx.lineTo(toX(p.d), toY(p.pct)); });
+    ctx.stroke();
+
+    // Optimal dot
+    ctx.beginPath(); ctx.arc(toX(opt.deg), toY(opt.pct), 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#3DD68C"; ctx.fill();
+
+    // Current angle dot
+    ctx.beginPath(); ctx.arc(toX(angle), toY(cur.pct), 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#F5B544"; ctx.fill();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+    ctx.font = "10.5px ui-monospace, monospace";
+    ["0°", "90°", "180°"].forEach((lbl, i) => ctx.fillText(lbl, toX(i * 90) - 8, H - 12));
+  }
+
+  function render() {
+    const ptsC = center(rawPts);
+    const cur = evalAngle(ptsC, angle);
+    const opt = optimalPC1(ptsC);
+    drawPCA(ptsC, cur, opt);
+    drawVarianceCurve(ptsC, cur, opt);
+
+    const isOpt = Math.abs(cur.pct - opt.pct) < 0.6;
+    document.getElementById("ang-val").textContent = `${angle}°`;
+    document.getElementById("opt-badge").textContent = `PC1: ${opt.deg}° (${opt.pct.toFixed(1)}%)`;
+    document.getElementById("var-badge").textContent = `${cur.pct.toFixed(1)}% kept`;
+    document.getElementById("k-var").textContent = `${cur.pct.toFixed(1)}%`;
+    document.getElementById("k-err").textContent = cur.err.toFixed(2);
+    document.getElementById("k-ang").textContent = `${angle}°`;
+    document.getElementById("k-opt").textContent = `${opt.deg}°`;
+
+    const st = document.getElementById("pca-status");
+    st.textContent = isOpt ? "★ Aligned with PC1 — maximum variance kept!" : `Rotate closer to ${opt.deg}° to minimize lost info.`;
+    st.style.color = isOpt ? "var(--state-done)" : "var(--state-compare)";
+  }
+
+  angSlider.addEventListener("input", () => {
+    angle = Number(angSlider.value);
+    render();
+  });
+
+  document.getElementById("snap-btn").addEventListener("click", () => {
+    const opt = optimalPC1(center(rawPts));
+    angle = opt.deg;
+    angSlider.value = String(angle);
+    render();
+  });
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      rawPts = PRESETS[btn.dataset.preset];
+      angle = 0;
+      angSlider.value = "0";
+      render();
+    });
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  render();
+})();
+</script>
+{% endblock %}

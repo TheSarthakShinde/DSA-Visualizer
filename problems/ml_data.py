@@ -91,7 +91,7 @@ ML_MODULES = [
                 "title": "PCA (2D → 1D Projection)",
                 "summary": "Rotate the projection axis to see variance maximize along the first component.",
                 "difficulty": "Intermediate",
-                "slug": None,
+                "slug": "pca",
             },
         ],
     },
