@@ -1,0 +1,732 @@
+{% extends "problems/base.html" %}
+{% block title %}Encoding & Missing Values Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .preset-row, .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pill-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-right: 2px;
+  }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .controls-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .data-split {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 880px) { .data-split { grid-template-columns: 1fr; } }
+
+  .table-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    overflow-x: auto;
+  }
+
+  .table-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .ml-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  .ml-table th, .ml-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .ml-table th { color: var(--muted); font-weight: 600; font-size: 11.5px; }
+
+  .cell-input {
+    width: 100%;
+    min-width: 78px;
+    padding: 5px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+  }
+  .cell-input:focus { outline: none; border-color: var(--state-compare); }
+
+  .cell-missing {
+    color: var(--state-error);
+    font-weight: 700;
+    background: rgba(248, 113, 113, 0.12);
+    border-radius: 5px;
+    padding: 2px 6px;
+  }
+  .cell-imputed {
+    color: var(--state-done);
+    font-weight: 700;
+    background: rgba(61, 214, 140, 0.12);
+    border-radius: 5px;
+    padding: 2px 6px;
+  }
+  .cell-encoded {
+    color: var(--state-compare);
+    font-weight: 600;
+  }
+  .cell-dropped {
+    opacity: 0.35;
+    text-decoration: line-through;
+  }
+
+  .row-del-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .row-del-btn:hover { color: var(--state-error); border-color: var(--state-error); }
+
+  .canvas-card {
+    margin-top: 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .canvas-card canvas {
+    width: 100%;
+    height: 150px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] .canvas-card canvas { background: #F8FAFC; }
+
+  .warn-banner {
+    display: none;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 181, 68, 0.4);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    font-size: 13px;
+  }
+  .warn-banner.is-visible { display: block; }
+
+  .theory-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 780px) { .theory-grid { grid-template-columns: 1fr; } }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 01 &middot; Data Preprocessing</div>
+<h1 class="ml-lab-title">Encoding &amp; Missing Values</h1>
+<p class="sub">ML models only understand numbers and fail on <code>NaN</code>. Edit the table directly, leave values blank to create missing cells, and step through how imputation and categorical encoding transform raw data.</p>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Presets:</span>
+    <button type="button" class="pill-btn" data-preset="city">City &amp; Salary</button>
+    <button type="button" class="pill-btn" data-preset="skewed">Skewed Outlier (Mean vs Median)</button>
+    <button type="button" class="pill-btn" data-preset="size">Ordinal Sizes (S / M / L)</button>
+    <button type="button" class="btn" id="add-row-btn" style="margin-left:auto;padding:6px 12px;font-size:12.5px;">+ Add Row</button>
+  </div>
+
+  <div class="controls-grid">
+    <div class="pill-group" role="group" aria-label="Missing value strategy">
+      <span class="pill-label">Imputation:</span>
+      <button type="button" class="pill-btn is-active" data-imp="median">Median</button>
+      <button type="button" class="pill-btn" data-imp="mean">Mean</button>
+      <button type="button" class="pill-btn" data-imp="mode">Mode</button>
+      <button type="button" class="pill-btn" data-imp="drop">Drop Rows</button>
+    </div>
+
+    <div class="pill-group" role="group" aria-label="Categorical encoding strategy">
+      <span class="pill-label">Encoding:</span>
+      <button type="button" class="pill-btn is-active" data-enc="onehot">One-Hot Encoding</button>
+      <button type="button" class="pill-btn" data-enc="label">Label Encoding</button>
+    </div>
+  </div>
+
+  <div id="warn-banner" class="warn-banner" role="status"></div>
+
+  <div class="data-split">
+    <div class="table-card">
+      <div class="table-card-head">
+        <span>Editable Raw Input (leave blank = NaN)</span>
+        <span id="raw-count">0 rows</span>
+      </div>
+      <table class="ml-table">
+        <thead>
+          <tr><th>#</th><th>Category</th><th>Value</th><th></th></tr>
+        </thead>
+        <tbody id="raw-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="table-card">
+      <div class="table-card-head">
+        <span>Model-Ready Output (Step View)</span>
+        <span id="out-cols">0 cols</span>
+      </div>
+      <table class="ml-table">
+        <thead id="out-thead"></thead>
+        <tbody id="out-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="canvas-card">
+    <div class="table-card-head">
+      <span>Numeric Distribution: Mean vs Median vs Imputed Values</span>
+      <span id="dist-stats">-</span>
+    </div>
+    <canvas id="dist-canvas" width="900" height="150"></canvas>
+  </div>
+
+  <p id="status" class="lab-status"></p>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="1400">0.5×</option>
+        <option value="900" selected>1×</option>
+        <option value="450">2×</option>
+      </select>
+    </label>
+  </div>
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 3</span>
+    <input type="range" id="step-slider" min="0" max="3" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>&larr;</kbd> Prev &middot; <kbd>&rarr;</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">df = load_raw_data()  # inspect NaNs &amp; object cols</div>
+      <div class="code-line" data-line="1">imputer = SimpleImputer(strategy=strategy).fit(X_train)</div>
+      <div class="code-line" data-line="2">X_num = imputer.transform(X_num)  # fill missing values</div>
+      <div class="code-line" data-line="3">X_cat = encoder.fit_transform(X_cat)  # convert to numbers</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">Missing Values</span><span class="var-val" id="v-miss">-</span></div>
+      <div class="var-row"><span class="var-name">Rows Kept</span><span class="var-val" id="v-rows">-</span></div>
+      <div class="var-row"><span class="var-name">Mean / Median / Mode</span><span class="var-val" id="v-mmm">-</span></div>
+      <div class="var-row"><span class="var-name">Fill Value Used</span><span class="var-val" id="v-fill">-</span></div>
+      <div class="var-row"><span class="var-name">Encoded Columns</span><span class="var-val" id="v-cols">-</span></div>
+    </div>
+  </div>
+</section>
+
+<h2>Core Theory</h2>
+<section class="lab-panel theory-grid">
+  <div>
+    <h3 style="margin:0 0 6px;">Handling Missing Values</h3>
+    <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--muted);line-height:1.65;">
+      <li><strong>Mean:</strong> Best for symmetric numeric data with no extreme outliers.</li>
+      <li><strong>Median:</strong> Best for <strong>skewed data or outliers</strong> (e.g., Salary, House Price).</li>
+      <li><strong>Mode:</strong> Best for categorical columns (most frequent value).</li>
+      <li><strong>Drop Rows:</strong> Safe only when missing fraction is tiny (&lt; 2–5%).</li>
+    </ul>
+  </div>
+  <div>
+    <h3 style="margin:0 0 6px;">Categorical Encoding</h3>
+    <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--muted);line-height:1.65;">
+      <li><strong>One-Hot Encoding:</strong> Creates binary <code>0/1</code> columns per category. Best for <strong>nominal</strong> data (City, Color) with no natural order.</li>
+      <li><strong>Label / Ordinal Encoding:</strong> Maps categories to integers (<code>0, 1, 2</code>). Use for <strong>ordinal</strong> data (S &lt; M &lt; L) or tree models.</li>
+    </ul>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Classic Trap</span>
+      <p class="interview-q">1. Why shouldn't you use Label Encoding for unordered categories like City?</p>
+      <p class="interview-a">Mapping <code>Delhi=0, Mumbai=1, Pune=2</code> tricks linear/distance models into assuming <strong>Pune &gt; Mumbai &gt; Delhi</strong> and that <code>(Delhi + Pune)/2 = Mumbai</code>. Use <strong>One-Hot Encoding</strong> for nominal features.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">2. When should you use Median instead of Mean imputation?</p>
+      <p class="interview-a">Whenever the feature is <strong>skewed or has outliers</strong>. A single extreme value (like a 500k salary) drags the mean way up, whereas the median stays representative of typical records.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Linear Models</span>
+      <p class="interview-q">3. What is the Dummy Variable Trap?</p>
+      <p class="interview-a">With <code>k</code> one-hot columns, their sum is always <code>1</code> (perfect multicollinearity). For unregularized linear/logistic regression, drop one column using <code>drop="first"</code> (or <code>drop_first=True</code>).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Data Leakage</span>
+      <p class="interview-q">4. Should you impute missing values before or after train/test split?</p>
+      <p class="interview-a"><strong>Always after splitting.</strong> Fit the imputer/encoder on <strong>training data only</strong>, then call <code>.transform()</code> on validation/test data so test statistics never leak into training.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Real-World ML</span>
+      <p class="interview-q">5. What if a categorical column has 1,000 unique values (high cardinality)?</p>
+      <p class="interview-a">One-Hot creates 1,000 sparse columns. Prefer <strong>frequency encoding</strong>, <strong>target encoding</strong> (with cross-validation to prevent leakage), or grouping rare categories into <code>"Other"</code>.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn Pipeline</button>
+  <button class="tab-btn" data-tab="pandas">pandas Quick Prep</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
+
+num_pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+])
+
+cat_pipe = Pipeline([
+    ("imputer", SimpleImputer(strategy="most_frequent")),
+    ("encoder", OneHotEncoder(handle_unknown="ignore", drop="first")),
+])
+
+preprocess = ColumnTransformer([
+    ("num", num_pipe, ["salary"]),
+    ("cat", cat_pipe, ["city"]),
+])
+
+X_train_ready = preprocess.fit_transform(X_train)
+X_test_ready = preprocess.transform(X_test)  # no fit on test!</code></pre></div>
+<div class="tab-panel" id="tab-pandas" style="display:none"><pre><code>import pandas as pd
+
+# Impute missing numeric values using median
+median_val = df_train["salary"].median()
+df_train["salary"] = df_train["salary"].fillna(median_val)
+df_test["salary"] = df_test["salary"].fillna(median_val)
+
+# One-hot encode nominal category
+df_train = pd.get_dummies(df_train, columns=["city"], drop_first=True)</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const PRESETS = {
+    city: [
+      { cat: "Delhi", val: "42000" },
+      { cat: "Mumbai", val: "55000" },
+      { cat: "Pune", val: "" },
+      { cat: "Delhi", val: "46000" },
+      { cat: "Mumbai", val: "58000" },
+      { cat: "Pune", val: "49000" },
+    ],
+    skewed: [
+      { cat: "Delhi", val: "38000" },
+      { cat: "Mumbai", val: "42000" },
+      { cat: "Pune", val: "" },
+      { cat: "Delhi", val: "45000" },
+      { cat: "Mumbai", val: "48000" },
+      { cat: "Pune", val: "320000" },
+    ],
+    size: [
+      { cat: "Small", val: "12" },
+      { cat: "Medium", val: "18" },
+      { cat: "Large", val: "" },
+      { cat: "Small", val: "14" },
+      { cat: "Large", val: "26" },
+      { cat: "Medium", val: "20" },
+    ],
+  };
+
+  let rows = PRESETS.city.map((r) => ({ ...r }));
+  let impMode = "median";
+  let encMode = "onehot";
+  let stepIdx = 3;
+  let timer = 0;
+
+  const rawTbody = document.getElementById("raw-tbody");
+  const outThead = document.getElementById("out-thead");
+  const outTbody = document.getElementById("out-tbody");
+  const statusEl = document.getElementById("status");
+  const warnEl = document.getElementById("warn-banner");
+  const distCanvas = document.getElementById("dist-canvas");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+
+  function parseVal(str) {
+    const t = String(str).trim();
+    if (t === "" || t.toLowerCase() === "nan") return null;
+    const n = Number(t);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function calcStats(vals) {
+    if (!vals.length) return { mean: 0, median: 0, mode: 0 };
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const sorted = [...vals].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    const counts = {};
+    let mode = vals[0], best = 0;
+    vals.forEach((v) => { counts[v] = (counts[v] || 0) + 1; if (counts[v] > best) { best = counts[v]; mode = v; } });
+    return { mean, median, mode };
+  }
+
+  function fmt(n) {
+    if (!Number.isFinite(n)) return "-";
+    return Math.abs(n) >= 100 ? Math.round(n).toString() : n.toFixed(1);
+  }
+
+  function buildRawTable() {
+    document.getElementById("raw-count").textContent = `${rows.length} rows`;
+    rawTbody.innerHTML = rows.map((r, i) => `
+      <tr>
+        <td style="color:var(--muted);">#${i + 1}</td>
+        <td><input class="cell-input" data-r="${i}" data-f="cat" value="${r.cat.replace(/"/g, "&quot;")}" /></td>
+        <td><input class="cell-input" data-r="${i}" data-f="val" placeholder="NaN" value="${r.val.replace(/"/g, "&quot;")}" /></td>
+        <td><button type="button" class="row-del-btn" data-del="${i}" aria-label="Delete row">&times;</button></td>
+      </tr>
+    `).join("");
+
+    rawTbody.querySelectorAll(".cell-input").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        rows[Number(inp.dataset.r)][inp.dataset.f] = inp.value;
+        render();
+      });
+    });
+    rawTbody.querySelectorAll("[data-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (rows.length <= 2) return;
+        rows.splice(Number(btn.dataset.del), 1);
+        buildRawTable();
+        render();
+      });
+    });
+  }
+
+  function drawDistribution(validVals, st, fillVal, imputedCount) {
+    const ctx = distCanvas.getContext("2d");
+    const W = distCanvas.width, H = distCanvas.height;
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    if (!validVals.length) return;
+
+    const allVals = impMode !== "drop" && imputedCount > 0 ? [...validVals, fillVal] : [...validVals];
+    const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+    const span = maxV - minV || 1;
+    const padX = 56, y = 84;
+    const mapX = (v) => padX + ((v - minV) / span) * (W - padX * 2);
+
+    // Track
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.18)" : "rgba(230,237,243,0.2)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(W - padX, y); ctx.stroke();
+
+    // Mean line
+    const mx = mapX(st.mean);
+    ctx.strokeStyle = "#F5B544";
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(mx, 34); ctx.lineTo(mx, 118); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#F5B544";
+    ctx.font = "600 12px ui-monospace, monospace";
+    ctx.fillText(`Mean: ${fmt(st.mean)}`, Math.max(padX, Math.min(W - 150, mx - 35)), 24);
+
+    // Median line
+    const mdx = mapX(st.median);
+    ctx.strokeStyle = "#3DD68C";
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(mdx, 48); ctx.lineTo(mdx, 128); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#3DD68C";
+    ctx.fillText(`Median: ${fmt(st.median)}`, Math.max(padX, Math.min(W - 160, mdx - 42)), 142);
+
+    // Valid points
+    validVals.forEach((v) => {
+      ctx.beginPath();
+      ctx.arc(mapX(v), y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#22D3EE";
+      ctx.fill();
+    });
+
+    // Imputed point preview (step >= 2)
+    if (stepIdx >= 2 && impMode !== "drop" && imputedCount > 0) {
+      ctx.beginPath();
+      ctx.arc(mapX(fillVal), y, 9, 0, Math.PI * 2);
+      ctx.strokeStyle = "#3DD68C";
+      ctx.lineWidth = 2.5;
+      ctx.fillStyle = "rgba(61, 214, 140, 0.35)";
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  function render() {
+    const parsed = rows.map((r) => ({ cat: (r.cat || "Missing").trim() || "Missing", num: parseVal(r.val) }));
+    const validVals = parsed.filter((p) => p.num !== null).map((p) => p.num);
+    const missCount = parsed.filter((p) => p.num === null).length;
+    const st = calcStats(validVals);
+    const fillVal = impMode === "mean" ? st.mean : impMode === "mode" ? st.mode : st.median;
+    const cats = [...new Set(parsed.map((p) => p.cat))];
+
+    const showImputed = stepIdx >= 2;
+    const showEncoded = stepIdx >= 3;
+    const keptRows = impMode === "drop" && showImputed ? parsed.filter((p) => p.num !== null) : parsed;
+
+    // Warning banner
+    const warnings = [];
+    if (encMode === "label" && cats.length >= 2) {
+      warnings.push("⚠ Label Encoding assigns fake order (0 < 1 < 2). Use One-Hot Encoding for unordered categories like City.");
+    }
+    if (impMode === "mean" && Math.abs(st.mean - st.median) > (Math.max(...validVals, 1) - Math.min(...validVals, 0)) * 0.12) {
+      warnings.push("⚠ Outlier detected! Mean is pulled far away from Median — consider Median imputation.");
+    }
+    warnEl.textContent = warnings.join("  ");
+    warnEl.classList.toggle("is-visible", warnings.length > 0);
+
+    // Output header
+    const cols = ["#", "Value"];
+    if (showEncoded && encMode === "onehot") {
+      cats.forEach((c) => cols.push(`cat_${c}`));
+    } else {
+      cols.push("Category");
+    }
+    outThead.innerHTML = `<tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
+    document.getElementById("out-cols").textContent = `${cols.length - 1} feature col(s)`;
+
+    // Output rows
+    outTbody.innerHTML = parsed.map((p, i) => {
+      const dropped = impMode === "drop" && showImputed && p.num === null;
+      let valHtml = "";
+      if (p.num !== null) {
+        valHtml = fmt(p.num);
+      } else if (!showImputed) {
+        valHtml = `<span class="cell-missing">NaN</span>`;
+      } else if (impMode === "drop") {
+        valHtml = `<span class="cell-missing">dropped</span>`;
+      } else {
+        valHtml = `<span class="cell-imputed">${fmt(fillVal)}</span>`;
+      }
+
+      let catHtml = "";
+      if (!showEncoded) {
+        catHtml = p.cat;
+      } else if (encMode === "label") {
+        catHtml = `<span class="cell-encoded">${cats.indexOf(p.cat)}</span> <span style="color:var(--muted);font-size:11px;">(${p.cat})</span>`;
+      } else {
+        catHtml = cats.map((c) => `<td><span class="${c === p.cat ? "cell-encoded" : ""}" style="${c === p.cat ? "" : "color:var(--muted);"}">${c === p.cat ? 1 : 0}</span></td>`).join("");
+      }
+
+      if (showEncoded && encMode === "onehot") {
+        return `<tr class="${dropped ? "cell-dropped" : ""}"><td style="color:var(--muted);">#${i + 1}</td><td>${valHtml}</td>${catHtml}</tr>`;
+      }
+      return `<tr class="${dropped ? "cell-dropped" : ""}"><td style="color:var(--muted);">#${i + 1}</td><td>${valHtml}</td><td>${catHtml}</td></tr>`;
+    }).join("");
+
+    drawDistribution(validVals, st, fillVal, missCount);
+
+    const messages = [
+      `Step 0: Inspect raw data — found ${missCount} missing value(s) and ${cats.length} unique categories.`,
+      `Step 1: Fit imputer (${impMode}) on training values → fill = ${impMode === "drop" ? "drop NaN rows" : fmt(fillVal)}.`,
+      `Step 2: Apply imputation — ${impMode === "drop" ? `dropped ${missCount} row(s), kept ${keptRows.length}.` : `filled ${missCount} missing cell(s) with ${fmt(fillVal)}.`}`,
+      `Step 3: Done! Applied ${encMode === "onehot" ? `One-Hot Encoding (${cats.length} binary cols)` : "Label Encoding (0.." + (cats.length - 1) + ")"}.`,
+    ];
+    statusEl.textContent = messages[stepIdx];
+    statusEl.style.color = stepIdx === 3 ? "var(--state-done)" : "var(--state-compare)";
+
+    lines.forEach((el) => el.classList.toggle("is-active", Number(el.dataset.line) === stepIdx));
+    document.getElementById("v-miss").textContent = String(missCount);
+    document.getElementById("v-rows").textContent = `${keptRows.length} / ${rows.length}`;
+    document.getElementById("v-mmm").textContent = `${fmt(st.mean)} / ${fmt(st.median)} / ${fmt(st.mode)}`;
+    document.getElementById("v-fill").textContent = impMode === "drop" ? "drop rows" : fmt(fillVal);
+    document.getElementById("v-cols").textContent = String(encMode === "onehot" ? cats.length : 1);
+    document.getElementById("dist-stats").textContent = `valid: ${validVals.length} · missing: ${missCount}`;
+    slider.value = String(stepIdx);
+    stepLabel.textContent = `Step ${stepIdx} / 3`;
+    prevBtn.disabled = stepIdx <= 0;
+    nextBtn.disabled = stepIdx >= 3;
+  }
+
+  function stop() { if (timer) { clearInterval(timer); timer = 0; } playBtn.textContent = "Play"; }
+  function play() {
+    if (timer) return;
+    if (stepIdx >= 3) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx >= 3) { stop(); return; }
+      stepIdx += 1;
+      render();
+    }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      rows = PRESETS[btn.dataset.preset].map((r) => ({ ...r }));
+      if (btn.dataset.preset === "skewed") impMode = "mean";
+      if (btn.dataset.preset === "size") encMode = "label";
+      document.querySelectorAll("[data-imp]").forEach((b) => b.classList.toggle("is-active", b.dataset.imp === impMode));
+      document.querySelectorAll("[data-enc]").forEach((b) => b.classList.toggle("is-active", b.dataset.enc === encMode));
+      stepIdx = 3;
+      buildRawTable();
+      render();
+    });
+  });
+
+  document.getElementById("add-row-btn").addEventListener("click", () => {
+    if (rows.length >= 12) return;
+    rows.push({ cat: "Delhi", val: "" });
+    buildRawTable();
+    render();
+  });
+
+  document.querySelectorAll("[data-imp]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      impMode = btn.dataset.imp;
+      document.querySelectorAll("[data-imp]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      render();
+    });
+  });
+
+  document.querySelectorAll("[data-enc]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      encMode = btn.dataset.enc;
+      document.querySelectorAll("[data-enc]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      render();
+    });
+  });
+
+  prevBtn.addEventListener("click", () => { stop(); if (stepIdx > 0) { stepIdx -= 1; render(); } });
+  nextBtn.addEventListener("click", () => { stop(); if (stepIdx < 3) { stepIdx += 1; render(); } });
+  resetBtn.addEventListener("click", () => { stop(); stepIdx = 0; render(); });
+  playBtn.addEventListener("click", () => { timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); stepIdx = Number(slider.value); render(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (stepIdx < 3) { stepIdx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (stepIdx > 0) { stepIdx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); stepIdx = 0; render(); }
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+
+  buildRawTable();
+  render();
+})();
+</script>
+{% endblock %}
