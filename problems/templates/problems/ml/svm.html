@@ -1,0 +1,637 @@
+{% extends "problems/base.html" %}
+{% block title %}Support Vector Machines (SVM) Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip, .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 150px;
+    accent-color: var(--state-pointer);
+    cursor: pointer;
+  }
+
+  .svm-layout {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 880px) { .svm-layout { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  #svm-canvas {
+    width: 100%;
+    height: 310px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+    cursor: crosshair;
+  }
+  :root[data-theme="light"] #svm-canvas { background: #F8FAFC; }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  .info-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .metric-card {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.025);
+  }
+  :root[data-theme="light"] .metric-card { background: rgba(15, 23, 42, 0.025); }
+
+  .metric-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .metric-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .meter-track {
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  :root[data-theme="light"] .meter-track { background: rgba(15, 23, 42, 0.09); }
+  .meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22D3EE, #3DD68C);
+    transition: width 0.2s ease;
+  }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-tile {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .kpi-tile-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .kpi-tile-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-done);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 02 &middot; Supervised Learning (Final Lab!)</div>
+<h1 class="ml-lab-title">Support Vector Machines (SVM)</h1>
+<p class="sub">SVM doesn't settle for <em>any</em> separating line — it finds the line with the <strong>widest possible safety margin</strong> between classes. Slide <strong>C</strong> to trade off a wide soft margin vs strict zero-violation fitting.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Imagine building the <strong>widest possible highway</strong> separating two neighborhoods. Only the houses right on the edge of the highway decide where the road goes — those critical edge points are your <strong>Support Vectors</strong>!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Presets:</span>
+    <button type="button" class="pill-btn is-active" data-preset="wide">Clean Separation</button>
+    <button type="button" class="pill-btn" data-preset="violation">With Outlier (Try C!)</button>
+    <button type="button" class="pill-btn" data-preset="close">Close Clusters</button>
+  </div>
+
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>C = <strong id="c-val" style="color:var(--state-pointer);">1.0</strong> (<span id="c-mode">Balanced</span>)</span>
+      <input type="range" id="c-slider" min="0" max="4" step="1" value="2" />
+    </label>
+
+    <div class="pill-group" role="group" aria-label="Click to add class">
+      <span class="pill-label">Click plot to add:</span>
+      <button type="button" class="pill-btn is-active" data-add="1">+ Class A (+1)</button>
+      <button type="button" class="pill-btn" data-add="-1">+ Class B (−1)</button>
+    </div>
+  </div>
+
+  <div class="svm-layout">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Max-Margin Hyperplane &amp; Support Vectors</span>
+        <span id="width-badge" style="color:var(--state-done);">margin: -</span>
+      </div>
+      <canvas id="svm-canvas" width="580" height="310"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#22D3EE;"></span>Class A (+1)</span>
+        <span><span class="legend-dot" style="background:#F5B544;"></span>Class B (−1)</span>
+        <span><span class="legend-dot" style="background:transparent;border:2px solid #FFFFFF;"></span>Support Vector</span>
+        <span><span class="legend-dot" style="background:#F87171;"></span>Margin Violation</span>
+      </div>
+    </div>
+
+    <div class="ml-canvas-card info-panel">
+      <div class="ml-canvas-label" style="margin-bottom:0;">
+        <span>Margin &amp; Regularization Readout</span>
+        <span id="c-pill" style="color:var(--state-pointer);">C = 1.0</span>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-head"><span>Margin Width (2 / ||w||)</span><span style="color:var(--state-done);font-weight:600;" id="m-width-lbl">Wide</span></div>
+        <div class="metric-val" id="m-width" style="color:var(--state-done);">-</div>
+        <div class="meter-track"><div id="m-width-bar" class="meter-fill" style="width:50%;"></div></div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-head"><span>Support Vectors (edge pts)</span><span id="m-sv-pct">-</span></div>
+        <div class="metric-val" id="m-sv" style="color:var(--state-compare);">-</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-head"><span>Soft vs Hard Margin Behavior</span></div>
+        <p id="m-explain" style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.5;">
+          Balanced C tolerates tiny margin intrusions to preserve a wider, better-generalizing road.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi-tile"><div class="kpi-tile-label">Accuracy</div><div class="kpi-tile-val" id="k-acc" style="color:var(--state-done);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Margin Width</div><div class="kpi-tile-val" id="k-marg" style="color:var(--state-compare);">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Support Vectors</div><div class="kpi-tile-val" id="k-sv">-</div></div>
+    <div class="kpi-tile"><div class="kpi-tile-label">Violations</div><div class="kpi-tile-val" id="k-viol" style="color:var(--state-error);">-</div></div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. Maximum Margin</h3>
+    <div class="formula-box">Margin Width = 2 / ||w||</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Minimizing <code>||w||²</code> makes the separating street as wide as possible, giving new unseen points maximum buffer room against noise.
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Hinge Loss &amp; Soft Margin</h3>
+    <div class="formula-box">½||w||² + C · Σ max(0, 1 − y·f(x))</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      <strong>Small C (Soft):</strong> wider margin, allows some mistakes (less overfit).<br/>
+      <strong>Large C (Hard):</strong> fights every mistake, narrower margin (can overfit outliers!).
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. The Kernel Trick</h3>
+    <div class="formula-box">K(x, x') = exp(−γ ||x − x'||²)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      For circular or curved data, kernels like <strong>RBF</strong> implicitly map points into higher dimensions where a flat plane separates them cleanly!
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. What are Support Vectors?</p>
+      <p class="interview-a">They are the data points closest to the decision boundary (lying on or inside the <code>±1</code> margin lanes). Removing any <em>other</em> point doesn't change the SVM line at all!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Regularization</span>
+      <p class="interview-q">2. How does changing <code>C</code> affect Bias and Variance?</p>
+      <p class="interview-a"><strong>Small C</strong> → wider margin, tolerates errors → higher bias, lower variance. <strong>Large C</strong> → narrow margin, fits outliers strictly → lower bias, higher variance (overfitting).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Preprocessing</span>
+      <p class="interview-q">3. Why must you scale features before training an SVM?</p>
+      <p class="interview-a">SVM maximizes geometric margin distance. Unscaled features distort the Euclidean distance, so the feature with the largest numeric range dominates the hyperplane.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Key Trick</span>
+      <p class="interview-q">4. What is the Kernel Trick?</p>
+      <p class="interview-a">A math shortcut that computes dot products in a higher-dimensional feature space <strong>without explicitly creating those coordinates</strong> — letting linear SVM learn non-linear curves efficiently.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Comparison</span>
+      <p class="interview-q">5. SVM vs Logistic Regression — when to pick which?</p>
+      <p class="interview-a">Pick <strong>SVM</strong> for smaller/medium datasets with clear margins or high-dimensional text/image features. Pick <strong>Logistic Regression</strong> when you need calibrated probabilities or fast training on huge datasets.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn Pipeline</button>
+  <button class="tab-btn" data-tab="rbf">Non-linear RBF SVM</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+svm_clf = Pipeline([
+    ("scaler", StandardScaler()),
+    ("svc", SVC(kernel="linear", C=1.0)),
+])
+svm_clf.fit(X_train, y_train)
+print("Support vectors:", svm_clf.named_steps["svc"].n_support_)</code></pre></div>
+<div class="tab-panel" id="tab-rbf" style="display:none"><pre><code>from sklearn.svm import SVC
+
+# Kernel trick for curved / non-linear boundaries
+rbf_svm = SVC(kernel="rbf", C=1.0, gamma="scale")
+rbf_svm.fit(X_train_scaled, y_train)
+print("Accuracy:", rbf_svm.score(X_test_scaled, y_test))</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const C_LEVELS = [0.05, 0.25, 1.0, 5.0, 30.0];
+  const C_NAMES = ["Very Soft", "Soft", "Balanced", "Hard", "Very Hard"];
+
+  const PRESETS = {
+    wide: [
+      { x: 1.4, y: 2.2, yv: 1 }, { x: 2.2, y: 3.1, yv: 1 }, { x: 2.9, y: 1.9, yv: 1 },
+      { x: 1.8, y: 4.9, yv: 1 }, { x: 3.5, y: 4.0, yv: 1 }, { x: 2.4, y: 6.1, yv: 1 },
+      { x: 6.2, y: 6.4, yv: -1 }, { x: 7.1, y: 7.8, yv: -1 }, { x: 8.2, y: 5.5, yv: -1 },
+      { x: 7.5, y: 3.8, yv: -1 }, { x: 6.6, y: 4.5, yv: -1 }, { x: 8.6, y: 7.2, yv: -1 },
+    ],
+    violation: [
+      { x: 1.4, y: 2.4, yv: 1 }, { x: 2.1, y: 3.8, yv: 1 }, { x: 3.0, y: 2.1, yv: 1 },
+      { x: 2.8, y: 5.2, yv: 1 }, { x: 3.8, y: 3.9, yv: 1 }, { x: 6.1, y: 5.0, yv: 1 }, // outlier +1
+      { x: 6.2, y: 6.6, yv: -1 }, { x: 7.2, y: 7.8, yv: -1 }, { x: 8.1, y: 5.9, yv: -1 },
+      { x: 7.6, y: 3.9, yv: -1 }, { x: 6.8, y: 4.3, yv: -1 }, { x: 8.4, y: 7.1, yv: -1 },
+    ],
+    close: [
+      { x: 2.2, y: 2.8, yv: 1 }, { x: 3.1, y: 4.2, yv: 1 }, { x: 3.9, y: 3.0, yv: 1 },
+      { x: 4.4, y: 5.0, yv: 1 }, { x: 3.5, y: 6.1, yv: 1 }, { x: 2.6, y: 5.2, yv: 1 },
+      { x: 5.4, y: 4.6, yv: -1 }, { x: 6.0, y: 6.1, yv: -1 }, { x: 6.8, y: 4.0, yv: -1 },
+      { x: 5.9, y: 2.9, yv: -1 }, { x: 7.2, y: 5.5, yv: -1 }, { x: 6.4, y: 7.1, yv: -1 },
+    ],
+  };
+
+  let points = PRESETS.wide.map((p) => ({ ...p }));
+  let cIdx = 2;
+  let addClass = 1;
+
+  const canvas = document.getElementById("svm-canvas");
+  const cSlider = document.getElementById("c-slider");
+
+  // Train linear SVM via hinge-loss subgradient descent on centered coordinates
+  function trainSVM(pts, C) {
+    const n = pts.length;
+    const mx = pts.reduce((a, p) => a + p.x, 0) / n;
+    const my = pts.reduce((a, p) => a + p.y, 0) / n;
+    let w1 = 0, w2 = 0, bc = 0;
+    const steps = 1400;
+
+    for (let t = 1; t <= steps; t++) {
+      const lr = 0.25 / (1 + 0.004 * t);
+      let g1 = w1, g2 = w2, gb = 0;
+      pts.forEach((p) => {
+        const x1 = p.x - mx, x2 = p.y - my;
+        const margin = p.yv * (w1 * x1 + w2 * x2 + bc);
+        if (margin < 1) {
+          g1 -= (C / n) * p.yv * x1;
+          g2 -= (C / n) * p.yv * x2;
+          gb -= (C / n) * p.yv;
+        }
+      });
+      w1 -= lr * g1;
+      w2 -= lr * g2;
+      bc -= lr * gb * 1.4;
+    }
+
+    const b = bc - w1 * mx - w2 * my;
+    const norm = Math.hypot(w1, w2) || 1e-6;
+    return { w1, w2, b, norm, width: 2 / norm };
+  }
+
+  function sizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(280, Math.round(rect.width || 560));
+    const cssH = 310;
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function drawLine(ctx, model, offset, toX, toY, color, dashed, lw) {
+    // Solve w1*x + w2*y + b = offset
+    const pts = [];
+    if (Math.abs(model.w2) > 1e-4) {
+      const y0 = (offset - model.b) / model.w2;
+      const y1 = (offset - model.b - model.w1 * 10) / model.w2;
+      pts.push([0, y0], [10, y1]);
+    } else if (Math.abs(model.w1) > 1e-4) {
+      const x = (offset - model.b) / model.w1;
+      pts.push([x, 0], [x, 10]);
+    }
+    if (pts.length !== 2) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    if (dashed) ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(toX(pts[0][0]), toY(pts[0][1]));
+    ctx.lineTo(toX(pts[1][0]), toY(pts[1][1]));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function render() {
+    const C = C_LEVELS[cIdx];
+    const model = trainSVM(points, C);
+    const { ctx, W, H } = sizeCanvas();
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = 26;
+    const toX = (x) => pad + (x / 10) * (W - pad * 2);
+    const toY = (y) => H - pad - (y / 10) * (H - pad * 2);
+
+    // Subtle colored half-space + margin street shading
+    const step = 12;
+    for (let py = pad; py < H - pad; py += step) {
+      for (let px = pad; px < W - pad; px += step) {
+        const x = ((px + step / 2 - pad) / (W - pad * 2)) * 10;
+        const y = ((H - pad - (py + step / 2)) / (H - pad * 2)) * 10;
+        const score = model.w1 * x + model.w2 * y + model.b;
+        if (Math.abs(score) <= 1) {
+          ctx.fillStyle = isLight ? "rgba(99, 102, 241, 0.10)" : "rgba(255, 255, 255, 0.05)";
+        } else if (score > 0) {
+          ctx.fillStyle = isLight ? "rgba(14, 165, 233, 0.09)" : "rgba(34, 211, 238, 0.09)";
+        } else {
+          ctx.fillStyle = isLight ? "rgba(245, 158, 11, 0.09)" : "rgba(245, 181, 68, 0.09)";
+        }
+        ctx.fillRect(px, py, step, step);
+      }
+    }
+
+    // Hyperplane (0) and margin lanes (±1)
+    drawLine(ctx, model, 1, toX, toY, "rgba(34, 211, 238, 0.65)", true, 1.6);
+    drawLine(ctx, model, -1, toX, toY, "rgba(245, 181, 68, 0.65)", true, 1.6);
+    drawLine(ctx, model, 0, toX, toY, isLight ? "#0F172A" : "#FFFFFF", false, 2.5);
+
+    // Classify points & mark support vectors / violations
+    let correct = 0, svCount = 0, violCount = 0;
+    points.forEach((p) => {
+      const f = model.w1 * p.x + model.w2 * p.y + model.b;
+      const functional = p.yv * f;
+      if (functional >= 0) correct++;
+      const isViol = functional < 0;
+      const isSV = functional <= 1.15;
+      if (isViol) violCount++;
+      if (isSV) svCount++;
+
+      ctx.beginPath();
+      ctx.arc(toX(p.x), toY(p.y), isSV ? 7.5 : 5.8, 0, Math.PI * 2);
+      ctx.fillStyle = p.yv === 1 ? "#22D3EE" : "#F5B544";
+      ctx.fill();
+      if (isViol) {
+        ctx.strokeStyle = "#F87171";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else if (isSV) {
+        ctx.strokeStyle = isLight ? "#0F172A" : "#FFFFFF";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+    });
+
+    const acc = Math.round((correct / points.length) * 100);
+    document.getElementById("c-val").textContent = C < 1 ? C.toFixed(2) : C.toFixed(1);
+    document.getElementById("c-mode").textContent = C_NAMES[cIdx];
+    document.getElementById("c-pill").textContent = `C = ${C < 1 ? C.toFixed(2) : C.toFixed(1)}`;
+    document.getElementById("width-badge").textContent = `margin: ${model.width.toFixed(2)}`;
+    document.getElementById("m-width").textContent = model.width.toFixed(2);
+    document.getElementById("m-width-lbl").textContent = model.width >= 3.2 ? "Wide (Soft)" : model.width <= 1.5 ? "Narrow (Hard)" : "Balanced";
+    document.getElementById("m-width-bar").style.width = `${Math.min(100, Math.max(8, (model.width / 5.5) * 100))}%`;
+    document.getElementById("m-sv").textContent = `${svCount} / ${points.length}`;
+    document.getElementById("m-sv-pct").textContent = `${Math.round((svCount / points.length) * 100)}% of data`;
+    document.getElementById("m-explain").textContent =
+      cIdx <= 1
+        ? "Small C prioritizes a wide, forgiving street — tolerates edge points to avoid overfitting."
+        : cIdx >= 3
+        ? "Large C fiercely penalizes every violation — shrinks the margin to fit outliers strictly."
+        : "Balanced C finds a wide, clean safety road while keeping violations minimal.";
+
+    document.getElementById("k-acc").textContent = `${acc}%`;
+    document.getElementById("k-marg").textContent = model.width.toFixed(2);
+    document.getElementById("k-sv").textContent = String(svCount);
+    document.getElementById("k-viol").textContent = String(violCount);
+  }
+
+  canvas.addEventListener("click", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const pad = 26;
+    const x = Math.max(0.3, Math.min(9.7, ((e.clientX - rect.left - pad) / (rect.width - pad * 2)) * 10));
+    const y = Math.max(0.3, Math.min(9.7, ((310 - pad - (e.clientY - rect.top)) / (310 - pad * 2)) * 10));
+    points.push({ x, y, yv: addClass });
+    render();
+  });
+
+  cSlider.addEventListener("input", () => {
+    cIdx = Number(cSlider.value);
+    render();
+  });
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      points = PRESETS[btn.dataset.preset].map((p) => ({ ...p }));
+      render();
+    });
+  });
+
+  document.querySelectorAll("[data-add]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      addClass = Number(btn.dataset.add);
+      document.querySelectorAll("[data-add]").forEach((b) => b.classList.toggle("is-active", b === btn));
+    });
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  render();
+})();
+</script>
+{% endblock %}

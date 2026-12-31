@@ -69,7 +69,7 @@ ML_MODULES = [
                 "title": "Support Vector Machines (SVM)",
                 "summary": "Explore support vectors, maximum margin lanes, and soft vs hard margin (C).",
                 "difficulty": "Intermediate",
-                "slug": None,
+                "slug": "svm",
             },
         ],
     },
