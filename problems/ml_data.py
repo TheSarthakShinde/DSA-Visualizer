@@ -128,7 +128,7 @@ ML_MODULES = [
                 "title": "Confusion Matrix & Threshold Slider",
                 "summary": "Slide the probability threshold to watch TP, FP, FN, TN, Precision, and Recall trade off.",
                 "difficulty": "Core",
-                "slug": None,
+                "slug": "confusion_matrix",
             },
             {
                 "key": "roc_auc",

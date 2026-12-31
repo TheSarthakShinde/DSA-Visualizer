@@ -1,0 +1,590 @@
+{% extends "problems/base.html" %}
+{% block title %}Confusion Matrix Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .analogy-box {
+    margin: 12px 0 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(76, 201, 240, 0.35);
+    border-left: 3px solid var(--state-compare);
+    background: var(--surface-translucent);
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .analogy-box strong { color: var(--state-compare); }
+
+  .preset-row, .controls-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .controls-strip {
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .pill-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-right: 2px; }
+
+  .pill-btn {
+    padding: 6px 13px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .slider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .slider-chip input[type="range"] {
+    width: 190px;
+    accent-color: var(--state-pointer);
+    cursor: pointer;
+  }
+
+  .warn-banner {
+    display: none;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 181, 68, 0.45);
+    background: rgba(245, 181, 68, 0.10);
+    color: var(--state-pointer);
+    font-size: 13px;
+  }
+  .warn-banner.is-visible { display: block; }
+
+  .cm-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 860px) { .cm-layout { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .cm-grid {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .cm-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    text-align: center;
+    padding: 4px;
+  }
+  .cm-cell {
+    border-radius: 10px;
+    padding: 16px 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .cm-tp { background: rgba(61, 214, 140, 0.14); border-color: rgba(61, 214, 140, 0.45); }
+  .cm-tn { background: rgba(34, 211, 238, 0.12); border-color: rgba(34, 211, 238, 0.4); }
+  .cm-fp { background: rgba(245, 181, 68, 0.12); border-color: rgba(245, 181, 68, 0.4); }
+  .cm-fn { background: rgba(248, 113, 113, 0.14); border-color: rgba(248, 113, 113, 0.45); }
+  .cm-tag { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: var(--muted); }
+  .cm-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 28px;
+    font-weight: 700;
+    margin: 4px 0 2px;
+    color: var(--text);
+  }
+  .cm-sub { font-size: 11.5px; color: var(--muted); }
+
+  #dist-canvas {
+    width: 100%;
+    height: 230px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] #dist-canvas { background: #F8FAFC; }
+
+  .metrics-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  @media (max-width: 820px) { .metrics-4 { grid-template-columns: repeat(2, 1fr); } }
+  .metric-card {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .metric-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .metric-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .bar-track {
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  :root[data-theme="light"] .bar-track { background: rgba(15, 23, 42, 0.09); }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.16s ease; }
+
+  .theory-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .theory-3 { grid-template-columns: 1fr; } }
+  .theory-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .formula-box {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list { display: flex; flex-direction: column; gap: 10px; }
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+  .interview-q { font-size: 14px; font-weight: 700; color: var(--text); margin: 0 0 5px; }
+  .interview-a { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.55; }
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 05 &middot; Model Evaluation</div>
+<h1 class="ml-lab-title">Confusion Matrix &amp; Threshold Slider</h1>
+<p class="sub">Accuracy alone lies on imbalanced data. Slide the <strong>decision threshold</strong> below to watch <strong>TP, FP, FN, TN</strong>, <strong>Precision</strong>, <strong>Recall</strong>, and <strong>F1-Score</strong> trade off in real time.</p>
+
+<div class="analogy-box">
+  <strong>Simple analogy:</strong> Think of a <strong>fire alarm</strong>. <strong>FP (False Alarm)</strong> = rings when there's only toast smoke (annoying). <strong>FN (Missed Fire)</strong> = stays silent during a real fire (dangerous!). Lowering the threshold catches more real fires (<strong>higher Recall</strong>) at the cost of more false alarms!
+</div>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span class="pill-label">Scenarios:</span>
+    <button type="button" class="pill-btn is-active" data-preset="balanced">Balanced (50 / 50)</button>
+    <button type="button" class="pill-btn" data-preset="fraud">Imbalanced Fraud (90 / 10)</button>
+    <button type="button" class="pill-btn" data-preset="cancer">Medical Screening</button>
+  </div>
+
+  <div class="controls-strip">
+    <label class="slider-chip">
+      <span>Threshold: <strong id="th-val" style="color:var(--state-pointer);">0.50</strong></span>
+      <input type="range" id="th-slider" min="0.05" max="0.95" step="0.05" value="0.50" />
+    </label>
+    <span style="font-size:12.5px;color:var(--muted);">Predict <strong>Positive (1)</strong> if score &ge; threshold</span>
+  </div>
+
+  <div id="warn-banner" class="warn-banner" role="status"></div>
+
+  <div class="cm-layout">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>2&times;2 Confusion Matrix</span>
+        <span id="total-n">n = 0</span>
+      </div>
+      <div class="cm-grid">
+        <div></div>
+        <div class="cm-hdr">Pred: Pos (1)</div>
+        <div class="cm-hdr">Pred: Neg (0)</div>
+
+        <div class="cm-hdr">Actual:<br/>Pos (1)</div>
+        <div class="cm-cell cm-tp">
+          <div class="cm-tag" style="color:#3DD68C;">TP · Caught!</div>
+          <div class="cm-num" id="cm-tp">0</div>
+          <div class="cm-sub">True Positive</div>
+        </div>
+        <div class="cm-cell cm-fn">
+          <div class="cm-tag" style="color:#F87171;">FN · Missed!</div>
+          <div class="cm-num" id="cm-fn">0</div>
+          <div class="cm-sub">Type II Error</div>
+        </div>
+
+        <div class="cm-hdr">Actual:<br/>Neg (0)</div>
+        <div class="cm-cell cm-fp">
+          <div class="cm-tag" style="color:#F5B544;">FP · False Alarm</div>
+          <div class="cm-num" id="cm-fp">0</div>
+          <div class="cm-sub">Type I Error</div>
+        </div>
+        <div class="cm-cell cm-tn">
+          <div class="cm-tag" style="color:#22D3EE;">TN · Safe</div>
+          <div class="cm-num" id="cm-tn">0</div>
+          <div class="cm-sub">True Negative</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Predicted Probability Scores (0.0 &rarr; 1.0)</span>
+        <span id="th-badge" style="color:var(--state-pointer);">cut: 0.50</span>
+      </div>
+      <canvas id="dist-canvas" width="540" height="230"></canvas>
+    </div>
+  </div>
+
+  <div class="metrics-4">
+    <div class="metric-card">
+      <div class="metric-top"><span>Accuracy</span><span style="color:#A78BFA;">(TP+TN)/All</span></div>
+      <div class="metric-val" id="m-acc">-</div>
+      <div class="bar-track"><div class="bar-fill" id="b-acc" style="width:0%;background:linear-gradient(90deg,#6366F1,#A78BFA);"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top"><span>Precision</span><span style="color:#22D3EE;">TP/(TP+FP)</span></div>
+      <div class="metric-val" id="m-prec">-</div>
+      <div class="bar-track"><div class="bar-fill" id="b-prec" style="width:0%;background:linear-gradient(90deg,#0EA5E9,#22D3EE);"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top"><span>Recall</span><span style="color:#3DD68C;">TP/(TP+FN)</span></div>
+      <div class="metric-val" id="m-rec">-</div>
+      <div class="bar-track"><div class="bar-fill" id="b-rec" style="width:0%;background:linear-gradient(90deg,#22D3EE,#3DD68C);"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-top"><span>F1-Score</span><span style="color:#F5B544;">Harmonic</span></div>
+      <div class="metric-val" id="m-f1">-</div>
+      <div class="bar-track"><div class="bar-fill" id="b-f1" style="width:0%;background:linear-gradient(90deg,#D97706,#F5B544);"></div></div>
+    </div>
+  </div>
+</section>
+
+<h2>Beginner-Friendly Theory</h2>
+<section class="lab-panel theory-3">
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">1. Precision (Quality)</h3>
+    <div class="formula-box">TP / (TP + FP)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      <em>&ldquo;When I say YES, how often am I right?&rdquo;</em> Critical for <strong>spam filters</strong> (don't block real emails!).
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">2. Recall (Coverage)</h3>
+    <div class="formula-box">TP / (TP + FN)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      <em>&ldquo;Of all real YES cases, how many did I catch?&rdquo;</em> Critical for <strong>cancer/fraud detection</strong> (don't miss real cases!).
+    </p>
+  </div>
+  <div class="theory-card">
+    <h3 style="margin:0 0 6px;font-size:15px;">3. F1-Score (Balance)</h3>
+    <div class="formula-box">2 &middot; (P &middot; R) / (P + R)</div>
+    <p style="font-size:13px;color:var(--muted);margin:0;line-height:1.55;">
+      Harmonic mean of Precision and Recall. It stays low if <em>either</em> metric collapses — great single number for imbalanced classes!
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Why is Accuracy misleading on imbalanced datasets?</p>
+      <p class="interview-a">If 99% of transactions are normal and 1% are fraud, a dumb model that predicts <em>&ldquo;Not Fraud&rdquo;</em> every time scores <strong>99% accuracy</strong> — while catching <strong>0% of fraud (Recall = 0)</strong>!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Trade-Off</span>
+      <p class="interview-q">2. Give real examples where Precision beats Recall, and vice versa.</p>
+      <p class="interview-a"><strong>High Precision:</strong> Spam filter, YouTube kids filter (avoid FP). <strong>High Recall:</strong> Cancer screening, fraud, wildfire detection (avoid FN).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Math</span>
+      <p class="interview-q">3. Why does F1 use Harmonic Mean instead of normal Average?</p>
+      <p class="interview-a">With Precision = <code>1.0</code> and Recall = <code>0.0</code>, simple average gives a misleading <code>0.50</code>, while Harmonic Mean gives <strong><code>0.00</code></strong> — exposing the broken model immediately!</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Terminology</span>
+      <p class="interview-q">4. Type I Error vs Type II Error?</p>
+      <p class="interview-a"><strong>Type I Error = False Positive (FP)</strong> (false alarm). <strong>Type II Error = False Negative (FN)</strong> (missed real positive).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Tuning</span>
+      <p class="interview-q">5. What happens to Precision and Recall when you lower the threshold?</p>
+      <p class="interview-a"><strong>Recall goes UP</strong> (you flag more items as positive, catching more real ones), while <strong>Precision usually goes DOWN</strong> (more false alarms slip in).</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score, accuracy_score
+
+threshold = 0.50
+y_pred = (y_prob &gt;= threshold).astype(int)
+
+print(confusion_matrix(y_true, y_pred))
+print("Accuracy:", accuracy_score(y_true, y_pred))
+print("Precision:", precision_score(y_true, y_pred))
+print("Recall:", recall_score(y_true, y_pred))
+print("F1:", f1_score(y_true, y_pred))</code></pre></div>
+
+<script>
+(function () {
+  function gen(negScores, posScores) {
+    return [
+      ...negScores.map((s) => ({ y: 0, s })),
+      ...posScores.map((s) => ({ y: 1, s })),
+    ];
+  }
+
+  const PRESETS = {
+    balanced: gen(
+      [0.08,0.12,0.15,0.18,0.22,0.25,0.28,0.31,0.34,0.37,0.40,0.43,0.46,0.48,0.52,0.56,0.61,0.67,0.72,0.79],
+      [0.24,0.33,0.41,0.45,0.49,0.53,0.57,0.60,0.63,0.66,0.69,0.73,0.76,0.78,0.82,0.85,0.88,0.91,0.93,0.96]
+    ),
+    fraud: gen(
+      [0.04,0.06,0.08,0.09,0.11,0.12,0.14,0.15,0.17,0.18,0.20,0.22,0.24,0.26,0.28,0.30,0.32,0.35,0.38,0.41,0.44,0.47,0.51,0.55,0.62,0.69,0.74],
+      [0.28,0.42,0.58]
+    ),
+    cancer: gen(
+      [0.05,0.09,0.13,0.16,0.19,0.23,0.26,0.29,0.33,0.36,0.40,0.44,0.49,0.54,0.60],
+      [0.31,0.39,0.46,0.52,0.59,0.65,0.71,0.76,0.81,0.86,0.89,0.93,0.96]
+    ),
+  };
+
+  let activePreset = "balanced";
+  let data = PRESETS.balanced;
+  let threshold = 0.5;
+  const canvas = document.getElementById("dist-canvas");
+  const thSlider = document.getElementById("th-slider");
+
+  function sizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(280, Math.round(rect.width || 500));
+    const cssH = 230;
+    if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+      canvas.width = cssW * dpr;
+      canvas.height = cssH * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: cssW, H: cssH };
+  }
+
+  function drawDist() {
+    const { ctx, W, H } = sizeCanvas();
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+    const padL = 26, padR = 26, padT = 26, padB = 34;
+    const toX = (s) => padL + s * (W - padL - padR);
+
+    // Axis
+    ctx.strokeStyle = isLight ? "rgba(15,23,42,0.2)" : "rgba(255,255,255,0.16)";
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(W - padR, H - padB); ctx.stroke();
+    [0, 0.25, 0.5, 0.75, 1].forEach((v) => {
+      ctx.fillStyle = isLight ? "#64748B" : "#8B98A9";
+      ctx.font = "10.5px ui-monospace, monospace";
+      ctx.fillText(v.toFixed(2), toX(v) - 12, H - 12);
+    });
+
+    // Shaded predicted-positive region
+    const tx = toX(threshold);
+    ctx.fillStyle = "rgba(61, 214, 140, 0.08)";
+    ctx.fillRect(tx, padT, W - padR - tx, H - padT - padB);
+
+    // Row labels
+    ctx.fillStyle = "#22D3EE";
+    ctx.font = "600 11px Inter, sans-serif";
+    ctx.fillText("Actual Negatives (0)", padL, 62);
+    ctx.fillStyle = "#3DD68C";
+    ctx.fillText("Actual Positives (1)", padL, 142);
+
+    // Dots
+    data.forEach((d, i) => {
+      const pred = d.s >= threshold ? 1 : 0;
+      const baseY = d.y === 0 ? 84 : 164;
+      const jitter = ((i % 3) - 1) * 11;
+      ctx.beginPath();
+      ctx.arc(toX(d.s), baseY + jitter, 6.2, 0, Math.PI * 2);
+      if (d.y === 1 && pred === 1) ctx.fillStyle = "#3DD68C";
+      else if (d.y === 0 && pred === 0) ctx.fillStyle = "#22D3EE";
+      else if (d.y === 0 && pred === 1) ctx.fillStyle = "#F5B544";
+      else ctx.fillStyle = "#F87171";
+      ctx.fill();
+      ctx.strokeStyle = isLight ? "#FFFFFF" : "#080B10";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    });
+
+    // Threshold line
+    ctx.strokeStyle = "#F5B544";
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, H - padB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#F5B544";
+    ctx.font = "700 11px ui-monospace, monospace";
+    ctx.fillText(`t=${threshold.toFixed(2)}`, Math.max(padL, Math.min(W - 60, tx - 20)), 18);
+  }
+
+  function render() {
+    let tp = 0, fp = 0, fn = 0, tn = 0;
+    data.forEach((d) => {
+      const pred = d.s >= threshold ? 1 : 0;
+      if (d.y === 1 && pred === 1) tp++;
+      else if (d.y === 0 && pred === 1) fp++;
+      else if (d.y === 1 && pred === 0) fn++;
+      else tn++;
+    });
+
+    const n = data.length;
+    const acc = (tp + tn) / n;
+    const prec = tp + fp ? tp / (tp + fp) : 0;
+    const rec = tp + fn ? tp / (tp + fn) : 0;
+    const f1 = prec + rec ? (2 * prec * rec) / (prec + rec) : 0;
+
+    document.getElementById("th-val").textContent = threshold.toFixed(2);
+    document.getElementById("th-badge").textContent = `cut: ${threshold.toFixed(2)}`;
+    document.getElementById("total-n").textContent = `n = ${n}`;
+    document.getElementById("cm-tp").textContent = String(tp);
+    document.getElementById("cm-fp").textContent = String(fp);
+    document.getElementById("cm-fn").textContent = String(fn);
+    document.getElementById("cm-tn").textContent = String(tn);
+
+    const setM = (id, bId, v) => {
+      document.getElementById(id).textContent = `${(v * 100).toFixed(1)}%`;
+      document.getElementById(bId).style.width = `${Math.max(2, v * 100)}%`;
+    };
+    setM("m-acc", "b-acc", acc);
+    setM("m-prec", "b-prec", prec);
+    setM("m-rec", "b-rec", rec);
+    setM("m-f1", "b-f1", f1);
+
+    const warn = document.getElementById("warn-banner");
+    if (activePreset === "fraud" && acc >= 0.72 && rec < 0.7) {
+      warn.textContent = `⚠ Accuracy trap! Accuracy looks high (${(acc * 100).toFixed(1)}%), yet Recall is only ${(rec * 100).toFixed(1)}% — you're missing real fraud!`;
+      warn.classList.add("is-visible");
+    } else {
+      warn.classList.remove("is-visible");
+    }
+
+    drawDist();
+  }
+
+  thSlider.addEventListener("input", () => {
+    threshold = Number(thSlider.value);
+    render();
+  });
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activePreset = btn.dataset.preset;
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      data = PRESETS[activePreset];
+      threshold = activePreset === "cancer" ? 0.35 : 0.5;
+      thSlider.value = String(threshold);
+      render();
+    });
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+  window.addEventListener("resize", render);
+
+  render();
+})();
+</script>
+{% endblock %}
