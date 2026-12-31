@@ -62,7 +62,7 @@ ML_MODULES = [
                 "title": "Decision Trees (Gini / Entropy Split)",
                 "summary": "Drag a split threshold and watch impurity drop and information gain peak.",
                 "difficulty": "Intermediate",
-                "slug": None,
+                "slug": "decision_tree",
             },
             {
                 "key": "svm",
