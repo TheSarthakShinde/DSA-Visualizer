@@ -1,0 +1,781 @@
+{% extends "problems/base.html" %}
+{% block title %}Feature Scaling Lab{% endblock %}
+{% block content %}
+{% include "problems/partials/study_lab_css.html" %}
+
+<style>
+  .ml-lab-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ml-lab-back:hover { color: var(--text); }
+
+  .ml-lab-title {
+    margin: 0 0 8px;
+    font-family: "Space Grotesk", Inter, system-ui, sans-serif;
+    font-size: clamp(26px, 3.8vw, 36px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+  }
+
+  .lab-error {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    background: rgba(248, 113, 113, 0.12);
+    color: var(--state-error);
+    font-size: 13px;
+  }
+  .lab-error.is-visible { display: block; }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .mode-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .pill-btn {
+    padding: 7px 14px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .pill-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .pill-btn.is-active {
+    color: var(--text);
+    border-color: var(--state-compare);
+    background: rgba(76, 201, 240, 0.12);
+  }
+
+  .ml-canvas-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 820px) { .ml-canvas-grid { grid-template-columns: 1fr; } }
+
+  .ml-canvas-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .ml-canvas-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .ml-canvas-card canvas {
+    width: 100%;
+    height: 250px;
+    display: block;
+    border-radius: 6px;
+    background: #080B10;
+  }
+  :root[data-theme="light"] .ml-canvas-card canvas {
+    background: #F8FAFC;
+  }
+
+  .ml-table-wrap {
+    margin-top: 14px;
+    overflow-x: auto;
+  }
+
+  .ml-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+  }
+
+  .ml-table th, .ml-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+  .ml-table th:first-child, .ml-table td:first-child { text-align: left; }
+  .ml-table th { color: var(--muted); font-weight: 600; }
+
+  .compare-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 780px) { .compare-3 { grid-template-columns: 1fr; } }
+
+  .theory-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 780px) { .theory-grid { grid-template-columns: 1fr; } }
+
+  .formula-box {
+    margin: 10px 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13.5px;
+    color: var(--state-compare);
+  }
+
+  .interview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .interview-item {
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--state-pointer);
+    background: var(--bg);
+  }
+
+  .interview-q {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 5px;
+  }
+
+  .interview-a {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin: 0;
+    line-height: 1.55;
+  }
+
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid rgba(245, 181, 68, 0.35);
+    background: rgba(245, 181, 68, 0.1);
+    color: var(--state-pointer);
+    margin-bottom: 6px;
+  }
+</style>
+
+<a class="ml-lab-back" href="{% url 'ml_index' %}">&larr; Machine Learning Index</a>
+<div style="font-size:12px;font-weight:600;color:var(--state-compare);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px;">Module 01 &middot; Data Preprocessing</div>
+<h1 class="ml-lab-title">Feature Scaling (Standardization vs Min-Max)</h1>
+<p class="sub">When one feature ranges from <code>20–60</code> (Age) and another ranges from <code>30,000–120,000</code> (Salary), gradient descent zig-zags badly. Edit the values below or add an outlier to see how scaling transforms both the data and convergence.</p>
+
+<section class="lab-panel">
+  <div class="preset-row">
+    <span style="font-size:12px;color:var(--muted);font-weight:600;">Presets:</span>
+    <button type="button" class="pill-btn" data-preset="salary">Age vs Salary</button>
+    <button type="button" class="pill-btn" data-preset="outlier">With Outlier</button>
+    <button type="button" class="pill-btn" data-preset="house">Rooms vs Price ($k)</button>
+  </div>
+
+  <div class="custom-bar">
+    <div class="input-group">
+      <label for="x1-input">Feature X₁ (e.g. Age)</label>
+      <input id="x1-input" class="lab-input" type="text" value="22, 25, 30, 35, 42, 50, 58" />
+    </div>
+    <div class="input-group">
+      <label for="x2-input">Feature X₂ (e.g. Salary)</label>
+      <input id="x2-input" class="lab-input" type="text" value="32000, 41000, 55000, 68000, 82000, 98000, 120000" />
+    </div>
+    <div class="input-group input-group--sm">
+      <label for="lr-input">Learning Rate</label>
+      <input id="lr-input" class="lab-input" type="number" step="0.05" min="0.05" max="0.95" value="0.35" />
+    </div>
+    <button type="button" id="run-btn" class="btn btn-primary">Apply</button>
+  </div>
+  <div id="input-error" class="lab-error" role="alert"></div>
+
+  <div class="mode-pills" role="group" aria-label="Scaling method">
+    <button type="button" class="pill-btn is-active" data-mode="raw">Raw (Unscaled)</button>
+    <button type="button" class="pill-btn" data-mode="minmax">Min-Max Scaling [0, 1]</button>
+    <button type="button" class="pill-btn" data-mode="std">Standardization (Z-score)</button>
+  </div>
+
+  <div class="ml-canvas-grid">
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Loss Contour &amp; Gradient Descent Path</span>
+        <span id="contour-ratio">stretch: -</span>
+      </div>
+      <canvas id="contour-canvas" width="520" height="250"></canvas>
+    </div>
+    <div class="ml-canvas-card">
+      <div class="ml-canvas-label">
+        <span>Feature Range Distribution (X₁ vs X₂)</span>
+        <span id="dist-label">raw units</span>
+      </div>
+      <canvas id="dist-canvas" width="520" height="250"></canvas>
+    </div>
+  </div>
+
+  <p id="status" class="lab-status"></p>
+
+  <div class="viz-controls">
+    <button type="button" id="prev-btn" class="btn">&larr; Prev</button>
+    <button type="button" id="play-btn" class="btn btn-primary">Play</button>
+    <button type="button" id="next-btn" class="btn">Next &rarr;</button>
+    <button type="button" id="reset-btn" class="btn">Reset</button>
+    <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-left:auto;">
+      Speed
+      <select id="speed-sel" class="lab-input" style="padding:5px 8px;font-size:12.5px;">
+        <option value="700">0.5×</option>
+        <option value="420" selected>1×</option>
+        <option value="180">2×</option>
+      </select>
+    </label>
+  </div>
+  <div class="slider-row">
+    <span id="step-label">Step 0 / 0</span>
+    <input type="range" id="step-slider" min="0" max="0" value="0" />
+  </div>
+  <p class="kbd-hint">Keys: <kbd>&larr;</kbd> Prev &middot; <kbd>&rarr;</kbd> Next &middot; <kbd>Space</kbd> Play/Pause &middot; <kbd>R</kbd> Reset</p>
+
+  <div class="viz-grid">
+    <div class="code-trace" id="code-trace">
+      <div class="code-line" data-line="0">scaler = StandardScaler()  # or MinMaxScaler()</div>
+      <div class="code-line" data-line="1">X_train_scaled = scaler.fit_transform(X_train)</div>
+      <div class="code-line" data-line="2">X_test_scaled  = scaler.transform(X_test)  # NO fit!</div>
+      <div class="code-line" data-line="3">grad = compute_gradient(w1, w2, scaled_ratio)</div>
+      <div class="code-line" data-line="4">w1, w2 = w1 - lr * grad[0], w2 - lr * grad[1]</div>
+      <div class="code-line" data-line="5"># Converged when loss &lt; 0.002</div>
+    </div>
+    <div class="vars-box">
+      <div class="var-row"><span class="var-name">Active Scaler</span><span class="var-val" id="v-mode">Raw</span></div>
+      <div class="var-row"><span class="var-name">X₁ mean / std</span><span class="var-val" id="v-x1">-</span></div>
+      <div class="var-row"><span class="var-name">X₂ mean / std</span><span class="var-val" id="v-x2">-</span></div>
+      <div class="var-row"><span class="var-name">Current (w₁, w₂)</span><span class="var-val" id="v-w">-</span></div>
+      <div class="var-row"><span class="var-name">Loss</span><span class="var-val" id="v-loss">-</span></div>
+    </div>
+  </div>
+
+  <div class="ml-table-wrap">
+    <table class="ml-table" aria-label="Scaled sample values">
+      <thead>
+        <tr><th>Index</th><th>Raw X₁</th><th>Raw X₂</th><th>Scaled X₁</th><th>Scaled X₂</th></tr>
+      </thead>
+      <tbody id="sample-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<h2>Side-by-Side Comparison</h2>
+<section class="lab-panel compare-3">
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Raw (Unscaled)</div>
+    <div class="compare-stat" style="color:var(--state-error);" id="cmp-raw">-</div>
+    <div style="font-size:13px;color:var(--muted);" id="cmp-raw-note">Uneven ranges stretch the loss bowl.</div>
+  </div>
+  <div class="compare-card">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Min-Max [0, 1]</div>
+    <div class="compare-stat" style="color:var(--state-compare);" id="cmp-mm">-</div>
+    <div style="font-size:13px;color:var(--muted);">Bounded to [0, 1]; sensitive to outliers.</div>
+  </div>
+  <div class="compare-card compare-card--optimal">
+    <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Standardization (Z-Score)</div>
+    <div class="compare-stat" style="color:var(--state-done);" id="cmp-std">-</div>
+    <div style="font-size:13px;color:var(--muted);">Zero mean, unit variance; handles outliers better.</div>
+  </div>
+</section>
+
+<h2>Core Theory</h2>
+<section class="lab-panel theory-grid">
+  <div>
+    <h3 style="margin:0 0 6px;">Min-Max Scaling (Normalization)</h3>
+    <div class="formula-box">x' = (x &minus; x_min) / (x_max &minus; x_min)</div>
+    <p style="font-size:13.5px;color:var(--muted);margin:0;">
+      Squashes every feature into a fixed range, usually <code>[0, 1]</code>. Great for image pixel values (<code>0–255</code>) and neural nets expecting bounded inputs. <strong>Watch out:</strong> one huge outlier crushes all normal values near zero.
+    </p>
+  </div>
+  <div>
+    <h3 style="margin:0 0 6px;">Standardization (Z-Score)</h3>
+    <div class="formula-box">x' = (x &minus; &mu;) / &sigma;</div>
+    <p style="font-size:13.5px;color:var(--muted);margin:0;">
+      Centers data at mean <code>&mu; = 0</code> with standard deviation <code>&sigma; = 1</code>. It has no hard upper/lower bound, so outliers don't squish normal points together. Preferred default for <strong>Linear/Logistic Regression, SVM, KNN, and PCA</strong>.
+    </p>
+  </div>
+</section>
+
+<h2>Important Interview Notes</h2>
+<section class="lab-panel">
+  <div class="interview-list">
+    <div class="interview-item">
+      <span class="tag-badge">Very Frequently Asked</span>
+      <p class="interview-q">1. Should you fit the scaler on the entire dataset before train/test split?</p>
+      <p class="interview-a"><strong>No — that causes data leakage.</strong> Always split first, call <code>fit_transform()</code> on <strong>training data only</strong>, and call <code>transform()</code> on validation/test data using the training mean/std (or min/max).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Core Concept</span>
+      <p class="interview-q">2. Which ML algorithms require feature scaling, and which do not?</p>
+      <p class="interview-a"><strong>Need scaling:</strong> Gradient/distance-based models — Linear &amp; Logistic Regression, KNN, K-Means, SVM, PCA, and Neural Networks. <strong>Do not need scaling:</strong> Tree-based models — Decision Trees, Random Forest, XGBoost (splits depend only on ordering, not scale).</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Common Trap</span>
+      <p class="interview-q">3. When should you prefer Standardization over Min-Max Scaling?</p>
+      <p class="interview-a">Use <strong>Standardization</strong> when data has outliers or follows a roughly Gaussian distribution (default for SVM/PCA/Regression). Use <strong>Min-Max</strong> when you need exact bounded inputs like <code>[0, 1]</code> (e.g., images) and data has no extreme outliers.</p>
+    </div>
+    <div class="interview-item">
+      <span class="tag-badge">Outliers</span>
+      <p class="interview-q">4. What if your dataset has heavy outliers and you still need robust scaling?</p>
+      <p class="interview-a">Use <strong>RobustScaler</strong>, which subtracts the <strong>median</strong> and divides by the <strong>IQR (Q3 &minus; Q1)</strong> instead of mean/std.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Python Implementation</h2>
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sklearn">scikit-learn</button>
+  <button class="tab-btn" data-tab="numpy">NumPy (from scratch)</button>
+</div>
+<div class="tab-panel" id="tab-sklearn"><pre><code>from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Standardization (mean = 0, std = 1)
+std_scaler = StandardScaler()
+X_train_std = std_scaler.fit_transform(X_train)
+X_test_std = std_scaler.transform(X_test)  # transform only!
+
+# Min-Max Normalization [0, 1]
+mm_scaler = MinMaxScaler()
+X_train_mm = mm_scaler.fit_transform(X_train)
+X_test_mm = mm_scaler.transform(X_test)</code></pre></div>
+<div class="tab-panel" id="tab-numpy" style="display:none"><pre><code>import numpy as np
+
+def min_max_scale(x):
+    x = np.asarray(x, dtype=float)
+    denom = x.max() - x.min()
+    return np.zeros_like(x) if denom == 0 else (x - x.min()) / denom
+
+def standardize(x):
+    x = np.asarray(x, dtype=float)
+    std = x.std()
+    return np.zeros_like(x) if std == 0 else (x - x.mean()) / std</code></pre></div>
+
+<script>
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.style.display = "none"; });
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).style.display = "block";
+  });
+});
+
+(function () {
+  const PRESETS = {
+    salary: {
+      x1: "22, 25, 30, 35, 42, 50, 58",
+      x2: "32000, 41000, 55000, 68000, 82000, 98000, 120000",
+      lr: "0.35",
+    },
+    outlier: {
+      x1: "22, 25, 28, 30, 33, 36, 39",
+      x2: "35000, 40000, 44000, 48000, 52000, 56000, 500000",
+      lr: "0.35",
+    },
+    house: {
+      x1: "1, 2, 3, 4, 5, 6",
+      x2: "120, 210, 310, 420, 530, 650",
+      lr: "0.35",
+    },
+  };
+
+  const x1In = document.getElementById("x1-input");
+  const x2In = document.getElementById("x2-input");
+  const lrIn = document.getElementById("lr-input");
+  const errEl = document.getElementById("input-error");
+  const statusEl = document.getElementById("status");
+  const contourCanvas = document.getElementById("contour-canvas");
+  const distCanvas = document.getElementById("dist-canvas");
+  const prevBtn = document.getElementById("prev-btn");
+  const playBtn = document.getElementById("play-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const resetBtn = document.getElementById("reset-btn");
+  const speedSel = document.getElementById("speed-sel");
+  const slider = document.getElementById("step-slider");
+  const stepLabel = document.getElementById("step-label");
+  const tbody = document.getElementById("sample-tbody");
+  const lines = Array.from(document.querySelectorAll("#code-trace .code-line"));
+
+  let rawX1 = [22, 25, 30, 35, 42, 50, 58];
+  let rawX2 = [32000, 41000, 55000, 68000, 82000, 98000, 120000];
+  let lr = 0.35;
+  let activeMode = "raw";
+  let steps = [];
+  let idx = 0;
+  let timer = 0;
+
+  function showErr(msg) {
+    errEl.textContent = msg;
+    errEl.classList.toggle("is-visible", Boolean(msg));
+  }
+
+  function parseList(raw, label) {
+    const t = raw.trim();
+    if (!t) return { err: `${label} cannot be empty.` };
+    const out = [];
+    for (const part of t.split(",")) {
+      const tok = part.trim();
+      if (!tok || !/^-?\d+(\.\d+)?$/.test(tok)) {
+        return { err: `${label}: invalid number "${tok}".` };
+      }
+      out.push(Number(tok));
+    }
+    if (out.length < 3 || out.length > 14) {
+      return { err: `${label}: enter between 3 and 14 numbers.` };
+    }
+    return { val: out };
+  }
+
+  function parseAll() {
+    const p1 = parseList(x1In.value, "Feature X₁");
+    if (p1.err) { showErr(p1.err); return false; }
+    const p2 = parseList(x2In.value, "Feature X₂");
+    if (p2.err) { showErr(p2.err); return false; }
+    if (p1.val.length !== p2.val.length) {
+      showErr("Feature X₁ and Feature X₂ must have the same number of values.");
+      return false;
+    }
+    const parsedLr = Number(lrIn.value);
+    if (!Number.isFinite(parsedLr) || parsedLr < 0.05 || parsedLr > 0.95) {
+      showErr("Learning rate must be between 0.05 and 0.95.");
+      return false;
+    }
+    showErr("");
+    rawX1 = p1.val;
+    rawX2 = p2.val;
+    lr = parsedLr;
+    return true;
+  }
+
+  function stats(arr) {
+    const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+    const variance = arr.reduce((a, b) => a + (b - mean) ** 2, 0) / arr.length;
+    const std = Math.sqrt(variance);
+    return { mean, std, min: Math.min(...arr), max: Math.max(...arr), range: Math.max(...arr) - Math.min(...arr) };
+  }
+
+  function scaleArr(arr, mode) {
+    if (mode === "raw") return [...arr];
+    const s = stats(arr);
+    if (mode === "minmax") return arr.map((v) => (s.range === 0 ? 0 : (v - s.min) / s.range));
+    return arr.map((v) => (s.std === 0 ? 0 : (v - s.mean) / s.std));
+  }
+
+  function aspectForMode(mode) {
+    const s1 = scaleArr(rawX1, mode);
+    const s2 = scaleArr(rawX2, mode);
+    const st1 = stats(s1);
+    const st2 = stats(s2);
+    if (mode === "raw") {
+      const ratio = Math.max(st1.std, st2.std, 1e-6) / Math.max(Math.min(st1.std, st2.std), 1e-6);
+      return Math.min(Math.max(Math.log10(ratio + 1) * 4.5, 2.2), 11);
+    }
+    if (mode === "minmax") {
+      const r1 = Math.max(st1.std, 1e-6), r2 = Math.max(st2.std, 1e-6);
+      return Math.min(Math.max(Math.max(r1, r2) / Math.min(r1, r2), 1.0), 3.6);
+    }
+    return 1.0;
+  }
+
+  function simulateGD(mode) {
+    const k = aspectForMode(mode);
+    // Use effective step size so unscaled contours visually zig-zag cleanly
+    const effLr = mode === "raw" ? Math.min(lr * 0.48, 1.82 / (k * 2)) : Math.min(lr, 0.85);
+    const path = [];
+    let w1 = -2.4, w2 = 1.9;
+    const maxIter = 28;
+    for (let i = 0; i <= maxIter; i++) {
+      const loss = 0.5 * (w1 * w1 + k * w2 * w2);
+      path.push({ i, w1, w2, loss });
+      if (loss < 0.002 && i > 0) break;
+      const g1 = w1;
+      const g2 = k * w2;
+      w1 -= effLr * g1;
+      w2 -= effLr * g2;
+    }
+    return { path, k, convergedSteps: path.length - 1 };
+  }
+
+  function fmt(n) {
+    if (!Number.isFinite(n)) return "-";
+    if (Math.abs(n) >= 1000) return n.toFixed(0);
+    if (Math.abs(n) >= 10) return n.toFixed(1);
+    return n.toFixed(2);
+  }
+
+  function updateComparison() {
+    const r = simulateGD("raw");
+    const m = simulateGD("minmax");
+    const s = simulateGD("std");
+    document.getElementById("cmp-raw").textContent = `${r.convergedSteps} steps`;
+    document.getElementById("cmp-raw-note").textContent = `Contour stretch ≈ ${r.k.toFixed(1)}× (zig-zags).`;
+    document.getElementById("cmp-mm").textContent = `${m.convergedSteps} steps`;
+    document.getElementById("cmp-std").textContent = `${s.convergedSteps} steps`;
+  }
+
+  function build() {
+    const sim = simulateGD(activeMode);
+    const s1 = scaleArr(rawX1, activeMode);
+    const s2 = scaleArr(rawX2, activeMode);
+    const st1 = stats(s1);
+    const st2 = stats(s2);
+
+    steps = sim.path.map((pt, stepIdx) => ({
+      ...pt,
+      k: sim.k,
+      s1, s2, st1, st2,
+      line: stepIdx === 0 ? 1 : (pt.loss < 0.002 ? 5 : (stepIdx % 2 === 1 ? 3 : 4)),
+      done: pt.loss < 0.002 || stepIdx === sim.path.length - 1,
+      msg: stepIdx === 0
+        ? `Ready (${activeMode.toUpperCase()}): contour stretch = ${sim.k.toFixed(1)}×, start loss = ${pt.loss.toFixed(2)}`
+        : `Iter ${pt.i}: w=(${pt.w1.toFixed(2)}, ${pt.w2.toFixed(2)}), loss=${pt.loss.toFixed(3)}${pt.loss < 0.002 ? " — Converged!" : ""}`,
+    }));
+
+    tbody.innerHTML = rawX1.map((v1, i) => `
+      <tr>
+        <td style="color:var(--muted);">#${i + 1}</td>
+        <td>${fmt(v1)}</td>
+        <td>${fmt(rawX2[i])}</td>
+        <td style="color:var(--state-pointer);">${fmt(s1[i])}</td>
+        <td style="color:var(--state-compare);">${fmt(s2[i])}</td>
+      </tr>
+    `).join("");
+
+    updateComparison();
+    slider.max = String(Math.max(0, steps.length - 1));
+    idx = 0;
+  }
+
+  function drawContour(step) {
+    const ctx = contourCanvas.getContext("2d");
+    const W = contourCanvas.width, H = contourCanvas.height;
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2;
+    const scaleX = W / 6.2;
+    const scaleY = H / 5.0;
+    const k = step.k;
+
+    // Draw ellipses representing constant loss: w1^2 + k*w2^2 = c
+    const levels = [0.25, 0.7, 1.4, 2.5, 4.0, 6.2];
+    levels.forEach((c) => {
+      const rx = Math.sqrt(c) * scaleX;
+      const ry = Math.sqrt(c / k) * scaleY;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = isLight ? "rgba(100, 116, 139, 0.32)" : "rgba(139, 152, 169, 0.25)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    });
+
+    // Axes
+    ctx.strokeStyle = isLight ? "rgba(15, 23, 42, 0.12)" : "rgba(230, 237, 243, 0.12)";
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+
+    // Target minimum
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = isLight ? "#15803D" : "#3DD68C"; ctx.fill();
+
+    // Path up to idx
+    ctx.beginPath();
+    for (let i = 0; i <= idx; i++) {
+      const px = cx + steps[i].w1 * scaleX;
+      const py = cy - steps[i].w2 * scaleY;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = isLight ? "#0E7490" : "#22D3EE";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Points
+    for (let i = 0; i <= idx; i++) {
+      const px = cx + steps[i].w1 * scaleX;
+      const py = cy - steps[i].w2 * scaleY;
+      ctx.beginPath();
+      ctx.arc(px, py, i === idx ? 6 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = i === idx ? "#F5B544" : (isLight ? "#0E7490" : "#4CC9F0");
+      ctx.fill();
+    }
+  }
+
+  function drawDistribution(step) {
+    const ctx = distCanvas.getContext("2d");
+    const W = distCanvas.width, H = distCanvas.height;
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    ctx.clearRect(0, 0, W, H);
+
+    const padX = 48;
+    const y1 = 88, y2 = 172;
+    const drawTrack = (arr, y, color, label) => {
+      const s = stats(arr);
+      const minV = s.min, maxV = s.max;
+      const span = maxV - minV || 1;
+      const mapX = (v) => padX + ((v - minV) / span) * (W - padX * 2);
+
+      // Label
+      ctx.fillStyle = isLight ? "#334155" : "#E6EDF3";
+      ctx.font = "600 12px ui-monospace, monospace";
+      ctx.fillText(`${label}: min=${fmt(minV)}  max=${fmt(maxV)}  μ=${fmt(s.mean)}`, padX, y - 22);
+
+      // Track line
+      ctx.strokeStyle = isLight ? "rgba(15, 23, 42, 0.16)" : "rgba(230, 237, 243, 0.18)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(W - padX, y); ctx.stroke();
+
+      // Mean marker
+      const mx = mapX(s.mean);
+      ctx.strokeStyle = isLight ? "#15803D" : "#3DD68C";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(mx, y - 12); ctx.lineTo(mx, y + 12); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Points
+      arr.forEach((v) => {
+        ctx.beginPath();
+        ctx.arc(mapX(v), y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      });
+    };
+
+    drawTrack(step.s1, y1, "#F5B544", "X₁");
+    drawTrack(step.s2, y2, "#22D3EE", "X₂");
+
+    ctx.fillStyle = isLight ? "#526071" : "#8B98A9";
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.fillText("Dashed green line = mean (μ) · try With Outlier + Min-Max", padX, H - 20);
+  }
+
+  function render() {
+    const s = steps[idx];
+    if (!s) return;
+    drawContour(s);
+    drawDistribution(s);
+
+    statusEl.textContent = s.msg;
+    statusEl.style.color = s.done ? "var(--state-done)" : "var(--state-compare)";
+    lines.forEach((el) => el.classList.toggle("is-active", Number(el.dataset.line) === s.line));
+
+    const names = { raw: "Raw (Unscaled)", minmax: "Min-Max [0, 1]", std: "Standardization (Z)" };
+    document.getElementById("v-mode").textContent = names[activeMode];
+    document.getElementById("v-x1").textContent = `${fmt(s.st1.mean)} / ${fmt(s.st1.std)}`;
+    document.getElementById("v-x2").textContent = `${fmt(s.st2.mean)} / ${fmt(s.st2.std)}`;
+    document.getElementById("v-w").textContent = `(${s.w1.toFixed(2)}, ${s.w2.toFixed(2)})`;
+    document.getElementById("v-loss").textContent = s.loss.toFixed(3);
+    document.getElementById("contour-ratio").textContent = `stretch: ${s.k.toFixed(1)}×`;
+    document.getElementById("dist-label").textContent = activeMode === "minmax" ? "[0, 1]" : activeMode === "std" ? "μ=0, σ=1" : "raw units";
+
+    slider.value = String(idx);
+    stepLabel.textContent = `Step ${idx} / ${steps.length - 1}`;
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx >= steps.length - 1;
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = 0; }
+    playBtn.textContent = "Play";
+  }
+
+  function play() {
+    if (timer) return;
+    if (idx >= steps.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx >= steps.length - 1) { stop(); return; }
+      idx += 1;
+      render();
+    }, Number(speedSel.value));
+  }
+
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = PRESETS[btn.dataset.preset];
+      x1In.value = p.x1;
+      x2In.value = p.x2;
+      lrIn.value = p.lr;
+      stop();
+      if (parseAll()) { build(); render(); }
+    });
+  });
+
+  document.querySelectorAll("[data-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeMode = btn.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("is-active", b === btn));
+      stop();
+      build();
+      render();
+    });
+  });
+
+  document.getElementById("run-btn").addEventListener("click", () => {
+    stop();
+    if (parseAll()) { build(); render(); }
+  });
+
+  prevBtn.addEventListener("click", () => { stop(); if (idx > 0) { idx -= 1; render(); } });
+  nextBtn.addEventListener("click", () => { stop(); if (idx < steps.length - 1) { idx += 1; render(); } });
+  resetBtn.addEventListener("click", () => { stop(); idx = 0; render(); });
+  playBtn.addEventListener("click", () => { timer ? stop() : play(); });
+  speedSel.addEventListener("change", () => { if (timer) { stop(); play(); } });
+  slider.addEventListener("input", () => { stop(); idx = Number(slider.value); render(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); if (idx < steps.length - 1) { idx += 1; render(); } }
+    else if (e.key === "ArrowLeft") { stop(); if (idx > 0) { idx -= 1; render(); } }
+    else if (e.key === " ") { e.preventDefault(); timer ? stop() : play(); }
+    else if (e.key.toLowerCase() === "r") { stop(); idx = 0; render(); }
+  });
+
+  // Re-render canvas when dark/light theme toggles
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) themeBtn.addEventListener("click", () => setTimeout(render, 20));
+
+  build();
+  render();
+})();
+</script>
+{% endblock %}

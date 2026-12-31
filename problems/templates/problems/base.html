@@ -157,7 +157,7 @@
     .nav-center {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 10px;
       font-size: 13.5px;
       font-weight: 500;
       color: var(--muted);
@@ -166,6 +166,7 @@
     .nav-center a {
       padding: 8px 12px;
       border-radius: var(--radius-md);
+      white-space: nowrap;
       transition: color 0.15s ease, background-color 0.15s ease;
     }
 
@@ -810,6 +811,7 @@
         <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>Problems</a>
         <a href="{% url 'sheet' %}" class="{% if request.resolver_match.url_name == 'sheet' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'sheet' %}aria-current="page"{% endif %}>Placement Sheet</a>
         <a href="{% url 'patterns' %}" class="{% if request.resolver_match.url_name == 'patterns' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'patterns' %}aria-current="page"{% endif %}>Patterns</a>
+        <a href="{% url 'ml_index' %}" class="{% if request.resolver_match.url_name == 'ml_index' or request.resolver_match.url_name == 'ml_detail' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'ml_index' or request.resolver_match.url_name == 'ml_detail' %}aria-current="page"{% endif %}>Machine Learning</a>
         {% if user.is_authenticated %}
           <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
         {% endif %}
@@ -860,6 +862,7 @@
       <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Problems</a>
       <a href="{% url 'sheet' %}" class="{% if request.resolver_match.url_name == 'sheet' %}is-active{% endif %}">Placement Sheet</a>
       <a href="{% url 'patterns' %}" class="{% if request.resolver_match.url_name == 'patterns' %}is-active{% endif %}">Patterns</a>
+      <a href="{% url 'ml_index' %}" class="{% if request.resolver_match.url_name == 'ml_index' or request.resolver_match.url_name == 'ml_detail' %}is-active{% endif %}">Machine Learning</a>
       {% if user.is_authenticated %}
         <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}">Dashboard</a>
         <form method="post" action="{% url 'logout' %}" style="margin:0;">

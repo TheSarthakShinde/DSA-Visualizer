@@ -16,6 +16,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .models import DailyActivity, UserProblemProgress, UserProfile
+from .ml_data import ML_MODULES
 from .pattern_data import PATTERN_GUIDES
 from .problem_meta import PROBLEM_META
 from .sheet_data import PLACEMENT_SHEET
@@ -30,12 +31,38 @@ EXCLUDED_TEMPLATES = {
     "login.html",
     "dashboard.html",
     "patterns.html",
+    "ml_index.html",
 }
 
 
 def health(request):
     """Lightweight health-check endpoint for uptime pingers (no DB queries)."""
     return HttpResponse("ok", content_type="text/plain")
+
+
+def ml_index(request):
+    """Render the 7-module Machine Learning Mastery Index."""
+    total_topics = sum(len(m["topics"]) for m in ML_MODULES)
+    live_labs = sum(1 for m in ML_MODULES for t in m["topics"] if t.get("slug"))
+    return render(
+        request,
+        "problems/ml_index.html",
+        {
+            "modules": ML_MODULES,
+            "total_topics": total_topics,
+            "live_labs": live_labs,
+        },
+    )
+
+
+def ml_detail(request, slug: str):
+    """Render an interactive Machine Learning lab template if it exists."""
+    if not VALID_SLUG_RE.match(slug):
+        raise Http404("Invalid ML lab slug.")
+    target = _templates_dir() / "ml" / f"{slug}.html"
+    if not target.is_file():
+        raise Http404("ML lab not found.")
+    return render(request, f"problems/ml/{slug}.html", {"ml_slug": slug})
 
 
 def _templates_dir() -> Path:
