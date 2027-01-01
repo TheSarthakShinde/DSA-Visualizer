@@ -118,10 +118,6 @@
         <input id="auth-email" name="email" type="email" placeholder="you@example.com" value="{{ form_values.email|default:'' }}" required autocomplete="email" />
       </div>
       <div class="auth-field">
-        <label for="auth-phone">Contact Number</label>
-        <input id="auth-phone" name="phone" type="tel" placeholder="+91 98765 43210" value="{{ form_values.phone|default:'' }}" required autocomplete="tel" />
-      </div>
-      <div class="auth-field">
         <label for="auth-password">Password</label>
         <input id="auth-password" name="password" type="password" placeholder="At least 6 characters" minlength="6" required autocomplete="new-password" />
       </div>

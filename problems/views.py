@@ -15,7 +15,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .models import DailyActivity, UserProblemProgress, UserProfile
+from .models import DailyActivity, UserProblemProgress
 from .ml_data import ML_MODULES
 from .dl_data import DL_MODULES
 from .sd_data import SD_MODULES
@@ -536,35 +536,23 @@ def login_view(request):
     return render(request, "problems/login.html", {"error": error, "mode": mode})
 
 
-def _normalize_phone(raw: str) -> str:
-    """Validate and normalize a contact number (7-15 digits, optional leading +)."""
-    cleaned = re.sub(r"[\s\-()]+", "", raw.strip())
-    if not re.fullmatch(r"\+?\d{7,15}", cleaned):
-        return ""
-    return cleaned
-
-
 def signup_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
 
     error = ""
     mode = "signup"
-    form_values = {"name": "", "email": "", "phone": ""}
+    form_values = {"name": "", "email": ""}
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         email = request.POST.get("email", "").strip().lower()
-        phone_raw = request.POST.get("phone", "").strip()
         password = request.POST.get("password", "")
-        form_values = {"name": name, "email": email, "phone": phone_raw}
-        phone = _normalize_phone(phone_raw)
+        form_values = {"name": name, "email": email}
 
-        if not email or not password or not phone_raw:
-            error = "Email, contact number, and password are required."
+        if not email or not password:
+            error = "Email and password are required."
         elif "@" not in email or "." not in email.split("@")[-1]:
             error = "Please enter a valid email address."
-        elif not phone:
-            error = "Please enter a valid contact number (7 to 15 digits)."
         elif len(password) < 6:
             error = "Password must be at least 6 characters."
         elif User.objects.filter(email__iexact=email).exists() or User.objects.filter(username__iexact=email).exists():
@@ -582,7 +570,6 @@ def signup_view(request):
                         first_name=first_name,
                         last_name=last_name,
                     )
-                    UserProfile.objects.create(user=user, phone=phone)
             except IntegrityError:
                 error = "An account with this email already exists. Please sign in."
             else:
